@@ -259,6 +259,7 @@ async def list_vehicles(status: str | None = None, category: str | None = None, 
     lim, off = _page(page, limit)
     rows = await conn.fetch(
         f"""SELECT v.*, u.first_name, u.last_name, u.phone, u.telegram_username,
+                   (SELECT TRIM(CONCAT(dr.first_name, ' ', dr.last_name)) FROM drivers dr WHERE dr.vehicle_id=v.id) AS taxi_driver,
                    (SELECT json_agg(d.*) FROM user_documents d WHERE d.vehicle_id=v.id) AS documents
             FROM vehicles v JOIN users u ON u.id=v.owner_id {where}
             ORDER BY (v.status='pending') DESC, v.created_at DESC

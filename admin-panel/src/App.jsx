@@ -15,6 +15,8 @@ import Services from './pages/Services';
 import Places from './pages/Places';
 import Audit from './pages/Audit';
 import { I } from './components/icons';
+import { Mark } from './components/Logo';
+import { Toasts } from './components/ui';
 
 const NAV_ITEMS = [
   { path: '/', label: 'Dashboard', icon: 'dashboard' },
@@ -31,7 +33,7 @@ const NAV_ITEMS = [
   { path: '/drivers', label: 'Haydovchilar', icon: 'car' },
   { path: '/orders', label: 'Buyurtmalar', icon: 'orders' },
   { path: '/payments', label: "To'lovlar", icon: 'card' },
-  { path: '/tariffs', label: 'Tarif', icon: 'coins' },
+  { path: '/tariffs', label: 'Tariflar', icon: 'coins' },
   { path: '/reports', label: 'Hisobotlar', icon: 'chart' },
 ];
 
@@ -40,9 +42,9 @@ function Sidebar({ onLogout }) {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <span className="brand-mark"><I n="taxi" size={19} /></span>
+        <span className="brand-mark"><Mark size={34} /></span>
         <div>
-          <div className="n">Chortoq Services</div>
+          <div className="n">chortoq <em>taxi</em></div>
           <div className="s">Boshqaruv paneli</div>
         </div>
       </div>
@@ -50,7 +52,7 @@ function Sidebar({ onLogout }) {
         {NAV_ITEMS.map((item) => item.section ? (
           <div key={item.section} className="side-section">{item.section}</div>
         ) : (
-          <Link key={item.path} to={item.path} className={`side-link${pathname === item.path ? ' active' : ''}`}>
+          <Link key={item.path} to={item.path} className={`side-link${(item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)) ? ' active' : ''}`}>
             <span className="si"><I n={item.icon} size={16} /></span>{item.label}
           </Link>
         ))}
@@ -96,6 +98,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
+        <Toasts />
       </div>
     </BrowserRouter>
   );

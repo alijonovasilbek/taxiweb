@@ -28,20 +28,6 @@ async def dashboard(admin=Depends(get_admin_user), conn: asyncpg.Connection = De
     }
 
 
-@router.get("/drivers")
-async def list_drivers(status: str | None = None, page: int = 1, limit: int = 20,
-                       admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
-    where = "WHERE d.status=$3" if status else ""
-    args = [limit, (page - 1) * limit]
-    if status:
-        args.append(status)
-    rows = await conn.fetch(
-        f"""SELECT d.*, t.name AS tariff_name FROM drivers d LEFT JOIN tariffs t ON t.id = d.tariff_id
-            {where} ORDER BY d.created_at DESC LIMIT $1 OFFSET $2""", *args)
-    total = await conn.fetchval(f"SELECT COUNT(*) FROM drivers {where}", *([status] if status else []))
-    return {"drivers": [serialize_driver(r) for r in rows], "total": total, "page": page}
-
-
 @router.post("/drivers", status_code=201)
 async def create_driver(body: dict, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     import random
@@ -122,22 +108,6 @@ async def block_driver(driver_id: int, body: dict, admin=Depends(get_admin_user)
     await conn.execute("UPDATE drivers SET status='blocked',is_online=false WHERE id=$1", driver_id)
     await send_to_driver(driver_id, f"Hisobingiz bloklandi. Sabab: {reason}")
     return {"success": True}
-
-
-@router.get("/orders")
-async def list_orders(status: str | None = None, date: str | None = None, page: int = 1, limit: int = 20,
-                      admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
-    conditions, args = [], [limit, (page - 1) * limit]
-    if status:
-        args.append(status)
-        conditions.append(f"status=${len(args)}")
-    if date:
-        args.append(date)
-        conditions.append(f"created_at::date=${len(args)}")
-    where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
-    rows = await conn.fetch(f"SELECT * FROM orders {where} ORDER BY created_at DESC LIMIT $1 OFFSET $2", *args)
-    total = await conn.fetchval(f"SELECT COUNT(*) FROM orders {where}", *args[2:])
-    return {"orders": [dict(r) for r in rows], "total": total, "page": page}
 
 
 @router.get("/payments")
@@ -246,7 +216,8 @@ async def cancellations_report(days: int = Query(30, ge=1, le=365), admin=Depend
         """SELECT COALESCE(cancelled_by,'system') AS cancelled_by, cancel_reason_code AS code, COUNT(*) AS count
            FROM orders WHERE status='cancelled' AND cancelled_at >= NOW() - make_interval(days => $1)
            GROUP BY 1, 2 ORDER BY count DESC""", days)
-    return [{**dict(r), "label": cancel_reasons.label(r["cancelled_by"], r["code"]) or "Sababsiz (eski ilova)"} for r in rows]
+    return [{**dict(r), "label": cancel_reasons.label(r["cancelled_by"], r["code"])
+             or ("Admin bekor qildi" if r["cancelled_by"] == "admin" else "Sababsiz (eski ilova)")} for r in rows]
 
 
 @router.get("/reports/weekly")
