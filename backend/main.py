@@ -14,7 +14,7 @@ from app.config import settings
 from app.database import init_pool, close_pool
 from app.redis_client import init_redis, close_redis
 from app.socket_manager import sio
-from app.routers import auth, users, drivers, orders, payments, ratings, maps, admin
+from app.routers import auth, users, drivers, orders, payments, ratings, maps, admin, admin_taxi
 from app.routers import (
     catalog, vehicles, schedules, carpool, requests as service_requests, reviews, notifications,
     search, admin_services, files, app_auth, mobile,
@@ -143,7 +143,7 @@ app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads"
 
 # API routes
 for r in [files.router, auth.router, users.router, drivers.router, orders.router,
-          payments.router, ratings.router, maps.router, admin.router,
+          payments.router, ratings.router, maps.router, admin.router, admin_taxi.router,
           # Chortoq Services
           catalog.router, vehicles.router, schedules.router, carpool.router,
           service_requests.router, reviews.router, notifications.router, search.router,

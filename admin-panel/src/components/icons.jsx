@@ -2,7 +2,8 @@ import React from 'react';
 import {
   LayoutDashboard, Users, Truck, Puzzle, Route, Tractor, Car, ClipboardList, CreditCard, Coins, LineChart, LogOut,
   Star, RefreshCw, MessageSquare, Repeat, Check, X, ChevronLeft, ChevronRight, Search, Briefcase, CarTaxiFront,
-  ShieldCheck, FileText, AlertTriangle, Phone, MapPin, Calendar, Clock,
+  ShieldCheck, FileText, AlertTriangle, Phone, MapPin, Calendar, Clock, Pencil, Trash2, Download, UserPlus, Link2, Unlink,
+  Ban, CircleCheck, Navigation, Plus, KeyRound, Wallet, Flag, Timer, Eye, RotateCcw, CircleDot, Hash,
 } from 'lucide-react';
 
 const MAP = {
@@ -10,7 +11,9 @@ const MAP = {
   orders: ClipboardList, card: CreditCard, coins: Coins, chart: LineChart, logout: LogOut, star: Star, refresh: RefreshCw,
   chat: MessageSquare, repeat: Repeat, check: Check, close: X, prev: ChevronLeft, next: ChevronRight, search: Search,
   provider: Briefcase, taxi: CarTaxiFront, shield: ShieldCheck, doc: FileText, warn: AlertTriangle, phone: Phone,
-  pin: MapPin, calendar: Calendar, clock: Clock,
+  pin: MapPin, calendar: Calendar, clock: Clock, edit: Pencil, trash: Trash2, download: Download, userPlus: UserPlus,
+  link: Link2, unlink: Unlink, ban: Ban, done: CircleCheck, nav: Navigation, plus: Plus, key: KeyRound, wallet: Wallet,
+  flag: Flag, timer: Timer, eye: Eye, undo: RotateCcw, dot: CircleDot, hash: Hash,
 };
 
 export function I({ n, size = 16, stroke = 2, color, style, className = '' }) {

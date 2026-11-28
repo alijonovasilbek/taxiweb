@@ -44,7 +44,7 @@ export default function Home() {
       <div className="home-hero">
         <div className="between">
           <div className="row" style={{ gap: 10 }}>
-            <span className="home-logo">C</span>
+            <span className="home-logo"><svg viewBox="0 0 69 69" width="20" height="20" aria-hidden="true"><path d="M0 32A32 32 0 0 1 32 0V32Z" fill="#b02a52"/><path d="M37 0H53A16 16 0 0 1 53 32H37Z" fill="#b02a52"/><path d="M0 37H32V69A32 32 0 0 1 0 37Z" fill="#b02a52"/><circle cx="53.5" cy="53.5" r="9.5" fill="#fff"/></svg></span>
             <span className="home-brand">Chortoq Services</span>
           </div>
           <div className="row" style={{ gap: 8 }}>

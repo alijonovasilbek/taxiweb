@@ -14,7 +14,7 @@
       "package": "uz.chortoq.ijrochi",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#7d1531",
+        "backgroundColor": "#7a1a3a",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -46,7 +46,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 140,
-          "backgroundColor": "#7d1531",
+          "backgroundColor": "#7a1a3a",
           "dark": {
             "image": "./assets/splash-icon.png",
             "backgroundColor": "#3d0816"

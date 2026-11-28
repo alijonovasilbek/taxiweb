@@ -1,4 +1,5 @@
 import React from 'react';
+import api from '../services/api';
 import { I, Tile, GRAD } from './icons';
 
 export const STATUS = {
@@ -76,14 +77,18 @@ export function Stat({ icon, label, value, tile = GRAD.burgundy, sub }) {
   );
 }
 
-export function Table({ columns, rows, empty = 'Ma\'lumot topilmadi', onRowClick }) {
+export function Table({ columns, rows, empty = 'Ma\'lumot topilmadi', onRowClick, loading = false }) {
+  const skeleton = loading && rows.length === 0;
   return (
-    <div className="table-wrap">
+    <div className={`table-wrap${loading ? ' busy' : ''}`}>
       <table className="table">
         <thead>
-          <tr>{columns.map((c) => <th key={c.key || c.title}>{c.title}</th>)}</tr>
+          <tr>{columns.map((c) => <th key={c.key || c.title} style={c.thStyle}>{c.title}</th>)}</tr>
         </thead>
         <tbody>
+          {skeleton && Array.from({ length: 6 }, (_, i) => (
+            <tr key={`sk${i}`}>{columns.map((c, j) => <td key={c.key || c.title}><span className="sk" style={{ width: `${40 + ((i * 17 + j * 23) % 50)}%` }} /></td>)}</tr>
+          ))}
           {rows.map((r, i) => (
             <tr key={r.id ?? i} className={onRowClick ? 'clickable' : ''} onClick={onRowClick ? () => onRowClick(r) : undefined}>
               {columns.map((c) => (
@@ -93,20 +98,163 @@ export function Table({ columns, rows, empty = 'Ma\'lumot topilmadi', onRowClick
           ))}
         </tbody>
       </table>
-      {rows.length === 0 && <div className="empty">{empty}</div>}
+      {!loading && rows.length === 0 && <div className="empty"><span className="ei"><I n="search" size={22} /></span>{empty}</div>}
     </div>
   );
 }
 
-export function Pager({ page, total, limit = 20, onChange }) {
+/** Sahifa raqamlari: 1 … 4 5 [6] 7 8 … 20 */
+function pageList(page, pages) {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const out = [1];
+  const from = Math.max(2, Math.min(page - 1, pages - 4));
+  const to = Math.min(pages - 1, Math.max(page + 1, 5));
+  if (from > 2) out.push('…a');
+  for (let i = from; i <= to; i += 1) out.push(i);
+  if (to < pages - 1) out.push('…b');
+  out.push(pages);
+  return out;
+}
+
+/** Zamonaviy sahifalash: oraliq (1–20 / 245), sahifadagi qatorlar soni, raqamlar, sahifaga o'tish */
+export function Pager({ page, total, limit = 20, onChange, onLimit, sizes = [10, 20, 50, 100] }) {
   const pages = Math.max(1, Math.ceil(total / limit));
+  const [jump, setJump] = React.useState('');
+  const from = total ? (page - 1) * limit + 1 : 0;
+  const to = Math.min(total, page * limit);
+  const go = (p) => { const n = Math.min(pages, Math.max(1, p)); if (n !== page) onChange(n); };
   return (
-    <div className="pager">
-      <Btn kind="ghost" disabled={page <= 1} onClick={() => onChange(page - 1)}><I n="prev" size={15} /> Oldingi</Btn>
-      <span>{page} / {pages} · jami {total}</span>
-      <Btn kind="ghost" disabled={page >= pages} onClick={() => onChange(page + 1)}>Keyingi <I n="next" size={15} /></Btn>
+    <div className="pagination">
+      <div className="info">
+        <span><b className="num">{from}–{to}</b> / <b className="num">{new Intl.NumberFormat('uz-UZ').format(total)}</b></span>
+        {onLimit && (
+          <select className="field" value={limit} onChange={(e) => onLimit(Number(e.target.value))} aria-label="Sahifadagi qatorlar">
+            {sizes.map((n) => <option key={n} value={n}>{n} ta</option>)}
+          </select>
+        )}
+      </div>
+      {pages > 1 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div className="pages">
+            <button className="pg" disabled={page <= 1} onClick={() => go(page - 1)} aria-label="Oldingi"><I n="prev" size={16} /></button>
+            {pageList(page, pages).map((p) => (typeof p === 'string'
+              ? <span key={p} className="pg gap">…</span>
+              : <button key={p} className={`pg${p === page ? ' on' : ''}`} onClick={() => go(p)} aria-current={p === page ? 'page' : undefined}>{p}</button>))}
+            <button className="pg" disabled={page >= pages} onClick={() => go(page + 1)} aria-label="Keyingi"><I n="next" size={16} /></button>
+          </div>
+          {pages > 7 && (
+            <form className="pg-jump" onSubmit={(e) => { e.preventDefault(); if (jump) go(Number(jump)); setJump(''); }}>
+              Sahifa <input className="field" inputMode="numeric" value={jump} placeholder={String(page)}
+                onChange={(e) => setJump(e.target.value.replace(/\D/g, ''))} />
+            </form>
+          )}
+        </div>
+      )}
     </div>
   );
+}
+
+/** Qidiruv maydoni (yozish to'xtagach 350 ms keyin onChange) */
+export function SearchInput({ value, onChange, placeholder = 'Qidirish…', className = '' }) {
+  const [v, setV] = React.useState(value || '');
+  const first = React.useRef(true);
+  React.useEffect(() => {
+    if (first.current) { first.current = false; return undefined; }
+    const t = setTimeout(() => onChange(v.trim()), 350);
+    return () => clearTimeout(t);
+  }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className={`search ${className}`}>
+      <I n="search" size={16} />
+      <input className="field" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} />
+      {v && <button type="button" className="clear" onClick={() => setV('')} aria-label="Tozalash"><I n="close" size={12} stroke={2.6} /></button>}
+    </div>
+  );
+}
+
+/** Segment tablar (holatlar bo'yicha, sonlari bilan): items = [[qiymat, nom, son?], ...] */
+export function Tabs({ value, onChange, items }) {
+  return (
+    <div className="tabs" role="tablist">
+      {items.map(([v, label, n]) => (
+        <button key={v || 'all'} role="tab" aria-selected={value === v} className={`tab${value === v ? ' on' : ''}`} onClick={() => onChange(v)}>
+          {label}{n !== undefined && <span className="n">{n}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Switch({ on, onChange, disabled, title }) {
+  return <button type="button" className={`switch${on ? ' on' : ''}`} disabled={disabled} title={title} aria-pressed={!!on}
+    onClick={(e) => { e.stopPropagation(); onChange(!on); }} />;
+}
+
+const AV_COLORS = ['#b02a52', '#2563eb', '#13743d', '#b35c00', '#7c3aed', '#0e7c8c', '#101114'];
+export function Person({ name, sub, id }) {
+  const initials = (name || '?').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+  return (
+    <div className="person">
+      <span className="av" style={{ background: AV_COLORS[(id || initials.charCodeAt(0) || 0) % AV_COLORS.length] }}>{initials || '?'}</span>
+      <div style={{ minWidth: 0 }}>
+        <div className="nm">{name || '—'}</div>
+        {sub && <div className="ph">{sub}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Plate({ children }) {
+  return children ? <span className="plate">{children}</span> : <span className="faint">—</span>;
+}
+
+/* ---- Toast: toast('Saqlandi') yoki toast(xato, 'err') ---- */
+const toastSubs = new Set();
+export function toast(text, kind = 'ok') {
+  const item = { id: Math.random(), text, kind };
+  toastSubs.forEach((f) => f(item));
+}
+export function Toasts() {
+  const [items, setItems] = React.useState([]);
+  React.useEffect(() => {
+    const f = (it) => {
+      setItems((x) => [...x, it]);
+      setTimeout(() => setItems((x) => x.filter((y) => y.id !== it.id)), 3200);
+    };
+    toastSubs.add(f);
+    return () => { toastSubs.delete(f); };
+  }, []);
+  return (
+    <div className="toasts">
+      {items.map((t) => <div key={t.id} className={`toast ${t.kind}`}><I n={t.kind === 'err' ? 'warn' : 'check'} size={16} />{t.text}</div>)}
+    </div>
+  );
+}
+
+/** Ro'yxat sahifasi: sahifa, limit va filtrlar (params), yuklash holati. key — javobdagi ro'yxat nomi */
+export function useList(url, initial = {}, key = 'items') {
+  const [params, setParams] = React.useState({ page: 1, limit: 20, ...initial });
+  const [data, setData] = React.useState({ rows: [], total: 0, raw: {} });
+  const [loading, setLoading] = React.useState(true);
+  const [tick, setTick] = React.useState(0);
+  const query = JSON.stringify(params);
+  React.useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    const clean = Object.fromEntries(Object.entries(JSON.parse(query)).filter(([, v]) => v !== '' && v !== null && v !== undefined));
+    api.get(url, { params: clean })
+      .then(({ data: d }) => { if (alive) setData({ rows: d[key] || [], total: d.total || 0, raw: d }); })
+      .catch((e) => { if (alive) toast(errText(e), 'err'); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [url, key, tick, query]);
+  const set = (patch) => setParams((p) => ({ ...p, page: 1, ...patch }));
+  return {
+    ...data, loading, params, set,
+    setPage: (page) => setParams((p) => ({ ...p, page })),
+    setLimit: (limit) => setParams((p) => ({ ...p, page: 1, limit })),
+    reload: () => setTick((t) => t + 1),
+  };
 }
 
 export function Btn({ kind = 'primary', children, style, className = '', ...props }) {
@@ -143,7 +291,7 @@ export function Drawer({ title, onClose, children }) {
 /** Markazdagi oyna (forma uchun) */
 export function Modal({ title, onClose, children, width = 480 }) {
   return (
-    <div className="drawer-back" style={{ justifyContent: 'center', alignItems: 'center', zIndex: 60 }} onClick={onClose}>
+    <div className="drawer-back" style={{ justifyContent: 'center', alignItems: 'center', zIndex: 150 }} onClick={onClose}>
       <div className="card" onClick={(e) => e.stopPropagation()}
         style={{ padding: 26, width, maxWidth: 'calc(100vw - 32px)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 24px 60px rgba(0,0,0,.22)' }}>
         <div className="drawer-head" style={{ marginBottom: 18 }}>

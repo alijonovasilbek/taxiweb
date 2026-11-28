@@ -38,7 +38,8 @@ export default function Vehicles() {
         { title: 'Rasm', render: (v) => (v.photo_url ? <a href={v.photo_url} target="_blank" rel="noreferrer"><img src={v.photo_url} alt="" style={{ width: 52, height: 40, objectFit: 'cover', borderRadius: 6 }} /></a> : '—') },
         { title: 'Turi / model', render: (v) => <div><b>{CATEGORY[v.category] || v.category}</b><div style={{ color: 'var(--muted)' }}>{v.model} {v.year || ''} {v.color || ''}</div></div> },
         { title: 'Raqam', render: (v) => v.plate_number || '—' },
-        { title: 'Egasi', render: (v) => <div>{v.first_name} {v.last_name || ''}<div style={{ color: 'var(--muted)' }}>{v.phone || (v.telegram_username ? `@${v.telegram_username}` : '')}</div></div> },
+        { title: 'Egasi', render: (v) => <div>{v.first_name} {v.last_name || ''}<div style={{ color: 'var(--muted)' }}>{v.phone || (v.telegram_username ? `@${v.telegram_username}` : '')}</div>
+          {v.taxi_driver && <span className="badge brand plain" style={{ marginTop: 4 }}><I n="link" size={11} /> Taksi: {v.taxi_driver}</span>}</div> },
         { title: 'Sig\'im', render: (v) => [v.seats && `${v.seats} o'rin`, v.capacity_kg && `${v.capacity_kg} kg`].filter(Boolean).join(', ') || '—' },
         { title: 'Narx', render: (v) => [v.price_per_km && `${fmtMoney(v.price_per_km)}/km`, v.price_per_hour && `${fmtMoney(v.price_per_hour)}/soat`].filter(Boolean).join(' · ') || '—' },
         { title: 'Hujjatlar', render: (v) => (

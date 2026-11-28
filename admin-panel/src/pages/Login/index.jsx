@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { I } from '../../components/icons';
+import { LogoTile } from '../../components/Logo';
 
 async function post(url, body) {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -57,11 +57,11 @@ export default function Login({ onLogin }) {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-      background: 'radial-gradient(1200px 600px at 80% -10%, rgba(232,176,75,.25), transparent 60%), linear-gradient(160deg, #a8284e 0%, #6e1330 55%, #3d0816 100%)' }}>
+      background: 'radial-gradient(900px 500px at 85% -10%, rgba(176,42,82,.45), transparent 60%), radial-gradient(700px 500px at 0% 110%, rgba(122,26,58,.5), transparent 60%), #101114' }}>
       <div className="card" style={{ padding: 36, width: 380, maxWidth: '100%', borderRadius: 22, boxShadow: '0 30px 80px rgba(40,5,15,.45)' }}>
         <div style={{ textAlign: 'center', marginBottom: 26 }}>
-          <span className="brand-mark" style={{ width: 60, height: 60, borderRadius: 15, margin: '0 auto 14px' }}><I n="taxi" size={30} /></span>
-          <h1 style={{ fontSize: 24, fontWeight: 700 }}>Chortoq Services</h1>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}><LogoTile size={64} /></div>
+          <h1 style={{ fontSize: 24, fontWeight: 800 }}>chortoq <span style={{ color: '#b02a52' }}>taxi</span></h1>
           <p className="muted" style={{ fontSize: 14, marginTop: 4 }}>Boshqaruv paneliga kirish</p>
         </div>
 

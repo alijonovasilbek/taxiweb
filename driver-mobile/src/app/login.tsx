@@ -4,6 +4,7 @@ import { ActivityIndicator, AppState, Linking, StyleSheet, Text, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError } from '../api/client';
+import { BrandTile } from '../components/Brand';
 import { Field, Input } from '../components/form';
 import { Button, ErrorNote, T } from '../components/ui';
 import { APP_NAME, LOGIN_POLL_MS, SUPPORT } from '../config';
@@ -97,9 +98,7 @@ export default function Login() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.hero }} edges={['top', 'bottom']}>
       <View style={s.top}>
-        <View style={s.logo}>
-          <Text style={s.logoText}>C</Text>
-        </View>
+        <BrandTile size={88} />
         <Text style={s.title}>{APP_NAME}</Text>
         <Text style={s.subtitle}>Taksi, po'puti, yuk tashish va maxsus texnika ijrochilari uchun</Text>
       </View>
@@ -161,8 +160,6 @@ export default function Login() {
 
 const s = StyleSheet.create({
   top: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 },
-  logo: { width: 84, height: 84, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
-  logoText: { color: '#fff', fontFamily: font.heavy, fontSize: 48 },
   title: { color: '#fff', fontFamily: font.heavy, fontSize: 30 },
   subtitle: { color: 'rgba(255,255,255,0.78)', fontFamily: font.medium, fontSize: 15, textAlign: 'center', lineHeight: 21 },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 32 },
