@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Chortoq Ijrochi",
+    "name": "Chortoq",
     "slug": "chortoq-ijrochi",
     "scheme": "chortoqijrochi",
     "version": "1.0.0",
@@ -14,7 +14,7 @@
       "package": "uz.chortoq.ijrochi",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#7a1a3a",
+        "backgroundColor": "#101114",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -46,10 +46,10 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 140,
-          "backgroundColor": "#7a1a3a",
+          "backgroundColor": "#101114",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#3d0816"
+            "backgroundColor": "#101114"
           }
         }
       ],

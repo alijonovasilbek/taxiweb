@@ -39,8 +39,8 @@ jobs:
       matrix:
         include:
           - dir: driver-mobile
-            slug: chortoq-ijrochi
-            title: Chortoq Ijrochi
+            slug: chortoq-haydovchi
+            title: Chortoq (haydovchi)
           - dir: client-mobile
             slug: chortoq
             title: Chortoq
@@ -152,7 +152,7 @@ jobs:
           retention-days: 14
 
       # Sinov APK'lari uchun doimiy ommaviy havolalar (ikkala ilova bitta pre-release'da):
-      #   https://github.com/<repo>/releases/download/android-dev/chortoq-ijrochi-dev.apk  (ijrochi)
+      #   https://github.com/<repo>/releases/download/android-dev/chortoq-haydovchi-dev.apk  (haydovchi)
       #   https://github.com/<repo>/releases/download/android-dev/chortoq-dev.apk          (mijoz)
       - name: android-dev pre-release
         if: env.RELEASE != 'true' && github.event_name == 'push'

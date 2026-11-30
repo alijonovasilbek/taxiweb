@@ -15,21 +15,21 @@ import { useTheme } from '../theme';
 /** Brendga mos qo'llanma (PLAN-ANDROID §8): fon ilovasini "o'ldirmaslik" uchun */
 const BRAND_TIPS: Record<ReturnType<typeof brand>, string[]> = {
   xiaomi: [
-    "Sozlamalar → Ilovalar → Chortoq Ijrochi → «Avtozapusk»ni yoqing",
+    "Sozlamalar → Ilovalar → Chortoq (rul belgili) → «Avtozapusk»ni yoqing",
     "«Batareya tejash» → «Cheklovsiz»",
     "So'nggi ilovalar ro'yxatida ilovani pastga torting va 🔒 qulflang",
   ],
   oppo: [
-    "Sozlamalar → Batareya → Chortoq Ijrochi → «Fonda ishlashga ruxsat»",
+    "Sozlamalar → Batareya → Chortoq (rul belgili) → «Fonda ishlashga ruxsat»",
     "«Avtomatik ishga tushish»ni yoqing",
     "So'nggi ilovalar ro'yxatida ilovani qulflang",
   ],
   huawei: [
-    "Sozlamalar → Batareya → Ilovalarni ishga tushirish → Chortoq Ijrochi → «Qo'lda boshqarish»",
+    "Sozlamalar → Batareya → Ilovalarni ishga tushirish → Chortoq (rul belgili) → «Qo'lda boshqarish»",
     "Uchala tugmani ham yoqing: avtomatik ishga tushish, ikkilamchi ishga tushish, fonda ishlash",
   ],
   samsung: [
-    "Sozlamalar → Batareya → Fon cheklovlari → «Hech qachon uxlamaydigan ilovalar»ga Chortoq Ijrochi'ni qo'shing",
+    "Sozlamalar → Batareya → Fon cheklovlari → «Hech qachon uxlamaydigan ilovalar»ga Chortoq'ni (rul belgili) qo'shing",
   ],
   other: ["Batareya sozlamalarida ilova uchun «Cheklovsiz» rejimini tanlang"],
 };
