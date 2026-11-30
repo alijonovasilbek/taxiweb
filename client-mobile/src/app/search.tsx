@@ -4,12 +4,12 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
-import { api } from '../../api/client';
-import type { Trip } from '../../api/hooks';
-import { Chips } from '../../components/form';
-import { BackHeader, Card, Empty, Icon, money, Screen, T } from '../../components/ui';
-import { fmtDateTime } from '../../lib/format';
-import { font, radius, useTheme } from '../../theme';
+import { api } from '../api/client';
+import type { Trip } from '../api/hooks';
+import { Chips } from '../components/form';
+import { BackHeader, Card, Empty, Icon, money, Screen, T } from '../components/ui';
+import { fmtDateTime } from '../lib/format';
+import { font, radius, useTheme } from '../theme';
 
 type Provider = {
   id: number; first_name: string; last_name?: string | null; model?: string | null; category: string; category_name?: string;

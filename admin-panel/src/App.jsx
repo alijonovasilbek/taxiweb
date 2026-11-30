@@ -37,6 +37,26 @@ const NAV_ITEMS = [
   { path: '/reports', label: 'Hisobotlar', icon: 'chart' },
 ];
 
+const THEMES = [['auto', 'monitor', 'Avto'], ['light', 'sun', "Yorug'"], ['dark', 'moon', "Qorong'i"]];
+function ThemeSwitch() {
+  const [mode, setMode] = useState(() => { try { return localStorage.getItem('admin_theme') || 'auto'; } catch { return 'auto'; } });
+  const pick = (m) => {
+    setMode(m);
+    try { localStorage.setItem('admin_theme', m); } catch { /* saqlanmasa ham ishlaydi */ }
+    if (m === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', m);
+  };
+  return (
+    <div className="theme-seg" role="radiogroup" aria-label="Mavzu">
+      {THEMES.map(([m, icon, label]) => (
+        <button key={m} className={mode === m ? 'on' : ''} onClick={() => pick(m)} title={label} role="radio" aria-checked={mode === m}>
+          <I n={icon} size={14} /><span>{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Sidebar({ onLogout }) {
   const { pathname } = useLocation();
   return (
@@ -58,6 +78,7 @@ function Sidebar({ onLogout }) {
         ))}
       </nav>
       <div className="side-foot">
+        <ThemeSwitch />
         <button className="side-link" onClick={onLogout} style={{ width: '100%', border: 'none', background: 'none', cursor: 'pointer' }}>
           <span className="si"><I n="logout" size={16} /></span>Chiqish
         </button>

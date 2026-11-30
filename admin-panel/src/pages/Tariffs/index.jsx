@@ -179,7 +179,7 @@ export default function Tariffs() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 14 }}>
         {(tariffs || []).map((t) => (
           <Card key={t.id} style={{ padding: 0, overflow: 'hidden', opacity: t.is_active ? 1 : 0.7 }}>
-            <div style={{ background: 'linear-gradient(180deg,#f3f3ef,#fff)', padding: '16px 18px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div style={{ background: 'linear-gradient(180deg, var(--fill), var(--card))', padding: '16px 18px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <CarArt kind={kindOf(t)} />
               <Switch on={t.is_active} disabled={busy === t.id} onChange={() => toggle(t)} title={t.is_active ? "O'chirish" : 'Yoqish'} />
             </div>

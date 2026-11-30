@@ -84,7 +84,7 @@ export default function Services() {
         </div>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1000 }}>
           <thead>
-            <tr style={{ background: '#fafafc' }}>
+            <tr style={{ background: 'var(--surface-2)' }}>
               {['Servis', 'Kategoriya', ...FIELDS.map(([, l]) => l), 'Faol', ''].map((h) => (
                 <th key={h} style={{ padding: '10px', textAlign: 'left', fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>{h}</th>
               ))}
