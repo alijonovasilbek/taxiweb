@@ -65,6 +65,8 @@ export default function TaxiBook() {
   const [here, setHere] = useState<LatLng | null>(null);
   const [sheetH, setSheetH] = useState(0);
   const geoSeq = useRef(0);
+  const lastCenter = useRef<LatLng | null>(null);
+  const lastMargin = useRef(0);
   const estSeq = useRef(0);
 
   const saved = me.data?.saved_places ?? {};
@@ -103,6 +105,10 @@ export default function TaxiBook() {
   const onCenter = useCallback(async (p: LatLng) => {
     setMoving(false);
     if (stage === 'confirm') return;
+    const prev = lastCenter.current;
+    // ~5 metrdan kam siljish — o'sha joy, manzil qayta so'ralmaydi
+    if (prev && Math.abs(prev.lat - p.lat) < 0.00005 && Math.abs(prev.lng - p.lng) < 0.00005) return;
+    lastCenter.current = p;
     const my = ++geoSeq.current;
     setPin({ p, address: null, busy: true });
     if (stage === 'pickup') void loadCars(p);
@@ -180,9 +186,16 @@ export default function TaxiBook() {
     } else router.back();
   };
 
-  // Pin va xarita "markazi" — pastki varaq ustidagi ko'rinadigan qismning o'rtasi
   useEffect(() => {
-    if (sheetH) map.current?.margin(Math.max(0, sheetH - 24));
+    lastCenter.current = null;
+  }, [stage]);
+
+  // Pin va xarita "markazi" — pastki varaq ustidagi ko'rinadigan qismning o'rtasi.
+  // Bir necha piksellik o'zgarishlar (yuklanish belgisi ↔ matn) e'tiborsiz qoldiriladi
+  useEffect(() => {
+    if (!sheetH || Math.abs(sheetH - lastMargin.current) < 24) return;
+    lastMargin.current = sheetH;
+    map.current?.margin(Math.max(0, sheetH - 24));
   }, [sheetH]);
 
   // Android "orqaga" tugmasi: avval bosqichma-bosqich (tasdiqlash → manzil → ekrandan chiqish)
@@ -293,9 +306,11 @@ export default function TaxiBook() {
               <Text style={[s.h1, { color: t.text }]}>Qayerga boramiz?</Text>
               <Pressable onPress={() => setSearch('pickup')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                 <View style={[s.fromDot, { borderColor: t.ink, backgroundColor: t.card }]} />
-                {pin?.busy || moving ? <ActivityIndicator size="small" color={t.muted} /> : (
-                  <Text numberOfLines={1} style={[s.fromText, { color: t.muted }]}>{pinAddress || 'Olib ketish joyi'}</Text>
-                )}
+                <View style={s.addrRow}>
+                  {pin?.busy || moving ? <ActivityIndicator size="small" color={t.muted} /> : (
+                    <Text numberOfLines={1} style={[s.fromText, { color: t.muted }]}>{pinAddress || 'Olib ketish joyi'}</Text>
+                  )}
+                </View>
                 <Icon n="chevDown" size={14} color={t.muted} />
               </Pressable>
             </View>
@@ -342,9 +357,11 @@ export default function TaxiBook() {
             <Text style={[s.h1, { color: t.text }]}>Qayerga?</Text>
             <Pressable onPress={() => setSearch('dropoff')} style={[s.where, { backgroundColor: t.fill }]}>
               <View style={[s.toDot, { backgroundColor: t.primary }]} />
-              {pin?.busy || moving ? <ActivityIndicator size="small" color={t.primary} /> : (
-                <Text numberOfLines={1} style={[s.whereText, { color: t.text }]}>{pinAddress || 'Xaritani suring'}</Text>
-              )}
+              <View style={[s.addrRow, { flex: 1 }]}>
+                {pin?.busy || moving ? <ActivityIndicator size="small" color={t.primary} /> : (
+                  <Text numberOfLines={1} style={[s.whereText, { color: t.text }]}>{pinAddress || 'Xaritani suring'}</Text>
+                )}
+              </View>
               <Icon n="search" size={20} color={t.muted} />
             </Pressable>
             <BigButton title="Shu yerga" disabled={!pin || pin.busy || moving}
@@ -454,6 +471,7 @@ function BigButton({ title, onPress, disabled, loading }: { title: string; onPre
 }
 
 const s = StyleSheet.create({
+  addrRow: { height: 24, justifyContent: 'center', flexShrink: 1 },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16 },
   topPill: { height: 40, paddingHorizontal: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 8, elevation: 4,
     shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10 },

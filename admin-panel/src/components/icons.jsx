@@ -3,10 +3,11 @@ import {
   LayoutDashboard, Users, Truck, Puzzle, Route, Tractor, Car, ClipboardList, CreditCard, Coins, LineChart, LogOut,
   Star, RefreshCw, MessageSquare, Repeat, Check, X, ChevronLeft, ChevronRight, Search, Briefcase, CarTaxiFront,
   ShieldCheck, FileText, AlertTriangle, Phone, MapPin, Calendar, Clock, Pencil, Trash2, Download, UserPlus, Link2, Unlink,
-  Ban, CircleCheck, Navigation, Plus, KeyRound, Wallet, Flag, Timer, Eye, RotateCcw, CircleDot, Hash,
+  Ban, CircleCheck, Navigation, Plus, KeyRound, Wallet, Flag, Timer, Eye, RotateCcw, CircleDot, Hash, Sun, Moon, Monitor,
 } from 'lucide-react';
 
 const MAP = {
+  sun: Sun, moon: Moon, monitor: Monitor,
   dashboard: LayoutDashboard, users: Users, truck: Truck, puzzle: Puzzle, route: Route, tractor: Tractor, car: Car,
   orders: ClipboardList, card: CreditCard, coins: Coins, chart: LineChart, logout: LogOut, star: Star, refresh: RefreshCw,
   chat: MessageSquare, repeat: Repeat, check: Check, close: X, prev: ChevronLeft, next: ChevronRight, search: Search,

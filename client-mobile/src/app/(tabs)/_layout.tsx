@@ -61,8 +61,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Asosiy' }} />
       <Tabs.Screen name="orders" options={{ title: 'Buyurtmalar' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
-      {/* Qidiruv menyuda yo'q (dizayn: 3 bo'lim), lekin ekran bosh sahifadan ochiladi */}
-      <Tabs.Screen name="search" options={{ title: 'Qidiruv', href: null }} />
     </Tabs>
   );
 }
