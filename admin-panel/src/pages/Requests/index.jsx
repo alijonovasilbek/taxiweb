@@ -49,13 +49,14 @@ function RequestDrawer({ id, onClose, onChanged }) {
 export default function Requests() {
   const [data, setData] = useState({ requests: [], total: 0 });
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
   const [service, setService] = useState(null);
   const [status, setStatus] = useState(null);
   const [open, setOpen] = useState(null);
 
-  const load = () => api.get('/requests', { params: { page, service: service || undefined, status: status || undefined } })
+  const load = () => api.get('/requests', { params: { page, limit, service: service || undefined, status: status || undefined } })
     .then(({ data }) => setData(data)).catch(() => {});
-  useEffect(() => { load(); }, [page, service, status]);
+  useEffect(() => { load(); }, [page, limit, service, status]);
 
   return (
     <div>
@@ -77,7 +78,7 @@ export default function Requests() {
         { title: 'Holat', render: (r) => <StatusBadge status={r.status} /> },
         { title: 'Sana', render: (r) => fmtDate(r.created_at) },
       ]} />
-      <Pager page={page} total={data.total} onChange={setPage} />
+      <Pager page={page} total={data.total} limit={limit} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
       {open && <RequestDrawer id={open} onClose={() => setOpen(null)} onChanged={load} />}
     </div>
   );

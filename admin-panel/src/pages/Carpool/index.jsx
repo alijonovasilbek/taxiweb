@@ -8,10 +8,11 @@ const DAYS = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 export default function Carpool() {
   const [data, setData] = useState({ trips: [], total: 0 });
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
   const [status, setStatus] = useState(null);
 
-  const load = () => api.get('/carpool/trips', { params: { page, status: status || undefined } }).then(({ data }) => setData(data)).catch(() => {});
-  useEffect(() => { load(); }, [page, status]);
+  const load = () => api.get('/carpool/trips', { params: { page, limit, status: status || undefined } }).then(({ data }) => setData(data)).catch(() => {});
+  useEffect(() => { load(); }, [page, limit, status]);
 
   const cancel = async (id) => {
     if (!confirm('Qatnovni bekor qilasizmi? Barcha bronlar bekor bo\'ladi.')) return;
@@ -36,7 +37,7 @@ export default function Carpool() {
         { title: 'Holat', render: (t) => <StatusBadge status={t.status} /> },
         { title: '', render: (t) => (['active', 'full'].includes(t.status) ? <Btn kind="red" onClick={() => cancel(t.id)}>Bekor qilish</Btn> : null) },
       ]} />
-      <Pager page={page} total={data.total} onChange={setPage} />
+      <Pager page={page} total={data.total} limit={limit} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
     </div>
   );
 }

@@ -105,13 +105,13 @@ export function Table({ columns, rows, empty = 'Ma\'lumot topilmadi', onRowClick
 
 /** Sahifa raqamlari: 1 … 4 5 [6] 7 8 … 20 */
 function pageList(page, pages) {
-  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  if (pages <= 9) return Array.from({ length: pages }, (_, i) => i + 1);
+  const from = Math.max(2, Math.min(page - 2, pages - 5));
+  const to = Math.min(pages - 1, Math.max(page + 2, 6));
   const out = [1];
-  const from = Math.max(2, Math.min(page - 1, pages - 4));
-  const to = Math.min(pages - 1, Math.max(page + 1, 5));
-  if (from > 2) out.push('…a');
+  if (from > 2) out.push('l');
   for (let i = from; i <= to; i += 1) out.push(i);
-  if (to < pages - 1) out.push('…b');
+  if (to < pages - 1) out.push('r');
   out.push(pages);
   return out;
 }
@@ -122,35 +122,32 @@ export function Pager({ page, total, limit = 20, onChange, onLimit, sizes = [10,
   const [jump, setJump] = React.useState('');
   const from = total ? (page - 1) * limit + 1 : 0;
   const to = Math.min(total, page * limit);
+  const fmt = (n) => new Intl.NumberFormat('uz-UZ').format(n);
   const go = (p) => { const n = Math.min(pages, Math.max(1, p)); if (n !== page) onChange(n); };
+  if (!total) return null;
   return (
-    <div className="pagination">
-      <div className="info">
-        <span><b className="num">{from}–{to}</b> / <b className="num">{new Intl.NumberFormat('uz-UZ').format(total)}</b></span>
-        {onLimit && (
-          <select className="field" value={limit} onChange={(e) => onLimit(Number(e.target.value))} aria-label="Sahifadagi qatorlar">
-            {sizes.map((n) => <option key={n} value={n}>{n} ta</option>)}
-          </select>
-        )}
+    <nav className="pagination" aria-label="Sahifalash">
+      <span className="info">{fmt(from)}–{fmt(to)} / {fmt(total)} ta</span>
+      <div className="pages">
+        <button className="pg" disabled={page <= 1} onClick={() => go(page - 1)} aria-label="Oldingi"><I n="prev" size={14} /></button>
+        {pageList(page, pages).map((p) => (typeof p === 'string'
+          ? <button key={p} className="pg gap" title={p === 'l' ? '5 sahifa orqaga' : '5 sahifa oldinga'}
+              onClick={() => go(p === 'l' ? page - 5 : page + 5)}><span className="dots">•••</span><I n={p === 'l' ? 'prev' : 'next'} size={14} /></button>
+          : <button key={p} className={`pg${p === page ? ' on' : ''}`} onClick={() => go(p)} aria-current={p === page ? 'page' : undefined}>{p}</button>))}
+        <button className="pg" disabled={page >= pages} onClick={() => go(page + 1)} aria-label="Keyingi"><I n="next" size={14} /></button>
       </div>
-      {pages > 1 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div className="pages">
-            <button className="pg" disabled={page <= 1} onClick={() => go(page - 1)} aria-label="Oldingi"><I n="prev" size={16} /></button>
-            {pageList(page, pages).map((p) => (typeof p === 'string'
-              ? <span key={p} className="pg gap">…</span>
-              : <button key={p} className={`pg${p === page ? ' on' : ''}`} onClick={() => go(p)} aria-current={p === page ? 'page' : undefined}>{p}</button>))}
-            <button className="pg" disabled={page >= pages} onClick={() => go(page + 1)} aria-label="Keyingi"><I n="next" size={16} /></button>
-          </div>
-          {pages > 7 && (
-            <form className="pg-jump" onSubmit={(e) => { e.preventDefault(); if (jump) go(Number(jump)); setJump(''); }}>
-              Sahifa <input className="field" inputMode="numeric" value={jump} placeholder={String(page)}
-                onChange={(e) => setJump(e.target.value.replace(/\D/g, ''))} />
-            </form>
-          )}
-        </div>
+      {onLimit && (
+        <select className="pg-size" value={limit} onChange={(e) => onLimit(Number(e.target.value))} aria-label="Sahifadagi qatorlar">
+          {[...new Set([...sizes, limit])].sort((x, y) => x - y).map((n) => <option key={n} value={n}>{n} / sahifa</option>)}
+        </select>
       )}
-    </div>
+      {pages > 10 && (
+        <form className="pg-jump" onSubmit={(e) => { e.preventDefault(); if (jump) go(Number(jump)); setJump(''); }}>
+          O'tish <input inputMode="numeric" value={jump} aria-label="Sahifa raqami"
+            onChange={(e) => setJump(e.target.value.replace(/\D/g, ''))} />
+        </form>
+      )}
+    </nav>
   );
 }
 
