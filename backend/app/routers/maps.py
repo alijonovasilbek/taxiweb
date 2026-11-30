@@ -96,7 +96,8 @@ _EMBED = """<!doctype html><html><head><meta charset="utf-8">
 [class*="copyright"]{transform:scale(.8);transform-origin:right bottom;opacity:.7}</style>
 <script src="https://api-maps.yandex.ru/2.1/?lang=uz_UZ&load=package.standard&apikey=__KEY__"></script></head>
 <body><div id="m"></div><script>
-var RN=window.ReactNativeWebView, map=null, marks={}, route=null, moving=false, MB=0;
+var RN=window.ReactNativeWebView, map=null, marks={}, route=null, moving=false, MB=0, quiet=false;
+// quiet — varaq balandligi uchun dasturiy siljitish: 'center' yuborilmaydi (aks holda manzil so'rash ↔ siljish aylanasi)
 // MB — pastki varaq balandligi (px): "markaz" varaq ustidagi ko'rinadigan qismning o'rtasi hisoblanadi
 function shift(p,z,dy){ var pr=map.options.get('projection'), g=pr.toGlobalPixels(p,z); return pr.fromGlobalPixels([g[0],g[1]+dy],z); }
 function visCenter(){ return MB ? shift(map.getCenter(),map.getZoom(),-MB/2) : map.getCenter(); }
@@ -108,7 +109,8 @@ window.csCmd=function(c){ if(!map) return;
       if(c.animate===false || !MB) { c.animate===false ? map.setCenter(p,z)
         : map.panTo(p,{duration:350}).then(function(){ if(c.zoom) map.setZoom(c.zoom,{duration:200}); }); }
       else map.setCenter(p,z,{duration:350}); }
-  else if(c.t==='margin'){ var keepC=visCenter(); MB=c.bottom||0; map.setCenter(shift(keepC,map.getZoom(),MB/2)); }
+  else if(c.t==='margin'){ var nb=c.bottom||0; if(MB && Math.abs(nb-MB)<24) return;
+      var keepC=visCenter(); MB=nb; quiet=true; map.setCenter(shift(keepC,map.getZoom(),MB/2)); setTimeout(function(){ quiet=false; },400); }
   else if(c.t==='markers'){ var keep={};
     (c.items||[]).forEach(function(m){ keep[m.id]=1;
       if(marks[m.id]){ marks[m.id].geometry.setCoordinates([m.lat,m.lng]); }
@@ -121,8 +123,8 @@ window.csCmd=function(c){ if(!map) return;
 };
 if(!window.ymaps){ send({t:'error'}); } else ymaps.ready(function(){
   map=new ymaps.Map('m',{center:[__LAT__,__LNG__],zoom:16,controls:[]},{suppressMapOpenBlock:true,yandexMapDisablePoiInteractivity:true});
-  map.events.add('actionbegin',function(){ if(!moving){ moving=true; send({t:'move'}); } });
-  map.events.add('actionend',function(){ moving=false; var c=visCenter(); send({t:'center',lat:c[0],lng:c[1]}); });
+  map.events.add('actionbegin',function(){ if(quiet) return; if(!moving){ moving=true; send({t:'move'}); } });
+  map.events.add('actionend',function(){ if(quiet && !moving) return; moving=false; var c=visCenter(); send({t:'center',lat:c[0],lng:c[1]}); });
   map.events.add('click',function(e){ var c=e.get('coords'); send({t:'click',lat:c[0],lng:c[1]}); });
   send({t:'ready'});
 });
