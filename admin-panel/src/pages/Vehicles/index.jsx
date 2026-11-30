@@ -9,13 +9,14 @@ const DOC_NAME = { passport: 'Pasport', license: 'Guvohnoma', tech_passport: 'Te
 export default function Vehicles() {
   const [data, setData] = useState({ vehicles: [], total: 0 });
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
   const [status, setStatus] = useState('pending');
   const [category, setCategory] = useState(null);
   const [owner, setOwner] = useState(null);
 
-  const load = () => api.get('/vehicles', { params: { page, status: status || undefined, category: category || undefined } })
+  const load = () => api.get('/vehicles', { params: { page, limit, status: status || undefined, category: category || undefined } })
     .then(({ data }) => setData(data)).catch(() => {});
-  useEffect(() => { load(); }, [page, status, category]);
+  useEffect(() => { load(); }, [page, limit, status, category]);
 
   const approve = async (id) => { await api.put(`/vehicles/${id}/approve`); load(); };
   const reject = async (id) => {
@@ -65,7 +66,7 @@ export default function Vehicles() {
           </div>
         ) },
       ]} />
-      <Pager page={page} total={data.total} onChange={setPage} />
+      <Pager page={page} total={data.total} limit={limit} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
       {owner && <UserDrawer key={owner} id={owner} onClose={() => setOwner(null)} onChanged={load} />}
     </div>
   );

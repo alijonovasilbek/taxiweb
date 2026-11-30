@@ -317,13 +317,14 @@ export function UserDrawer({ id, onClose, onChanged, initialCreds }) {
 export default function Users() {
   const [data, setData] = useState({ users: [], total: 0 });
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
   const [q, setQ] = useState('');
   const [role, setRole] = useState(null);
   const [open, setOpen] = useState(null); // {id, creds?}
   const [adding, setAdding] = useState(false);
 
-  const load = () => api.get('/users', { params: { page, q: q || undefined, role: role || undefined } }).then(({ data }) => setData(data)).catch(() => {});
-  useEffect(() => { load(); }, [page, role]);
+  const load = () => api.get('/users', { params: { page, limit, q: q || undefined, role: role || undefined } }).then(({ data }) => setData(data)).catch(() => {});
+  useEffect(() => { load(); }, [page, limit, role]);
 
   return (
     <div>
@@ -346,7 +347,7 @@ export default function Users() {
         { title: 'Holat', render: (r) => (r.is_blocked ? <Badge color="red">Bloklangan</Badge> : <Badge color="green">Faol</Badge>) },
         { title: 'Sana', render: (r) => fmtDate(r.created_at) },
       ]} />
-      <Pager page={page} total={data.total} onChange={setPage} />
+      <Pager page={page} total={data.total} limit={limit} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
       {adding && <UserForm onClose={() => setAdding(false)} onSaved={(u) => { setAdding(false); load(); setOpen({ id: u.id, creds: u.credentials }); }} />}
       {open && <UserDrawer key={open.id} id={open.id} initialCreds={open.creds} onClose={() => setOpen(null)} onChanged={load} />}
     </div>

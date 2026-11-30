@@ -180,18 +180,22 @@ label.lbl { display: block; font-size: 12px; color: var(--muted); font-weight: 6
 .switch:disabled { opacity: .5; cursor: default; }
 
 /* ---------- Sahifalash (pagination) ---------- */
-.pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 2px 2px; }
-.pagination .info { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
-.pagination .info b { color: var(--text); font-weight: 700; }
-.pagination .info select.field { height: 32px; font-size: 12.5px; border-radius: 9px; padding-left: 10px; }
-.pages { display: flex; align-items: center; gap: 4px; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
-.pg { min-width: 32px; height: 32px; padding: 0 8px; border: none; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background .12s, color .12s; font-variant-numeric: tabular-nums; }
-.pg:hover:not(:disabled):not(.on) { background: var(--fill); }
-.pg.on { background: var(--ink); color: #fff; }
-.pg:disabled { color: #c9c9c4; cursor: default; }
-.pg.gap { cursor: default; color: var(--faint); min-width: 20px; padding: 0; }
-.pg-jump { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
-.pg-jump .field { width: 58px; height: 32px; text-align: center; padding: 0 6px; border-radius: 9px; }
+.pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-top: 14px; padding: 2px; font-size: 13px; }
+.pagination .info { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 2px; }
+.pages { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pg { min-width: 30px; height: 30px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: border-color .15s, color .15s; font-variant-numeric: tabular-nums; }
+.pg:hover:not(:disabled):not(.on) { border-color: var(--primary); color: var(--primary); }
+.pg.on { border-color: var(--primary); color: var(--primary); font-weight: 600; cursor: default; }
+.pg:disabled { color: #c9c9c4; background: #fafaf8; cursor: not-allowed; }
+.pg.gap { border-color: transparent; background: transparent; color: var(--faint); letter-spacing: 1px; font-size: 9px; }
+.pg.gap svg { display: none; }
+.pg.gap:hover .dots { display: none; }
+.pg.gap:hover svg { display: block; }
+.pg-size { height: 30px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; font-size: 13px; color: var(--text); padding: 0 8px; cursor: pointer; }
+.pg-size:hover, .pg-size:focus { border-color: var(--primary); outline: none; }
+.pg-jump { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.pg-jump input { width: 48px; height: 30px; border: 1px solid var(--line); border-radius: 6px; text-align: center; font: inherit; font-size: 13px; }
+.pg-jump input:focus { border-color: var(--primary); outline: none; }
 
 /* ---------- Drawer / modal ---------- */
 .drawer-back { position: fixed; inset: 0; background: rgba(16, 17, 20, .32); backdrop-filter: blur(3px); z-index: 100; display: flex; justify-content: flex-end; animation: fade .18s ease; }
@@ -267,5 +271,6 @@ label.lbl { display: block; font-size: 12px; color: var(--muted); font-weight: 6
   .page-head .right .field { flex: 1; min-width: 0; }
   .drawer { padding: 18px 16px; }
   .pagination { justify-content: center; }
+  .pagination .info { width: 100%; text-align: center; }
   .grid2 { grid-template-columns: 1fr; }
 }
