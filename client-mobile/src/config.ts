@@ -13,7 +13,7 @@ export const LOGIN_POLL_MS = 2000;
 export const BOT_URL = 'https://t.me/chortoqgotaxibot';
 
 /** Ijrochilar ilovasi (Profil → "Ijrochi bo'lish") */
-export const DRIVER_APP_URL = 'https://github.com/alijonovasilbek/taxiweb/releases/download/android-dev/chortoq-ijrochi-dev.apk';
+export const DRIVER_APP_URL = 'https://github.com/alijonovasilbek/taxiweb/releases/download/android-dev/chortoq-haydovchi-dev.apk';
 
 /** Joylashuv noma'lum bo'lsa — Chortoq markazi */
 export const DEFAULT_CENTER = { lat: 41.0694, lng: 71.8237 };

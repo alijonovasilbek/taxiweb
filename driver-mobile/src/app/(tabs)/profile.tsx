@@ -29,7 +29,7 @@ export default function Profile() {
   const confirmLogout = (all: boolean) =>
     Alert.alert(
       all ? 'Barcha qurilmalardan chiqish' : 'Chiqish',
-      all ? "Barcha telefonlardagi Chortoq Ijrochi sessiyalari yopiladi." : 'Qayta kirish: Telegram yoki login/parol orqali.',
+      all ? "Barcha telefonlardagi Chortoq (haydovchi) sessiyalari yopiladi." : 'Qayta kirish: Telegram yoki login/parol orqali.',
       [
         { text: 'Bekor qilish', style: 'cancel' },
         { text: 'Chiqish', style: 'destructive', onPress: () => void logout(all) },
@@ -83,7 +83,7 @@ export default function Profile() {
 
       <View style={{ alignItems: 'center', gap: 4, marginTop: 8 }}>
         <Icon n="shield" size={16} color={t.faint} />
-        <T kind="small">Chortoq Ijrochi {appVersion()} · Yordam: {SUPPORT}</T>
+        <T kind="small">Chortoq · haydovchi {appVersion()} · Yordam: {SUPPORT}</T>
       </View>
     </Screen>
   );

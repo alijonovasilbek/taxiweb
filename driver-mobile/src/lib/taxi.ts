@@ -93,7 +93,7 @@ async function startUpdates(): Promise<void> {
     distanceInterval: 0,
     pausesUpdatesAutomatically: false,
     foregroundService: {
-      notificationTitle: 'Chortoq Ijrochi: onlaynsiz',
+      notificationTitle: 'Chortoq: onlaynsiz',
       notificationBody: 'Yangi buyurtmalar kutilmoqda. Oflayn bo‘lish — ilovada.',
       notificationColor: '#8c1c3a',
       killServiceOnDestroy: false,
