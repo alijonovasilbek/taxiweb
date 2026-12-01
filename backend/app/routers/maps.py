@@ -102,6 +102,9 @@ var RN=window.ReactNativeWebView, map=null, marks={}, route=null, moving=false, 
 function shift(p,z,dy){ var pr=map.options.get('projection'), g=pr.toGlobalPixels(p,z); return pr.fromGlobalPixels([g[0],g[1]+dy],z); }
 function visCenter(){ return MB ? shift(map.getCenter(),map.getZoom(),-MB/2) : map.getCenter(); }
 function send(o){ try{ RN && RN.postMessage(JSON.stringify(o)); }catch(e){} }
+function svgIcon(bg,glyph){ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">'+'<circle cx="18" cy="18" r="15" fill="'+bg+'" stroke="#fff" stroke-width="3"/>'+glyph+'</svg>'); }
+var ICON={pickup:svgIcon('#1a7f43','<circle cx="18" cy="10.5" r="2.6" fill="#fff"/><path d="M16 14.5h4l1.5 5-2 .6L18.8 18l-.6 4 2.6 4.5-2 1-2.8-4.8-1.4 4.8-2.1-.6 1.8-6.2.6-3.8-1.5 1.6-.7 2.6-2-.5.9-3.4z" fill="#fff"/>'),
+  dropoff:svgIcon('#8c1c3a','<rect x="12" y="9" width="2.4" height="18" rx="1" fill="#fff"/><path d="M14.4 9.5h10.5l-2.6 4 2.6 4H14.4z" fill="#fff"/>')};
 var PRESET={pickup:'islands#greenCircleDotIcon',dropoff:'islands#redCircleDotIcon',driver:'islands#blueAutoCircleIcon',
   car:'islands#blackAutoCircleIcon',point:'islands#violetCircleDotIcon'};
 window.csCmd=function(c){ if(!map) return;
@@ -114,7 +117,9 @@ window.csCmd=function(c){ if(!map) return;
   else if(c.t==='markers'){ var keep={};
     (c.items||[]).forEach(function(m){ keep[m.id]=1;
       if(marks[m.id]){ marks[m.id].geometry.setCoordinates([m.lat,m.lng]); }
-      else { marks[m.id]=new ymaps.Placemark([m.lat,m.lng],{},{preset:PRESET[m.type]||PRESET.point}); map.geoObjects.add(marks[m.id]); } });
+      else { var o=ICON[m.type] ? {iconLayout:'default#image',iconImageHref:ICON[m.type],iconImageSize:[36,36],iconImageOffset:[-18,-18]}
+          : {preset:PRESET[m.type]||PRESET.point};
+        marks[m.id]=new ymaps.Placemark([m.lat,m.lng],{},o); map.geoObjects.add(marks[m.id]); } });
     Object.keys(marks).forEach(function(k){ if(!keep[k]){ map.geoObjects.remove(marks[k]); delete marks[k]; } }); }
   else if(c.t==='route'){ if(route){ map.geoObjects.remove(route); route=null; }
     if(c.points && c.points.length>1){ route=new ymaps.Polyline(c.points,{},{strokeColor:'#8c1c3a',strokeWidth:5,strokeOpacity:.85});

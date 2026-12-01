@@ -24,4 +24,5 @@ export const KEYS = {
   deviceId: 'device.id',
   theme: 'ui.theme',
   recentPlaces: 'places.recent',
+  payMethod: 'pay.method',
 } as const;

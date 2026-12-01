@@ -73,6 +73,9 @@ const ICONS: Record<string, Glyph> = {
   help: ['ion', 'help-buoy', 'help-buoy-outline'],
   alert: ['ion', 'alert-circle', 'alert-circle-outline'],
   image: ['ion', 'image', 'image-outline'],
+  walk: ['ion', 'walk', 'walk-outline'],
+  flag: ['ion', 'flag', 'flag-outline'],
+  dots: ['ion', 'ellipsis-vertical', 'ellipsis-vertical'],
   mic: ['ion', 'mic', 'mic-outline'],
   play: ['ion', 'play', 'play'],
   pause: ['ion', 'pause', 'pause'],
@@ -265,16 +268,27 @@ export function Grabber() {
 }
 
 /** Yo'nalish: oq doira (qayerdan) — chiziq — qora kvadrat (qayerga) */
+/** Olib ketish (yashil, yurayotgan odam) va borish (bordo, bayroq) belgilari — xaritadagi belgilar bilan bir xil */
+export function PointMark({ kind, size = 22 }: { kind: 'from' | 'to'; size?: number }) {
+  const t = useTheme();
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: kind === 'from' ? t.green : t.primary,
+      alignItems: 'center', justifyContent: 'center' }}>
+      <Icon n={kind === 'from' ? 'walk' : 'flag'} filled size={Math.round(size * 0.62)} color="#fff" />
+    </View>
+  );
+}
+
 export function RouteCard({ from, to, fromSub, toSub, right, style }: {
   from: string; to?: string | null; fromSub?: string; toSub?: string; right?: ReactNode; style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
   return (
     <View style={[{ flexDirection: 'row', gap: 12, padding: 14, backgroundColor: t.fill, borderRadius: 18 }, style]}>
-      <View style={{ alignItems: 'center', paddingTop: 5, gap: 3 }}>
-        <View style={{ width: 10, height: 10, borderRadius: 5, borderWidth: 3, borderColor: t.ink, backgroundColor: t.card }} />
-        {to ? <View style={{ width: 2, flex: 1, backgroundColor: t.grabber }} /> : null}
-        {to ? <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: t.ink }} /> : null}
+      <View style={{ alignItems: 'center', paddingTop: 1, gap: 3 }}>
+        <PointMark kind="from" size={20} />
+        {to ? <View style={{ width: 2, flex: 1, minHeight: 8, backgroundColor: t.grabber }} /> : null}
+        {to ? <PointMark kind="to" size={20} /> : null}
       </View>
       <View style={{ flex: 1, gap: 12 }}>
         <View style={{ gap: 2 }}>

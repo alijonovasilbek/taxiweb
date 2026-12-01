@@ -14,10 +14,10 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { api } from '../api/client';
 import { qk, recentPlaces, useMe, useRides, type NearbyCars, type TaxiOrder } from '../api/hooks';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../components/MapView';
-import { PaySheet, PayTile, payTitle, type Pay } from '../components/PaySheet';
+import { loadPay, PaySheet, PayTile, payTitle, type Pay } from '../components/PaySheet';
 import { PlaceSearch, type Place } from '../components/PlacePicker';
 import { carKind, TariffCar } from '../components/TariffCar';
-import { ErrorNote, Grabber, Icon, IconTile, MapFab, money, RouteCard } from '../components/ui';
+import { ErrorNote, Grabber, Icon, IconTile, MapFab, money, PointMark, RouteCard } from '../components/ui';
 import { greeting } from '../lib/format';
 import { font, useTheme } from '../theme';
 
@@ -41,7 +41,9 @@ export default function TaxiBook() {
   const router = useRouter();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ to_lat?: string; to_lng?: string; to_address?: string }>();
+  const params = useLocalSearchParams<{
+    to_lat?: string; to_lng?: string; to_address?: string; from_lat?: string; from_lng?: string; from_address?: string;
+  }>();
   const me = useMe();
   const rides = useRides();
   const map = useRef<MapHandle>(null);
@@ -60,6 +62,10 @@ export default function TaxiBook() {
   const [tariffId, setTariffId] = useState<number | null>(null);
   const [pay, setPay] = useState<Pay>('cash');
   const [payOpen, setPayOpen] = useState(false);
+  // Oxirgi tanlangan to'lov usuli
+  useEffect(() => {
+    void loadPay().then(setPay);
+  }, []);
   const { height: winH } = useWindowDimensions();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -191,6 +197,15 @@ export default function TaxiBook() {
     lastCenter.current = null;
   }, [stage]);
 
+  // "Takrorlash" / "Orqaga qaytish" (Buyurtmalarim): ikkala manzil ma'lum — darhol tarif tanlashga
+  const presetDone = useRef(false);
+  useEffect(() => {
+    if (presetDone.current || !preset || !params.from_lat || !params.from_lng) return;
+    presetDone.current = true;
+    const from = { lat: Number(params.from_lat), lng: Number(params.from_lng), address: params.from_address || 'Olib ketish joyi' };
+    setTimeout(() => goConfirm(preset, from), 600);
+  });
+
   // Pin va xarita "markazi" — pastki varaq ustidagi ko'rinadigan qismning o'rtasi.
   // Bir necha piksellik o'zgarishlar (yuklanish belgisi ↔ matn) e'tiborsiz qoldiriladi
   useEffect(() => {
@@ -246,7 +261,7 @@ export default function TaxiBook() {
   };
 
   const pinMode = stage === 'pickup' || stage === 'dropoff';
-  const pinColor = stage === 'pickup' ? t.ink : t.primary;
+  const pinColor = stage === 'pickup' ? t.green : t.primary;
   const eta = cars?.eta_min;
   const nCars = cars?.cars.length ?? 0;
   const bubble = stage === 'pickup'
@@ -306,7 +321,7 @@ export default function TaxiBook() {
               <Text style={[s.hello, { color: t.muted }]}>{greeting()}</Text>
               <Text style={[s.h1, { color: t.text }]}>Qayerga boramiz?</Text>
               <Pressable onPress={() => setSearch('pickup')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                <View style={[s.fromDot, { borderColor: t.ink, backgroundColor: t.card }]} />
+                <PointMark kind="from" size={18} />
                 <View style={s.addrRow}>
                   {pin?.busy || moving ? <ActivityIndicator size="small" color={t.muted} /> : (
                     <Text numberOfLines={1} style={[s.fromText, { color: t.muted }]}>{pinAddress || 'Olib ketish joyi'}</Text>
@@ -358,7 +373,7 @@ export default function TaxiBook() {
           <View style={{ gap: 14 }}>
             <Text style={[s.h1, { color: t.text }]}>Qayerga?</Text>
             <Pressable onPress={() => setSearch('dropoff')} style={[s.where, { backgroundColor: t.fill }]}>
-              <View style={[s.toDot, { backgroundColor: t.primary }]} />
+              <PointMark kind="to" size={22} />
               <View style={[s.addrRow, { flex: 1 }]}>
                 {pin?.busy || moving ? <ActivityIndicator size="small" color={t.primary} /> : (
                   <Text numberOfLines={1} style={[s.whereText, { color: t.text }]}>{pinAddress || 'Xaritani suring'}</Text>
