@@ -16,6 +16,7 @@ import { CancelSheet } from '../../components/CancelSheet';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../../components/MapView';
 import { dial, SafetySheet } from '../../components/SafetySheet';
 import { Avatar, Button, ErrorNote, Grabber, Icon, IconTile, MapFab, money, Plate, RouteCard, T } from '../../components/ui';
+import { useChatUnread } from '../../lib/chat';
 import { PAYMENT } from '../../lib/format';
 import { font, useTheme } from '../../theme';
 
@@ -154,6 +155,7 @@ export default function Ride() {
   };
 
   const [safety, setSafety] = useState(false);
+  const unread = useChatUnread(o?.id, !!o?.driver && active).data?.order ?? 0;
   const share = () => {
     if (!o) return;
     const d = o.driver;
@@ -231,7 +233,7 @@ export default function Ride() {
           {o?.driver && active ? (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Action icon="call" label="Qo‘ng‘iroq" disabled={!o.driver.phone} onPress={() => void dial(o.driver!.phone!)} />
-              <Action icon="chat" label="Xabar" onPress={openChat} />
+              <Action icon="chat" label="Xabar" badge={unread} onPress={openChat} />
               <Action icon="shield" label="Xavfsizlik" onPress={() => setSafety(true)} />
             </View>
           ) : null}
@@ -267,12 +269,19 @@ export default function Ride() {
   );
 }
 
-function Action({ icon, label, onPress, disabled }: { icon: string; label: string; onPress: () => void; disabled?: boolean }) {
+function Action({ icon, label, onPress, disabled, badge = 0 }: {
+  icon: string; label: string; onPress: () => void; disabled?: boolean; badge?: number;
+}) {
   const t = useTheme();
   return (
     <Pressable onPress={disabled ? undefined : onPress}
       style={({ pressed }) => [s.action, { borderColor: t.line, backgroundColor: t.card, opacity: disabled ? 0.45 : 1 }, pressed && { opacity: 0.7 }]}>
-      <Icon n={icon} size={22} color={t.text} />
+      <View>
+        <Icon n={icon} size={22} color={t.text} />
+        {badge > 0 ? (
+          <View style={[s.badge, { backgroundColor: t.primary, borderColor: t.card }]}><Text style={s.badgeText}>{badge > 9 ? '9+' : badge}</Text></View>
+        ) : null}
+      </View>
       <Text style={[s.actionText, { color: t.text }]}>{label}</Text>
     </Pressable>
   );
@@ -394,6 +403,8 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const s = StyleSheet.create({
+  badge: { position: 'absolute', top: -8, right: -12, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#fff', fontFamily: font.heavy, fontSize: 11 },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   statusPill: { flex: 1, height: 40, borderRadius: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16 },
   statusText: { fontFamily: font.semibold, fontSize: 14, flexShrink: 1 },

@@ -8,6 +8,7 @@ import { qk, useProviderHome } from '../../api/hooks';
 import { getSocket } from '../../api/socket';
 import { OfferOverlay } from '../../components/OfferOverlay';
 import { money, TabBar } from '../../components/ui';
+import { useChatAlerts } from '../../lib/chat';
 import { getItem, setItem } from '../../lib/storage';
 import { useAuth } from '../../store/auth';
 import { useOffer, type Offer } from '../../store/offer';
@@ -30,6 +31,7 @@ export default function TabsLayout() {
   const t = useTheme();
   const status = useAuth((s) => s.status);
   const qc = useQueryClient();
+  useChatAlerts(status === 'signedIn', "Yo'lovchi");
   const home = useProviderHome(status === 'signedIn');
   const showOffer = useOffer((s) => s.show);
   const closeOffer = useOffer((s) => s.close);

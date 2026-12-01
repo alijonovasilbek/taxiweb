@@ -101,7 +101,10 @@ def test_order_chat_only_for_participants(client):
     pas, drv, stranger = login(client, "Yo'lovchi"), login(client, "Haydovchi"), login(client, "Begona")
     o, _ = _ride(client, pas, drv)
     assert run(client.post(f"/api/chat/order/{o['id']}", headers=h(pas), json={"text": "Chiqyapman"})).status_code == 201
+    assert run(client.get("/api/chat/unread", headers=h(drv), params={"order_id": o["id"]})).json()["order"] == 1
+    assert run(client.get("/api/chat/unread", headers=h(pas), params={"order_id": o["id"]})).json()["order"] == 0
     got = run(client.get(f"/api/chat/order/{o['id']}", headers=h(drv))).json()
+    assert run(client.get("/api/chat/unread", headers=h(drv), params={"order_id": o["id"]})).json()["order"] == 0
     assert got["me"] == "driver" and [m["text"] for m in got["items"]] == ["Chiqyapman"]
     assert run(client.post(f"/api/chat/order/{o['id']}", headers=h(drv), json={"text": "Yetib keldim"})).status_code == 201
     assert run(client.get(f"/api/chat/order/{o['id']}", headers=h(stranger))).status_code == 404
