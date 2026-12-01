@@ -77,6 +77,14 @@
           "icon": "./assets/notification-icon.png",
           "color": "#8c1c3a"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Chatda rasm yuborish uchun kamera kerak",
+          "photosPermission": "Chatda galereyadan rasm yuborish uchun",
+          "microphonePermission": false
+        }
       ]
     ]
   }

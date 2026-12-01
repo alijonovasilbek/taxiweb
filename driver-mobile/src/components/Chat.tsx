@@ -5,19 +5,27 @@
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { api } from '../api/client';
+import { api, upload } from '../api/client';
 import { getSocket } from '../api/socket';
+import { API_URL } from '../config';
 import { setOpenThread } from '../lib/chat';
+import { fileForm, pickPhoto } from '../lib/photo';
 import { font, useTheme } from '../theme';
 import { Icon } from './ui';
 
-export type ChatMessage = { id: number; thread: string; sender_role: string; text: string; created_at: string | null };
+export type ChatMessage = {
+  id: number; thread: string; sender_role: string; text: string; image_url?: string | null; created_at: string | null;
+};
 type ChatResp = { items: ChatMessage[]; me: string; can_write: boolean };
 
 const hhmm = (iso: string | null) => (iso ? iso.slice(11, 16) : '');
+/** Imzoli havola (server bergan) — to'liq manzil */
+const imgSrc = (url: string) => ({ uri: `${API_URL}${url}`, headers: { 'ngrok-skip-browser-warning': '1' } });
 
 export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }: {
   /** API yo'li: '/chat/order/12' yoki '/chat/support' */
@@ -39,6 +47,7 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<string | null>(null);
   const lastId = useRef(0);
   const list = useRef<FlatList<ChatMessage>>(null);
 
@@ -109,6 +118,28 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
     }
   };
 
+  const sendPhoto = async (src: 'camera' | 'library') => {
+    setError(null);
+    try {
+      const file = await pickPhoto(src);
+      if (!file) return;
+      setSending(true);
+      const caption = text.trim();
+      const m = await upload<ChatMessage>(`${path}/image`, fileForm(caption ? { text: caption } : {}, file));
+      merge([m]);
+      if (caption) setText('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Rasm yuborilmadi');
+    } finally {
+      setSending(false);
+    }
+  };
+  const askPhoto = () => Alert.alert('Rasm yuborish', undefined, [
+    { text: 'Bekor', style: 'cancel' },
+    { text: 'Galereya', onPress: () => void sendPhoto('library') },
+    { text: 'Kamera', onPress: () => void sendPhoto('camera') },
+  ]);
+
   const mine = (m: ChatMessage) => m.sender_role === me;
 
   return (
@@ -140,7 +171,12 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
                 ? { alignSelf: 'flex-end', backgroundColor: t.primary, borderBottomRightRadius: 6 }
                 : { alignSelf: 'flex-start', backgroundColor: t.card, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: t.line }]}>
                 {!mine(m) && m.sender_role === 'admin' ? <Text style={[s.who, { color: t.primary }]}>Chortoq yordam</Text> : null}
-                <Text style={[s.msg, { color: mine(m) ? t.onPrimary : t.text }]}>{m.text}</Text>
+                {m.image_url ? (
+                  <Pressable onPress={() => setViewer(m.image_url!)}>
+                    <Image source={imgSrc(m.image_url)} style={s.photo} resizeMode="cover" />
+                  </Pressable>
+                ) : null}
+                {m.text ? <Text style={[s.msg, { color: mine(m) ? t.onPrimary : t.text }]}>{m.text}</Text> : null}
                 <Text style={[s.time, { color: mine(m) ? 'rgba(255,255,255,0.7)' : t.faint }]}>{hhmm(m.created_at)}</Text>
               </View>
             )}
@@ -160,6 +196,9 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
               </View>
             ) : null}
             <View style={s.inputRow}>
+              <Pressable onPress={askPhoto} disabled={sending} hitSlop={6} style={[s.send, { backgroundColor: t.fill }]}>
+                <Icon n="image" size={20} color={t.text} />
+              </Pressable>
               <TextInput value={text} onChangeText={setText} placeholder="Xabar yozing…" placeholderTextColor={t.faint}
                 multiline maxLength={2000} style={[s.input, { backgroundColor: t.fill, color: t.text }]} />
               <Pressable onPress={() => send()} disabled={!text.trim() || sending}
@@ -172,6 +211,13 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
           <Text style={[s.closed, { color: t.muted, backgroundColor: t.card }]}>Safar yakunlangan — chat yopiq</Text>
         )}
       </KeyboardAvoidingView>
+
+      <Modal visible={!!viewer} transparent animationType="fade" onRequestClose={() => setViewer(null)} statusBarTranslucent>
+        <Pressable style={s.viewer} onPress={() => setViewer(null)}>
+          {viewer ? <Image source={imgSrc(viewer)} style={{ width: '100%', height: '80%' }} resizeMode="contain" /> : null}
+          <Text style={s.viewerHint}>Yopish uchun bosing</Text>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -183,6 +229,9 @@ const s = StyleSheet.create({
   sub: { fontFamily: font.medium, fontSize: 13 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 60 },
   emptyText: { fontFamily: font.medium, fontSize: 14, textAlign: 'center', paddingHorizontal: 24 },
+  photo: { width: 220, height: 220, borderRadius: 12, marginBottom: 4, backgroundColor: 'rgba(127,127,127,0.2)' },
+  viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center', gap: 16 },
+  viewerHint: { color: 'rgba(255,255,255,0.7)', fontFamily: font.medium, fontSize: 13 },
   bubble: { maxWidth: '82%', borderRadius: 18, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 6 },
   who: { fontFamily: font.bold, fontSize: 12, marginBottom: 2 },
   msg: { fontFamily: font.medium, fontSize: 15, lineHeight: 20 },

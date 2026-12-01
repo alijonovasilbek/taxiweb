@@ -111,3 +111,13 @@ def docs_out(raw) -> list[dict]:
     if isinstance(raw, str):
         raw = json.loads(raw)
     return [doc_out(d) for d in raw]
+
+
+async def save_private_image(file: UploadFile, prefix: str) -> str:
+    """Shaxsiy rasm (chatdagi rasm) → yopiq papka; faqat JPG/PNG/WEBP. Bazaga 'private:<nom>' yoziladi."""
+    data, ext, _ = await _read_checked(file, images_only=True)
+    fname = f"{prefix}_{uuid.uuid4().hex}{ext}"
+    os.makedirs(private_dir(), exist_ok=True)
+    async with aiofiles.open(os.path.join(private_dir(), fname), "wb") as f:
+        await f.write(data)
+    return PRIVATE_PREFIX + fname
