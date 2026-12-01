@@ -117,6 +117,81 @@ def create_bot() -> tuple[Bot, Dispatcher]:
             label="cmd_start",
         )
 
+    async def _balance_text(tg_id: int) -> str:
+        from app.database import pool
+        from app.routers.balance import card_info
+        from app.services.balance import money
+        async with pool.acquire() as conn:
+            bal = await conn.fetchval("SELECT balance FROM users WHERE telegram_id=$1", tg_id)
+            card = await card_info(conn)
+        if bal is None:
+            return "Avval Chortoq ilovasi yoki Mini App orqali ro'yxatdan o'ting."
+        lines = [f"💳 <b>Balansingiz: {money(bal)}</b>", ""]
+        if card["card_number"]:
+            lines += ["To'ldirish uchun shu kartaga pul o'tkazing:", f"<code>{card['card_number']}</code>"
+                      + (f" — {card['card_owner']}" if card["card_owner"] else ""), ""]
+        if card["note"]:
+            lines += [card["note"], ""]
+        lines.append("So'ng <b>chek rasmini</b> shu yerga yuboring (izohga summani yozing, masalan: 50000). "
+                     "Admin tekshirib, balansingizni to'ldiradi.")
+        return "\n".join(lines)
+
+    @dp.message(CommandStart(deep_link=True, magic=F.args == "balans"))
+    async def cmd_start_balance(message: Message):
+        text = await _balance_text(message.from_user.id)
+        await with_retry(lambda: message.answer(text, parse_mode="HTML"), label="start_balance")
+
+    @dp.message(Command("balans"))
+    async def cmd_balance(message: Message):
+        text = await _balance_text(message.from_user.id)
+        await with_retry(lambda: message.answer(text, parse_mode="HTML"), label="cmd_balance")
+
+    @dp.message(F.photo | F.document)
+    async def on_receipt(message: Message):
+        """Balansni to'ldirish cheki: rasm (yoki rasm/PDF fayl) → topup_requests, admin panelda tasdiqlanadi."""
+        import io
+        import os
+        import re
+        import uuid
+        from decimal import Decimal
+        from fastapi import HTTPException
+        from app.database import pool
+        from app.routers.balance import create_topup
+        from app.services.balance import money
+        from app.services.files import PRIVATE_PREFIX, detect_type, private_dir
+        async with pool.acquire() as conn:
+            uid = await conn.fetchval("SELECT id FROM users WHERE telegram_id=$1 AND NOT is_blocked",
+                                      message.from_user.id)
+        if not uid:
+            await with_retry(lambda: message.answer("Avval Chortoq ilovasi orqali ro'yxatdan o'ting."), label="receipt_nouser")
+            return
+        media = message.photo[-1] if message.photo else message.document
+        if (getattr(media, "file_size", 0) or 0) > settings.max_file_size:
+            await with_retry(lambda: message.answer("Fayl juda katta (5 MB dan oshmasin)."), label="receipt_big")
+            return
+        buf = io.BytesIO()
+        await bot.download(media, destination=buf)
+        data = buf.getvalue()
+        kind = detect_type(data)
+        if not kind:
+            await with_retry(lambda: message.answer("Chekni rasm (JPG/PNG) yoki PDF ko'rinishida yuboring."), label="receipt_type")
+            return
+        fname = f"receipt_{uid}_{uuid.uuid4().hex}{kind[0]}"
+        os.makedirs(private_dir(), exist_ok=True)
+        with open(os.path.join(private_dir(), fname), "wb") as f:
+            f.write(data)
+        digits = re.sub(r"[^0-9]", "", (message.caption or "").split("\n")[0])
+        amount = Decimal(digits) if digits and 1000 <= int(digits) <= 100_000_000 else None
+        try:
+            async with pool.acquire() as conn:
+                row = await create_topup(conn, uid, amount, PRIVATE_PREFIX + fname, "bot", message.caption)
+        except HTTPException as e:
+            await with_retry(lambda: message.answer(str(e.detail)), label="receipt_limit")
+            return
+        await with_retry(lambda: message.answer(
+            f"✅ Chek qabul qilindi (#{row['id']}" + (f", {money(amount)}" if amount else "")
+            + ").\nAdmin tekshirgach, balansingiz to'ldiriladi va sizga xabar keladi."), label="receipt_ok")
+
     @dp.message(Command("help"))
     async def cmd_help(message: Message):
         await with_retry(
@@ -125,6 +200,7 @@ def create_bot() -> tuple[Bot, Dispatcher]:
                 "/start - Botni boshlash\n"
                 "/app - Ijrochilar uchun Android ilova\n"
                 "/parol - Ilova uchun login va yangi parol\n"
+                "/balans - Ijrochi balansi va to'ldirish\n"
                 "/rides - Oxirgi buyurtmalar\n"
                 "/support - Yordam\n\n"
                 "Savollar: @taxigo_support"

@@ -371,9 +371,9 @@ a { color: var(--primary); text-decoration: none; }
 
 /* ---------- Tungi rejim (Telegram colorScheme yoki tizim sozlamasi) ---------- */
 :root[data-theme="dark"] {
-  --primary: #e0557c;
-  --primary-dark: #f2a3b8;
-  --primary-soft: rgba(224, 85, 124, .18);
+  --primary: #a3304f;
+  --primary-dark: #c46a84;
+  --primary-soft: rgba(156, 42, 76, .24);
   --text: #fff;
   --muted: rgba(235, 235, 245, .6);
   --faint: rgba(235, 235, 245, .38);
@@ -435,7 +435,7 @@ a { color: var(--primary); text-decoration: none; }
   --h-green: #16251c; --h-green-ic: #6fd68b; --h-green-icbg: #1f4a2c;
   --h-blue: #10252c;  --h-blue-ic: #6fc8e0;  --h-blue-icbg: #1b4652;
   --h-equip: #2a1419; --h-equip-text: #fff; --h-equip-sub: rgba(235, 235, 245, .6);
-  --h-equip-icbg: #4a1b28; --h-equip-ic: #ff8fab; --h-equip-arrow: #ff8fab;
+  --h-equip-icbg: #4a1b28; --h-equip-ic: #fff; --h-equip-arrow: #fff;
   --h-tile-border: rgba(255, 255, 255, .07);
   --nav-bg: #1c1a1f;
   --nav-border: rgba(255, 255, 255, .07);
@@ -571,3 +571,8 @@ a { color: var(--primary); text-decoration: none; }
 :root[data-theme="dark"] .center-pin .txt small { color: rgba(235, 235, 245, .6); }
 :root[data-theme="dark"] .center-pin .stick { background: #fff; }
 :root[data-theme="dark"] .btn:disabled { background: var(--fill); color: var(--faint); opacity: 1; }
+
+/* Kompyuter brauzerida suzuvchi menyu telefon ustuni kengligida qoladi (yuqoridagi umumiy qoidadan keyin turishi shart) */
+@media (min-width: 600px) {
+  .nav-bar { left: calc(50% - 203px); right: calc(50% - 203px); }
+}

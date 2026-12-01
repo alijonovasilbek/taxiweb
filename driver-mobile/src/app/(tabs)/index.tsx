@@ -69,7 +69,7 @@ export default function Home() {
       {data?.taxi && earn.data ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <MiniStat label="Safarlar" value={String(earn.data.today_rides)} />
-          <MiniStat label="Liniyada" value={fmtOnline(earn.data.online_min_today)} />
+          <MiniStat label="Onlayn" value={fmtOnline(earn.data.online_min_today)} />
           <MiniStat label="Reyting" value={Number(earn.data.rating).toFixed(2).replace('.', ',')} />
         </View>
       ) : null}

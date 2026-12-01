@@ -4,6 +4,7 @@ import {
   Star, RefreshCw, MessageSquare, Repeat, Check, X, ChevronLeft, ChevronRight, Search, Briefcase, CarTaxiFront,
   ShieldCheck, FileText, AlertTriangle, Phone, MapPin, Calendar, Clock, Pencil, Trash2, Download, UserPlus, Link2, Unlink,
   Ban, CircleCheck, Navigation, Plus, KeyRound, Wallet, Flag, Timer, Eye, RotateCcw, CircleDot, Hash, Sun, Moon, Monitor,
+  Send, Image, LifeBuoy,
 } from 'lucide-react';
 
 const MAP = {
@@ -14,7 +15,7 @@ const MAP = {
   provider: Briefcase, taxi: CarTaxiFront, shield: ShieldCheck, doc: FileText, warn: AlertTriangle, phone: Phone,
   pin: MapPin, calendar: Calendar, clock: Clock, edit: Pencil, trash: Trash2, download: Download, userPlus: UserPlus,
   link: Link2, unlink: Unlink, ban: Ban, done: CircleCheck, nav: Navigation, plus: Plus, key: KeyRound, wallet: Wallet,
-  flag: Flag, timer: Timer, eye: Eye, undo: RotateCcw, dot: CircleDot, hash: Hash,
+  flag: Flag, timer: Timer, eye: Eye, undo: RotateCcw, dot: CircleDot, hash: Hash, send: Send, image: Image, support: LifeBuoy,
 };
 
 export function I({ n, size = 16, stroke = 2, color, style, className = '' }) {

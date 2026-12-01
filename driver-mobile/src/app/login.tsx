@@ -99,7 +99,7 @@ export default function Login() {
     <SafeAreaView style={{ flex: 1, backgroundColor: t.hero }} edges={['top', 'bottom']}>
       <View style={s.top}>
         <BrandTile size={88} wheel />
-        <Text style={s.title}>{APP_NAME} <Text style={{ color: '#e0557f' }}>haydovchi</Text></Text>
+        <Text style={s.title}>{APP_NAME} <Text style={{ color: 'rgba(255,255,255,0.62)' }}>haydovchi</Text></Text>
         <Text style={s.subtitle}>Taksi, po'puti, yuk tashish va maxsus texnika ijrochilari uchun</Text>
       </View>
       <View style={[s.sheet, { backgroundColor: t.bg }]}>

@@ -18,7 +18,9 @@ def _order(client, who):
 
 
 async def _make_driver(user_auth_token_user_id: int, telegram_id: int, online=True) -> int:
+    from tests.test_services_flow import taxi_vehicle
     async with database.pool.acquire() as conn:
+        await taxi_vehicle(conn, user_auth_token_user_id, f"T{telegram_id % 10**7}")
         return await conn.fetchval(
             """INSERT INTO drivers(user_id, telegram_id, first_name, last_name, phone, car_model, car_color, car_number,
                                    status, is_online, current_location, last_location_update)

@@ -75,6 +75,10 @@ async def update_status(body: DriverStatusRequest, user=Depends(get_current_user
             "SELECT phone FROM users WHERE telegram_id=$1 AND phone_verified", driver["telegram_id"])
         if not phone:
             raise HTTPException(400, "Onlayn bo'lishdan oldin telefon raqamingizni tasdiqlang (botda «📱 Raqamni ulashish»)")
+        from app.services.balance import taxi_blockers
+        blockers = await taxi_blockers(conn, driver)
+        if blockers:
+            raise HTTPException(403, "Onlayn bo'lib bo'lmaydi: " + "; ".join(blockers))
     await conn.execute("UPDATE drivers SET is_online=$2 WHERE id=$1", driver["id"], body.is_online)
     return {"is_online": body.is_online}
 

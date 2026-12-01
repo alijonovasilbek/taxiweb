@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
 import Drivers from './pages/Drivers';
@@ -14,6 +14,9 @@ import Requests from './pages/Requests';
 import Services from './pages/Services';
 import Places from './pages/Places';
 import Audit from './pages/Audit';
+import Chats from './pages/Chats';
+import Balance from './pages/Balance';
+import api from './services/api';
 import { I } from './components/icons';
 import { Mark } from './components/Logo';
 import { Toasts } from './components/ui';
@@ -25,6 +28,8 @@ const NAV_ITEMS = [
   { path: '/vehicles', label: 'Transport / texnika', icon: 'truck' },
   { path: '/services', label: 'Servislar va tariflar', icon: 'puzzle' },
   { path: '/places', label: 'Mashhur joylar', icon: 'pin' },
+  { path: '/chats', label: 'Chatlar', icon: 'chat', badge: 'chats' },
+  { path: '/balance', label: 'Balans', icon: 'wallet', badge: 'topups' },
   { path: '/audit', label: 'Jurnal', icon: 'shield' },
   { section: 'Servislar' },
   { path: '/carpool', label: "Po'puti", icon: 'route' },
@@ -57,8 +62,24 @@ function ThemeSwitch() {
   );
 }
 
+/** Yon menyudagi sonlar: o'qilmagan chatlar va tekshirilmagan cheklar (har 20 soniyada) */
+function useBadges() {
+  const [b, setB] = useState({});
+  useEffect(() => {
+    const load = () => Promise.all([
+      api.get('/support/threads').then(({ data }) => data.unread).catch(() => 0),
+      api.get('/balance/topups', { params: { limit: 1 } }).then(({ data }) => data.pending).catch(() => 0),
+    ]).then(([chats, topups]) => setB({ chats, topups }));
+    load();
+    const t = setInterval(load, 20000);
+    return () => clearInterval(t);
+  }, []);
+  return b;
+}
+
 function Sidebar({ onLogout }) {
   const { pathname } = useLocation();
+  const badges = useBadges();
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -74,6 +95,7 @@ function Sidebar({ onLogout }) {
         ) : (
           <Link key={item.path} to={item.path} className={`side-link${(item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)) ? ' active' : ''}`}>
             <span className="si"><I n={item.icon} size={16} /></span>{item.label}
+            {item.badge && badges[item.badge] > 0 && <span className="side-badge">{badges[item.badge]}</span>}
           </Link>
         ))}
       </nav>
@@ -114,6 +136,8 @@ export default function App() {
             <Route path="/services" element={<Services />} />
             <Route path="/places" element={<Places />} />
             <Route path="/audit" element={<Audit />} />
+            <Route path="/chats" element={<Chats />} />
+            <Route path="/balance" element={<Balance />} />
             <Route path="/carpool" element={<Carpool />} />
             <Route path="/requests" element={<Requests />} />
             <Route path="*" element={<Navigate to="/" replace />} />

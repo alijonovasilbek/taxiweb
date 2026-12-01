@@ -60,7 +60,8 @@ export default function Profile() {
       <Card>
         <Row icon="home" title="Mening manzillarim" subtitle="Uy va ish — taksini bir bosishda chaqirish" onPress={() => router.push('/places')} />
         <Row icon="bell" title="Bildirishnomalar" onPress={() => router.push('/notifications')} />
-        <Row icon="taxi" title="Haydovchi yoki ijrochi bo'lish" subtitle="«Chortoq Ijrochi» ilovasini yuklab oling"
+        <Row icon="help" title="Qo'llab-quvvatlash" subtitle="Administratorga yozish" onPress={() => router.push('/support')} />
+        <Row icon="taxi" title="Haydovchi yoki ijrochi bo'lish" subtitle="«Chortoq» haydovchi ilovasini yuklab oling"
           onPress={() => Linking.openURL(DRIVER_APP_URL)} />
       </Card>
 

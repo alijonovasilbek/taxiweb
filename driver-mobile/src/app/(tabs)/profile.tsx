@@ -66,6 +66,8 @@ export default function Profile() {
       <LoginCard />
 
       <Card>
+        <Row icon="wallet" title="Balans" subtitle="To'ldirish, cheklar va xizmat haqlari" onPress={() => router.push('/balance')} />
+        <Row icon="help" title="Qo'llab-quvvatlash" subtitle="Administratorga yozish" onPress={() => router.push('/support')} />
         <Row icon="shield" title="Ruxsatlar va telefon sozlamalari" subtitle="Joylashuv, bildirishnoma, batareya" onPress={() => router.push('/permissions')} />
       </Card>
 
