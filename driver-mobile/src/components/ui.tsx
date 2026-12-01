@@ -73,6 +73,12 @@ const ICONS: Record<string, Glyph> = {
   help: ['ion', 'help-buoy', 'help-buoy-outline'],
   alert: ['ion', 'alert-circle', 'alert-circle-outline'],
   image: ['ion', 'image', 'image-outline'],
+  mic: ['ion', 'mic', 'mic-outline'],
+  play: ['ion', 'play', 'play'],
+  pause: ['ion', 'pause', 'pause'],
+  camera: ['ion', 'camera', 'camera-outline'],
+  video: ['ion', 'film', 'film-outline'],
+  videocam: ['ion', 'videocam', 'videocam-outline'],
 };
 export type IconName = keyof typeof ICONS;
 

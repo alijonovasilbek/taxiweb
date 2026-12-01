@@ -83,7 +83,23 @@
         {
           "cameraPermission": "Chatda rasm yuborish uchun kamera kerak",
           "photosPermission": "Chatda galereyadan rasm yuborish uchun",
-          "microphonePermission": false
+          "microphonePermission": "Ovozli va video xabar yozish uchun mikrofon kerak"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Chatda ovozli xabar yozish uchun mikrofon kerak",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
         }
       ]
     ]

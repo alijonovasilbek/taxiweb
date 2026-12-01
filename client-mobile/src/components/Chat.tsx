@@ -6,7 +6,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,12 +14,14 @@ import { api, upload } from '../api/client';
 import { getSocket } from '../api/socket';
 import { API_URL } from '../config';
 import { setOpenThread } from '../lib/chat';
-import { fileForm, pickPhoto } from '../lib/photo';
+import { fileForm, pickPhoto, pickVideo } from '../lib/photo';
 import { font, useTheme } from '../theme';
+import { AudioBubble, mmss, useVoiceRecorder, VideoTile, VideoViewer, type MediaFile } from './ChatMedia';
 import { Icon } from './ui';
 
 export type ChatMessage = {
-  id: number; thread: string; sender_role: string; text: string; image_url?: string | null; created_at: string | null;
+  id: number; thread: string; sender_role: string; text: string; created_at: string | null;
+  image_url?: string | null; media_url?: string | null; media_kind?: 'image' | 'audio' | 'video' | null; duration_sec?: number | null;
 };
 type ChatResp = { items: ChatMessage[]; me: string; can_write: boolean };
 
@@ -48,6 +50,8 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewer, setViewer] = useState<string | null>(null);
+  const [video, setVideo] = useState<string | null>(null);
+  const [attach, setAttach] = useState(false);
   const lastId = useRef(0);
   const list = useRef<FlatList<ChatMessage>>(null);
 
@@ -118,27 +122,45 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
     }
   };
 
-  const sendPhoto = async (src: 'camera' | 'library') => {
+  /** Rasm, ovozli yoki video xabar: yozilgan matn izoh bo'lib ketadi */
+  const sendMedia = useCallback(async (file: MediaFile, kind: 'image' | 'audio' | 'video', duration?: number) => {
+    setSending(true);
     setError(null);
     try {
-      const file = await pickPhoto(src);
-      if (!file) return;
-      setSending(true);
-      const caption = text.trim();
-      const m = await upload<ChatMessage>(`${path}/image`, fileForm(caption ? { text: caption } : {}, file));
+      const fields: Record<string, string> = { kind };
+      if (duration) fields.duration = String(Math.round(duration));
+      const caption = kind === 'audio' ? '' : text.trim();
+      if (caption) fields.text = caption;
+      const m = await upload<ChatMessage>(`${path}/media`, fileForm(fields, file));
       merge([m]);
       if (caption) setText('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Rasm yuborilmadi');
+      setError(e instanceof Error ? e.message : 'Yuborilmadi');
     } finally {
       setSending(false);
     }
+  }, [path, text, merge]);
+
+  const pick = async (what: 'photo' | 'video', src: 'camera' | 'library') => {
+    setAttach(false);
+    setError(null);
+    try {
+      if (what === 'photo') {
+        const file = await pickPhoto(src);
+        if (file) await sendMedia(file, 'image');
+      } else {
+        const v = await pickVideo(src);
+        if (v) await sendMedia(v.file, 'video', v.duration);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Yuborilmadi');
+    }
   };
-  const askPhoto = () => Alert.alert('Rasm yuborish', undefined, [
-    { text: 'Bekor', style: 'cancel' },
-    { text: 'Galereya', onPress: () => void sendPhoto('library') },
-    { text: 'Kamera', onPress: () => void sendPhoto('camera') },
-  ]);
+
+  const voice = useVoiceRecorder(
+    useCallback((file: MediaFile, sec: number) => void sendMedia(file, 'audio', sec), [sendMedia]),
+    useCallback((msg: string) => setError(msg), []),
+  );
 
   const mine = (m: ChatMessage) => m.sender_role === me;
 
@@ -171,9 +193,11 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
                 ? { alignSelf: 'flex-end', backgroundColor: t.primary, borderBottomRightRadius: 6 }
                 : { alignSelf: 'flex-start', backgroundColor: t.card, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: t.line }]}>
                 {!mine(m) && m.sender_role === 'admin' ? <Text style={[s.who, { color: t.primary }]}>Chortoq yordam</Text> : null}
-                {m.image_url ? (
-                  <Pressable onPress={() => setViewer(m.image_url!)}>
-                    <Image source={imgSrc(m.image_url)} style={s.photo} resizeMode="cover" />
+                {m.media_url && m.media_kind === 'audio' ? <AudioBubble url={m.media_url} duration={m.duration_sec} mine={mine(m)} /> : null}
+                {m.media_url && m.media_kind === 'video' ? <VideoTile duration={m.duration_sec} mine={mine(m)} onPress={() => setVideo(m.media_url!)} /> : null}
+                {(m.media_kind === 'image' || (!m.media_kind && m.image_url)) && (m.media_url || m.image_url) ? (
+                  <Pressable onPress={() => setViewer((m.media_url || m.image_url)!)}>
+                    <Image source={imgSrc((m.media_url || m.image_url)!)} style={s.photo} resizeMode="cover" />
                   </Pressable>
                 ) : null}
                 {m.text ? <Text style={[s.msg, { color: mine(m) ? t.onPrimary : t.text }]}>{m.text}</Text> : null}
@@ -195,22 +219,51 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
                 ))}
               </View>
             ) : null}
+            {attach ? (
+              <View style={s.attachRow}>
+                {([['image', 'Rasm', 'photo', 'library'], ['camera', 'Kamera', 'photo', 'camera'],
+                  ['video', 'Video', 'video', 'library'], ['videocam', 'Video yozish', 'video', 'camera']] as const).map(([icon, label, what, src]) => (
+                  <Pressable key={label} onPress={() => void pick(what, src)} style={[s.attachBtn, { backgroundColor: t.fill }]}>
+                    <Icon n={icon} size={22} color={t.primary} />
+                    <Text style={[s.attachText, { color: t.text }]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
             <View style={s.inputRow}>
-              <Pressable onPress={askPhoto} disabled={sending} hitSlop={6} style={[s.send, { backgroundColor: t.fill }]}>
-                <Icon n="image" size={20} color={t.text} />
+              <Pressable onPress={() => setAttach(!attach)} disabled={sending || voice.recording} hitSlop={6}
+                style={[s.send, { backgroundColor: attach ? t.primarySoft : t.fill }]}>
+                <Icon n={attach ? 'close' : 'plus'} size={20} color={attach ? t.primary : t.text} />
               </Pressable>
-              <TextInput value={text} onChangeText={setText} placeholder="Xabar yozing…" placeholderTextColor={t.faint}
-                multiline maxLength={2000} style={[s.input, { backgroundColor: t.fill, color: t.text }]} />
-              <Pressable onPress={() => send()} disabled={!text.trim() || sending}
-                style={[s.send, { backgroundColor: text.trim() ? t.primary : t.fill }]}>
-                {sending ? <ActivityIndicator color="#fff" size="small" /> : <Icon n="send" size={20} color={text.trim() ? t.onPrimary : t.faint} />}
-              </Pressable>
+              {voice.recording ? (
+                <View style={[s.input, s.recBar, { backgroundColor: t.redSoft }]}>
+                  <View style={[s.recDot, { backgroundColor: t.red }]} />
+                  <Text style={[s.recText, { color: t.redInk }]}>{mmss(voice.seconds)} · qo'yib yuborsangiz yuboriladi</Text>
+                </View>
+              ) : (
+                <TextInput value={text} onChangeText={setText} placeholder="Xabar yozing…" placeholderTextColor={t.faint}
+                  multiline maxLength={2000} style={[s.input, { backgroundColor: t.fill, color: t.text }]} />
+              )}
+              {text.trim() || sending ? (
+                <Pressable onPress={() => send()} disabled={!text.trim() || sending}
+                  style={[s.send, { backgroundColor: text.trim() ? t.primary : t.fill }]}>
+                  {sending ? <ActivityIndicator color={t.primary} size="small" /> : <Icon n="send" size={20} color={t.onPrimary} />}
+                </Pressable>
+              ) : (
+                // Ovozli xabar: bosib turib gapiring, qo'yib yuborsangiz yuboriladi
+                <Pressable onPressIn={voice.start} onPressOut={() => void voice.stop(false)} delayLongPress={0}
+                  style={[s.send, voice.recording ? s.micOn : null, { backgroundColor: voice.recording ? t.red : t.primary }]}>
+                  <Icon n="mic" size={20} color="#fff" />
+                </Pressable>
+              )}
             </View>
           </View>
         ) : (
           <Text style={[s.closed, { color: t.muted, backgroundColor: t.card }]}>Safar yakunlangan — chat yopiq</Text>
         )}
       </KeyboardAvoidingView>
+
+      <VideoViewer url={video} onClose={() => setVideo(null)} />
 
       <Modal visible={!!viewer} transparent animationType="fade" onRequestClose={() => setViewer(null)} statusBarTranslucent>
         <Pressable style={s.viewer} onPress={() => setViewer(null)}>
@@ -243,5 +296,12 @@ const s = StyleSheet.create({
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10 },
   input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontFamily: font.medium, fontSize: 15 },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  attachRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 10, paddingTop: 10 },
+  attachBtn: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 14 },
+  attachText: { fontFamily: font.semibold, fontSize: 12 },
+  recBar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  recDot: { width: 10, height: 10, borderRadius: 5 },
+  recText: { fontFamily: font.semibold, fontSize: 14 },
+  micOn: { transform: [{ scale: 1.25 }] },
   closed: { textAlign: 'center', padding: 16, fontFamily: font.medium, fontSize: 14 },
 });

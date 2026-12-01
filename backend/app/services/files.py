@@ -121,3 +121,35 @@ async def save_private_image(file: UploadFile, prefix: str) -> str:
     async with aiofiles.open(os.path.join(private_dir(), fname), "wb") as f:
         await f.write(data)
     return PRIVATE_PREFIX + fname
+
+
+# Chatdagi ovozli va video xabarlar: tur fayl mazmunidan aniqlanadi (MP4/M4A/3GP konteyneri yoki WebM)
+MEDIA_LIMITS = {"audio": 4 * 1024 * 1024, "video": 25 * 1024 * 1024}
+
+
+def detect_media(data: bytes, kind: str) -> str | None:
+    """Kengaytma (.m4a/.mp4/.3gp/.webm) yoki None. ISO BMFF: 4..8 baytda 'ftyp'."""
+    if data[4:8] == b"ftyp":
+        brand = data[8:12]
+        if brand.startswith(b"3g"):
+            return ".3gp"
+        return ".m4a" if kind == "audio" else ".mp4"
+    if data[:4] == b"\x1a\x45\xdf\xa3":
+        return ".webm"
+    return None
+
+
+async def save_private_media(file: UploadFile, kind: str, prefix: str) -> str:
+    """Ovozli/video xabar → yopiq papka. Hajm va tur tekshiriladi; bazaga 'private:<nom>'."""
+    limit = MEDIA_LIMITS[kind]
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, f"{'Ovozli xabar' if kind == 'audio' else 'Video'} hajmi {limit // (1024 * 1024)} MB dan oshmasin")
+    ext = detect_media(data, kind)
+    if not ext:
+        raise HTTPException(400, "Fayl turi qo'llab-quvvatlanmaydi (MP4, M4A, 3GP yoki WebM)")
+    fname = f"{prefix}_{uuid.uuid4().hex}{ext}"
+    os.makedirs(private_dir(), exist_ok=True)
+    async with aiofiles.open(os.path.join(private_dir(), fname), "wb") as f:
+        await f.write(data)
+    return PRIVATE_PREFIX + fname
