@@ -168,7 +168,10 @@ def test_device_registration_and_push(client):
 
 
 async def _taxi_driver(user_id: int, tg: int, where: dict) -> int:
+    from tests.test_services_flow import fund, taxi_vehicle
+    await fund(tg)
     async with database.pool.acquire() as conn:
+        await taxi_vehicle(conn, user_id, f"M{tg % 10**7}")
         return await conn.fetchval(
             """INSERT INTO drivers(user_id, telegram_id, first_name, last_name, phone, car_model, car_color, car_number,
                                    status, is_online, current_location, last_location_update)
@@ -264,7 +267,8 @@ def test_version_and_provider_home(client):
     me = run(client.get("/api/users/me", headers=_bearer(tokens))).json()
     run(_taxi_driver(me["id"], me["telegram_id"], FAR))
     body = run(client.get("/api/provider/home", headers=_bearer(tokens))).json()
-    assert body["sections"] == ["taxi"] and body["taxi"]["is_online"] is True
+    # Tasdiqlangan yengil mashina — taksi va po'puti bo'limlari
+    assert body["sections"][0] == "taxi" and body["taxi"]["is_online"] is True
 
 
 def test_going_online_requires_verified_phone(client):

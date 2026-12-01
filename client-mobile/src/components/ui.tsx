@@ -67,6 +67,12 @@ const ICONS: Record<string, Glyph> = {
   menu: ['ion', 'menu', 'menu'],
   plane: ['ion', 'airplane', 'airplane-outline'],
   sparkles: ['ion', 'sparkles', 'sparkles-outline'],
+  share: ['ion', 'share-social', 'share-social-outline'],
+  wallet: ['ion', 'wallet', 'wallet-outline'],
+  medkit: ['ion', 'medkit', 'medkit-outline'],
+  help: ['ion', 'help-buoy', 'help-buoy-outline'],
+  alert: ['ion', 'alert-circle', 'alert-circle-outline'],
+  image: ['ion', 'image', 'image-outline'],
 };
 export type IconName = keyof typeof ICONS;
 

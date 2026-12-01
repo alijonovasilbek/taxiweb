@@ -218,6 +218,10 @@ async def make_offer(request_id: int, body: OfferIn, user=Depends(current_user),
         raise HTTPException(400, "Bu transport ushbu xizmat uchun mos emas")
     if req["vehicle_category"] and req["vehicle_category"] != v["category"]:
         raise HTTPException(400, f"Mijoz {VEHICLE_CATEGORIES[req['vehicle_category']]['name']} so'ragan")
+    from app.services.balance import provider_blockers
+    blockers = await provider_blockers(conn, user["id"], v["category"], True)
+    if blockers:
+        raise HTTPException(403, "Taklif yuborib bo'lmaydi: " + "; ".join(blockers))
     existing = await conn.fetchrow(
         "SELECT * FROM offers WHERE request_id=$1 AND provider_id=$2", request_id, user["id"]
     )
@@ -336,6 +340,11 @@ async def complete_job(request_id: int, user=Depends(current_user), conn: asyncp
         raise HTTPException(409, "Ishni yakunlab bo'lmaydi")
     if row["vehicle_id"]:
         await conn.execute("UPDATE vehicles SET is_available=true WHERE id=$1", row["vehicle_id"])
+    # Xizmat haqi — transport turi bo'yicha, ijrochi balansidan
+    from app.services.balance import charge_order_fee
+    category = await conn.fetchval("SELECT category FROM vehicles WHERE id=$1", row["vehicle_id"]) if row["vehicle_id"] else None
+    await charge_order_fee(conn, row["provider_id"], category or row["service_type"], "request", request_id,
+                           f"{SERVICE_NAMES.get(row['service_type'], 'Xizmat')} #{request_id}")
     other = row["client_id"] if user["id"] == row["provider_id"] else row["provider_id"]
     await notify(other, "request_status", "✅ Ish yakunlandi",
                  f"{row['title'] or SERVICE_NAMES[row['service_type']]} yakunlandi. Iltimos, baho qoldiring!",

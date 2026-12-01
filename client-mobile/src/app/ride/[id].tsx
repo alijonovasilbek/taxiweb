@@ -14,6 +14,7 @@ import { ACTIVE_STATUSES, qk, useOrder, type TaxiOrder } from '../../api/hooks';
 import { getSocket } from '../../api/socket';
 import { CancelSheet } from '../../components/CancelSheet';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../../components/MapView';
+import { dial, SafetySheet } from '../../components/SafetySheet';
 import { Avatar, Button, ErrorNote, Grabber, Icon, IconTile, MapFab, money, Plate, RouteCard, T } from '../../components/ui';
 import { PAYMENT } from '../../lib/format';
 import { font, useTheme } from '../../theme';
@@ -152,6 +153,7 @@ export default function Ride() {
     else router.replace('/(tabs)');
   };
 
+  const [safety, setSafety] = useState(false);
   const share = () => {
     if (!o) return;
     const d = o.driver;
@@ -159,6 +161,10 @@ export default function Ride() {
       message: `Chortoq taksi: ${o.pickup_address} → ${o.dropoff_address}` +
         (d ? `\nHaydovchi: ${d.name}, ${d.car_color} ${d.car_model}, ${d.car_number}${d.phone ? `, ${d.phone}` : ''}` : ''),
     });
+  };
+
+  const openChat = () => {
+    if (o) router.push({ pathname: '/chat/[id]', params: { id: String(o.id), name: o.driver?.name ?? 'Haydovchi' } });
   };
 
   if (status === 'completed' && o) return <Finish order={o} onDone={leave} />;
@@ -224,9 +230,9 @@ export default function Ride() {
 
           {o?.driver && active ? (
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Action icon="call" label="Qo‘ng‘iroq" disabled={!o.driver.phone} onPress={() => Linking.openURL(`tel:${o.driver!.phone}`)} />
-              <Action icon="chat" label="Xabar" disabled={!o.driver.phone} onPress={() => Linking.openURL(`sms:${o.driver!.phone}`)} />
-              <Action icon="shield" label="Xavfsizlik" onPress={share} />
+              <Action icon="call" label="Qo‘ng‘iroq" disabled={!o.driver.phone} onPress={() => void dial(o.driver!.phone!)} />
+              <Action icon="chat" label="Xabar" onPress={openChat} />
+              <Action icon="shield" label="Xavfsizlik" onPress={() => setSafety(true)} />
             </View>
           ) : null}
 
@@ -254,6 +260,7 @@ export default function Ride() {
           {bad ? <Button title="Asosiy sahifa" kind="secondary" onPress={leave} /> : null}
         </ScrollView>
       </View>
+      <SafetySheet visible={safety} onClose={() => setSafety(false)} onShare={share} />
       <CancelSheet role="passenger" visible={cancelling} onClose={() => setCancelling(false)} onConfirm={cancel}
         note={status === 'searching' ? undefined : 'Haydovchi allaqachon yo‘lda.'} />
     </View>

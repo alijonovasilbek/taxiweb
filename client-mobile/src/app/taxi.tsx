@@ -8,16 +8,17 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../api/client';
 import { qk, recentPlaces, useMe, useRides, type NearbyCars, type TaxiOrder } from '../api/hooks';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../components/MapView';
+import { PaySheet, PayTile, payTitle, type Pay } from '../components/PaySheet';
 import { PlaceSearch, type Place } from '../components/PlacePicker';
 import { carKind, TariffCar } from '../components/TariffCar';
 import { ErrorNote, Grabber, Icon, IconTile, MapFab, money, RouteCard } from '../components/ui';
-import { greeting, PAYMENT } from '../lib/format';
+import { greeting } from '../lib/format';
 import { font, useTheme } from '../theme';
 
 type Stage = 'pickup' | 'dropoff' | 'confirm';
@@ -26,8 +27,6 @@ type Est = {
   distance_km: number; duration_min: number; price: number | null; tariffs?: Tariff[];
   polyline?: { lat: number; lng: number }[]; approx?: boolean;
 };
-type Pay = 'cash' | 'payme' | 'click';
-const PAYS: Pay[] = ['cash', 'payme', 'click'];
 
 const km = (a: LatLng, b: LatLng) => {
   const r = Math.PI / 180;
@@ -60,6 +59,8 @@ export default function TaxiBook() {
   const [estBusy, setEstBusy] = useState(false);
   const [tariffId, setTariffId] = useState<number | null>(null);
   const [pay, setPay] = useState<Pay>('cash');
+  const [payOpen, setPayOpen] = useState(false);
+  const { height: winH } = useWindowDimensions();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [here, setHere] = useState<LatLng | null>(null);
@@ -70,7 +71,7 @@ export default function TaxiBook() {
   const estSeq = useRef(0);
 
   const saved = me.data?.saved_places ?? {};
-  const recent = recentPlaces(rides.data, 4);
+  const recent = recentPlaces(rides.data, 15);
 
   // Joriy joylashuv: avval oxirgi ma'lum (tez), keyin aniq
   useEffect(() => {
@@ -296,11 +297,11 @@ export default function TaxiBook() {
       ) : null}
 
       <View onLayout={(e) => setSheetH(Math.round(e.nativeEvent.layout.height))}
-        style={[s.sheet, { backgroundColor: t.sheet, paddingBottom: 20 + insets.bottom }]}>
+        style={[s.sheet, { backgroundColor: t.sheet, paddingBottom: 20 + insets.bottom, maxHeight: Math.round(winH * (stage === 'confirm' ? 0.56 : 0.5)) }]}>
         <Grabber />
 
         {stage === 'pickup' ? (
-          <View style={{ gap: 16 }}>
+          <View style={{ gap: 16, flexShrink: 1 }}>
             <View style={{ gap: 4 }}>
               <Text style={[s.hello, { color: t.muted }]}>{greeting()}</Text>
               <Text style={[s.h1, { color: t.text }]}>Qayerga boramiz?</Text>
@@ -339,7 +340,8 @@ export default function TaxiBook() {
                     onPress={() => (saved.work ? goConfirm(saved.work) : router.push('/places'))} />
                 </View>
 
-                <ScrollView style={{ maxHeight: 170 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                {/* Varaq ekranning yarmidan oshmaydi: qolgan manzillar shu ro'yxatda suriladi */}
+                <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                   {recent.map((p, i) => (
                     <PlaceRow key={p.address} icon="clock" title={p.address} last={false}
                       right={from ? fmtKm(km(from, p)) : undefined} onPress={() => goConfirm(p)} first={i === 0} />
@@ -375,29 +377,32 @@ export default function TaxiBook() {
               right={<Pressable onPress={() => setSearch('dropoff')} style={[s.roundBtn, { backgroundColor: t.card }]}><Icon n="search" size={18} /></Pressable>} />
 
             {estBusy && !tariffs.length ? <ActivityIndicator color={t.primary} style={{ marginVertical: 24 }} /> : null}
-            <ScrollView style={{ maxHeight: 290 }} contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false}>
+            {/* Tariflar yonma-yon: chapga-o'ngga suriladi */}
+            <ScrollView horizontal contentContainerStyle={{ gap: 8, paddingRight: 4 }} showsHorizontalScrollIndicator={false}
+              style={{ marginHorizontal: -20, flexGrow: 0 }}>
+              <View style={{ width: 12 }} />
               {tariffs.map((x) => {
                 const on = x.id === chosen?.id;
                 return (
                   <Pressable key={x.id} onPress={() => setTariffId(x.id)} accessibilityState={{ selected: on }}
                     style={[s.tariff, { borderColor: on ? t.primary : t.line, backgroundColor: on ? t.primarySoft : t.card }]}>
                     <TariffCar kind={carKind(x)} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={[s.tariffName, { color: t.text }]}>{x.name}</Text>
-                      <Text style={[s.tariffMeta, { color: t.muted }]} numberOfLines={1}>
-                        {eta ? `${eta} daq · ` : ''}{x.seats} o‘rin{x.description ? ` · ${x.description}` : ''}
-                      </Text>
-                    </View>
+                    <Text style={[s.tariffName, { color: t.text }]} numberOfLines={1}>{x.name}</Text>
                     <Text style={[s.tariffPrice, { color: t.text }]}>{money(x.price)}</Text>
+                    <Text style={[s.tariffMeta, { color: t.muted }]} numberOfLines={1}>
+                      {eta ? `${eta} daq · ` : ''}{x.seats} o‘rin
+                    </Text>
                   </Pressable>
                 );
               })}
+              <View style={{ width: 12 }} />
             </ScrollView>
+            {chosen?.description ? <Text style={[s.tariffMeta, { color: t.muted, marginTop: -6 }]} numberOfLines={1}>{chosen.name}: {chosen.description}</Text> : null}
 
-            <Pressable onPress={() => setPay(PAYS[(PAYS.indexOf(pay) + 1) % PAYS.length])}
+            <Pressable onPress={() => setPayOpen(true)}
               style={[s.payRow, { borderColor: t.line, backgroundColor: t.card }]}>
-              <Icon n={pay === 'cash' ? 'cash' : 'card'} size={20} color={t.text} />
-              <Text style={[s.payText, { color: t.text }]}>{pay === 'cash' ? 'Naqd pul' : PAYMENT[pay]}</Text>
+              <PayTile id={pay} size={28} />
+              <Text style={[s.payText, { color: t.text }]}>{payTitle(pay)}</Text>
               <Text style={[s.payHint, { color: t.muted }]}>o‘zgartirish</Text>
               <Icon n="next" size={16} color={t.muted} />
             </Pressable>
@@ -407,6 +412,8 @@ export default function TaxiBook() {
           </View>
         ) : null}
       </View>
+
+      <PaySheet visible={payOpen} value={pay} onPick={setPay} onClose={() => setPayOpen(false)} />
 
       {search ? (
         <PlaceSearch
@@ -505,7 +512,7 @@ const s = StyleSheet.create({
   rowTitle: { fontFamily: font.semibold, fontSize: 15 },
   rowSub: { fontFamily: font.medium, fontSize: 13 },
   roundBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  tariff: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 68, paddingLeft: 8, paddingRight: 14, borderRadius: 18, borderWidth: 2 },
+  tariff: { width: 124, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 10, borderRadius: 18, borderWidth: 2, gap: 1 },
   tariffName: { fontFamily: font.bold, fontSize: 16 },
   tariffMeta: { fontFamily: font.medium, fontSize: 13 },
   tariffPrice: { fontFamily: font.bold, fontSize: 16 },

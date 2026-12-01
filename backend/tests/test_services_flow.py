@@ -32,6 +32,9 @@ async def _cleanup():
                     OR driver_id IN (SELECT id FROM drivers WHERE telegram_id BETWEEN $1 AND $2)"""
         for table in ("payments", "ratings"):
             await conn.execute(f"DELETE FROM {table} WHERE order_id IN ({orders})", *rng)
+        await conn.execute(f"DELETE FROM chat_messages WHERE thread IN (SELECT 'order:' || id FROM ({orders}) o)", *rng)
+        await conn.execute("""DELETE FROM chat_messages WHERE thread IN (SELECT 'support:' || id FROM users
+                              WHERE telegram_id BETWEEN $1 AND $2)""", *rng)
         await conn.execute(f"DELETE FROM orders WHERE id IN ({orders})", *rng)
         await conn.execute("DELETE FROM drivers WHERE telegram_id BETWEEN $1 AND $2", *rng)
         await conn.execute("DELETE FROM users WHERE telegram_id BETWEEN $1 AND $2", *rng)
@@ -63,7 +66,21 @@ def login(client, name: str, role: str = "passenger", tg: int | None = None) -> 
     r = run(client.post("/api/auth/dev-login", json={"telegram_id": tg, "role": role, "first_name": name}))
     assert r.status_code == 200, r.text
     data = r.json()
+    run(fund(tg))
     return {"Authorization": f"Bearer {data['token']}", "_user": data.get("user")}
+
+
+async def fund(telegram_id: int, amount: int = 1_000_000) -> None:
+    """Ijrochi balansi: buyurtma olish uchun xizmat haqiga yetadigan summa (har bir test foydalanuvchisiga)."""
+    async with database.pool.acquire() as conn:
+        await conn.execute("UPDATE users SET balance=$2 WHERE telegram_id=$1", telegram_id, amount)
+
+
+async def taxi_vehicle(conn, user_id: int, plate: str) -> int:
+    """To'g'ridan-to'g'ri yaratilgan test haydovchisiga tasdiqlangan taksi mashinasi (buyurtma olish sharti)."""
+    return await conn.fetchval(
+        """INSERT INTO vehicles(owner_id, category, model, plate_number, color, status)
+           VALUES($1,'sedan','Cobalt',$2,'Oq','approved') RETURNING id""", user_id, plate)
 
 
 def h(auth):

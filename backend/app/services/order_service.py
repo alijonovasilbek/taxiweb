@@ -82,6 +82,11 @@ async def _dispatch(conn: asyncpg.Connection, order: dict):
             async with pool.acquire() as c:
                 if await c.fetchval("SELECT status FROM orders WHERE id=$1", order_id) != "searching":
                     return
+                # Mashinasi/hujjatlari tasdiqlanmagan yoki balansi yetmaydigan haydovchiga taklif yuborilmaydi
+                from app.services.balance import taxi_blockers
+                drow = await c.fetchrow("SELECT * FROM drivers WHERE id=$1", driver["id"])
+                if not drow or await taxi_blockers(c, drow):
+                    continue
                 offered = await c.fetchval(
                     """INSERT INTO order_offers(order_id, driver_id, distance_km)
                        SELECT $1, d.id, $3 FROM drivers d
@@ -173,6 +178,12 @@ async def _notify_driver_bot(driver: dict, order_data: dict):
 
 async def accept_order(conn: asyncpg.Connection, order_id: int, driver_id: int):
     from app.socket_manager import sio
+    from app.services.balance import taxi_blockers
+    me = await conn.fetchrow("SELECT * FROM drivers WHERE id=$1", driver_id)
+    if me:
+        blockers = await taxi_blockers(conn, me)
+        if blockers:
+            raise ValueError("; ".join(blockers))
     async with conn.transaction():
         # Haydovchi tasdiqlangan, onlayn va bo'sh bo'lishi shart; band qilish ham shu yerda (qulf bilan)
         drv = await conn.fetchrow(
@@ -236,6 +247,12 @@ async def complete_order(conn: asyncpg.Connection, order_id: int, driver_id: int
         driver_id, float(row["estimated_price"]),
     )
     await conn.execute("UPDATE users SET total_rides=total_rides+1 WHERE id=$1", row["passenger_id"])
+    # Xizmat haqi (har bir safar uchun) — haydovchi balansidan
+    from app.services.balance import charge_order_fee
+    drv_user = await conn.fetchval(
+        "SELECT COALESCE(d.user_id, u.id) FROM drivers d LEFT JOIN users u ON u.telegram_id=d.telegram_id WHERE d.id=$1",
+        driver_id)
+    await charge_order_fee(conn, drv_user, "taxi", "order", order_id, f"Taksi safari #{order_id}")
 
     await sio.emit(
         "ride_completed",

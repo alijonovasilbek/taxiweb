@@ -7,7 +7,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { font } from '../theme';
 
-export const BRAND = { crimson: '#b02a52', dark: '#101114', bordo: '#7a1a3a', pink: '#d4567e' };
+export const BRAND = { crimson: '#b02a52', dark: '#101114', bordo: '#7a1a3a', pink: '#9c2a4c' };
 
 /** Faqat belgi (69x69 birlikda chizilgan); wheel — nuqta o'rnida rul (haydovchi) */
 export function BrandMark({ size = 40, color = BRAND.crimson, dot = '#ffffff', wheel = false }: {
@@ -51,7 +51,7 @@ export function Wordmark({ size = 40, sub = 'taxi', light = true, wheel = false 
       <BrandMark size={size} color={BRAND.crimson} dot={light ? '#ffffff' : BRAND.dark} wheel={wheel} />
       <View>
         <Text style={{ fontFamily: font.heavy, fontSize: fs, lineHeight: fs * 1.05, color: light ? '#ffffff' : BRAND.dark, letterSpacing: -0.5 }}>chortoq</Text>
-        <Text style={{ fontFamily: font.heavy, fontSize: fs, lineHeight: fs * 1.05, color: light ? '#e0557f' : BRAND.pink, letterSpacing: -0.5 }}>{sub}</Text>
+        <Text style={{ fontFamily: font.heavy, fontSize: fs, lineHeight: fs * 1.05, color: light ? 'rgba(255,255,255,0.62)' : BRAND.pink, letterSpacing: -0.5 }}>{sub}</Text>
       </View>
     </View>
   );

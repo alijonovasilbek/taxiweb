@@ -17,7 +17,7 @@ from app.socket_manager import sio
 from app.routers import auth, users, drivers, orders, payments, ratings, maps, admin, admin_taxi
 from app.routers import (
     catalog, vehicles, schedules, carpool, requests as service_requests, reviews, notifications,
-    search, admin_services, files, app_auth, mobile,
+    search, admin_services, files, app_auth, mobile, chat, balance,
 )
 
 
@@ -149,7 +149,9 @@ for r in [files.router, auth.router, users.router, drivers.router, orders.router
           service_requests.router, reviews.router, notifications.router, search.router,
           admin_services.router,
           # Chortoq Ijrochi (Android)
-          app_auth.router, mobile.router]:
+          app_auth.router, mobile.router,
+          # Chat (buyurtma + qo'llab-quvvatlash) va ijrochi balansi
+          chat.router, balance.router]:
     app.include_router(r, prefix="/api")
 
 

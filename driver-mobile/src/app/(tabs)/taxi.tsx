@@ -5,8 +5,9 @@
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../api/client';
@@ -15,6 +16,7 @@ import { CancelSheet } from '../../components/CancelSheet';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../../components/MapView';
 import { Avatar, Button, Card, Empty, ErrorNote, Icon, IconTile, MapFab, RouteCard, Screen, T, TAB_SPACE, money } from '../../components/ui';
 import { BOT_URL } from '../../config';
+import { balanceKey, useBalance } from '../../lib/balance';
 import { callPhone, openNavigator } from '../../lib/navigator';
 import { goOffline, goOnline, syncTracking } from '../../lib/taxi';
 import { font, useTheme } from '../../theme';
@@ -31,6 +33,8 @@ export default function Taxi() {
   const t = useTheme();
   const qc = useQueryClient();
   const home = useProviderHome();
+  const router = useRouter();
+  const bal = useBalance();
   const active = useDriverActive();
   const me = useQuery({ queryKey: ['driver-me'], queryFn: () => api<{ tariff_name?: string }>('/drivers/me'), enabled: !!home.data?.taxi });
   const map = useRef<MapHandle>(null);
@@ -123,6 +127,7 @@ export default function Taxi() {
     } finally {
       setToggling(false);
       refreshAll();
+      void qc.invalidateQueries({ queryKey: balanceKey });
     }
   };
 
@@ -148,7 +153,7 @@ export default function Taxi() {
               <View style={[s.knob, online ? { right: 3 } : { left: 3 }]} />
             </View>
           )}
-          <Text style={[s.pillText, { color: t.text }]}>{online ? 'Liniyada' : 'Oflayn'}</Text>
+          <Text style={[s.pillText, { color: t.text }]}>{online ? 'Onlayn' : 'Oflayn'}</Text>
         </Pressable>
         {/* Daromad bu yerda ko'rsatilmaydi — ekran yo'lovchiga ko'rinadi; faqat reyting */}
         {taxi ? (
@@ -177,20 +182,33 @@ export default function Taxi() {
           ) : (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <IconTile n="taxi" size={48} iconSize={24} bg={online ? t.greenSoft : t.fill} color={online ? t.greenInk : t.text} />
+                {online ? <Radar /> : <IconTile n="taxi" size={48} iconSize={24} bg={t.fill} color={t.text} />}
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[s.h, { color: t.text }]}>{online ? 'Buyurtmalar kutilmoqda' : 'Siz oflaynsiz'}</Text>
                   <Text style={[s.sub, { color: t.muted }]} numberOfLines={1}>
-                    {taxi ? `${taxi.car_model} · ${taxi.car_number}${me.data?.tariff_name ? ` · ${me.data.tariff_name}` : ''}` : '…'}
+                    {online ? 'Yaqin atrofdagi buyurtmalar qidirilmoqda'
+                      : taxi ? `${taxi.car_model} · ${taxi.car_number}${me.data?.tariff_name ? ` · ${me.data.tariff_name}` : ''}` : '…'}
                   </Text>
                 </View>
-                {online ? <ActivityIndicator color={t.primary} /> : null}
               </View>
+              {!online && bal.data?.blockers.length ? (
+                <View style={[s.block, { backgroundColor: t.orangeSoft }]}>
+                  {bal.data.blockers.map((b) => <Text key={b} style={[s.blockText, { color: t.orangeInk }]}>• {b}</Text>)}
+                </View>
+              ) : null}
+              <Pressable onPress={() => router.push('/balance')} style={[s.balRow, { backgroundColor: t.fill }]}>
+                <Icon n="wallet" size={20} color={t.text} />
+                <Text style={[s.balText, { color: t.text }]}>Balans</Text>
+                <Text style={[s.balValue, { color: (bal.data?.blockers.length ?? 0) > 0 ? t.redInk : t.text }]}>
+                  {bal.data ? money(bal.data.balance) : '…'}
+                </Text>
+                <Icon n="next" size={16} color={t.muted} />
+              </Pressable>
               <ErrorNote error={error} />
               {online ? (
-                <Button title="Liniyadan chiqish" kind="secondary" loading={toggling} onPress={() => toggle(false)} />
+                <Button title="Oflayn bo'lish" kind="secondary" loading={toggling} onPress={() => toggle(false)} />
               ) : (
-                <Button title="Liniyaga chiqish" loading={toggling} onPress={() => toggle(true)} />
+                <Button title="Onlayn bo'lish" loading={toggling} onPress={() => toggle(true)} />
               )}
             </>
           )}
@@ -200,8 +218,33 @@ export default function Taxi() {
   );
 }
 
+/** Onlayn holat belgisi: aylanuvchi spinner o'rniga — mashina atrofida tarqaluvchi to'lqinlar (radar) */
+function Radar() {
+  const t = useTheme();
+  const [a] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 2000, easing: Easing.out(Easing.ease), useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [a]);
+  const waves = useMemo(() => [0, 0.5].map((shift) => {
+    const v = Animated.modulo(Animated.add(a, shift), 1);
+    return {
+      opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }),
+      transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.9] }) }],
+    };
+  }), [a]);
+  return (
+    <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+      {waves.map((w, i) => <Animated.View key={i} style={[s.wave, { backgroundColor: t.green }, w]} />)}
+      <View style={[s.radarCore, { backgroundColor: t.green }]}><Icon n="taxi" size={22} color="#fff" /></View>
+    </View>
+  );
+}
+
 function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o: TaxiOrder) => void; onChanged: () => void }) {
   const t = useTheme();
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const step = STEPS[order.status];
@@ -248,6 +291,10 @@ function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o
             {order.passenger_rating ? `★ ${Number(order.passenger_rating).toFixed(1)} · ` : ''}{PAYMENT[order.payment_method] ?? order.payment_method}
           </Text>
         </View>
+        <Pressable hitSlop={8} style={[s.call, { backgroundColor: t.card }]}
+          onPress={() => router.push({ pathname: '/chat/[id]', params: { id: String(order.id), name: order.passenger_name || "Yo'lovchi" } })}>
+          <Icon n="chat" size={20} color={t.text} />
+        </Pressable>
         {order.passenger_phone ? (
           <Pressable onPress={() => callPhone(order.passenger_phone!)} hitSlop={8} style={[s.call, { backgroundColor: t.green }]}>
             <Icon n="call" size={20} color="#fff" />
@@ -324,5 +371,12 @@ const s = StyleSheet.create({
   chipText: { fontFamily: font.heavy, fontSize: 12, letterSpacing: 0.5 },
   price: { fontFamily: font.heavy, fontSize: 26, letterSpacing: -0.8 },
   passenger: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18 },
+  block: { borderRadius: 14, padding: 12, gap: 4 },
+  blockText: { fontFamily: font.semibold, fontSize: 13 },
+  balRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, borderRadius: 14, paddingHorizontal: 14 },
+  balText: { flex: 1, fontFamily: font.semibold, fontSize: 15 },
+  balValue: { fontFamily: font.bold, fontSize: 15 },
+  wave: { position: 'absolute', width: 48, height: 48, borderRadius: 24 },
+  radarCore: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   call: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });
