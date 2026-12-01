@@ -108,11 +108,18 @@ async def support_chat_send(body: MessageIn, user=Depends(current_user), conn: a
 
 
 @router.get("/chat/unread")
-async def chat_unread(user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+async def chat_unread(order_id: int | None = None, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    """O'qilmagan xabarlar: qo'llab-quvvatlash va (order_id berilsa) shu buyurtma chatida ikkinchi tomondan."""
     support = await conn.fetchval(
         "SELECT COUNT(*) FROM chat_messages WHERE thread=$1 AND sender_role='admin' AND NOT is_read",
         f"support:{user['id']}")
-    return {"support": support}
+    order = 0
+    if order_id:
+        _, role, _ = await _order_parties(conn, order_id, user)
+        order = await conn.fetchval(
+            "SELECT COUNT(*) FROM chat_messages WHERE thread=$1 AND sender_role<>$2 AND NOT is_read",
+            f"order:{order_id}", role)
+    return {"support": support, "order": order}
 
 
 # ── Admin panel ───────────────────────────────────────────────────────────────

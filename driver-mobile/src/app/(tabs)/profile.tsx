@@ -21,6 +21,9 @@ export default function Profile() {
   const router = useRouter();
   const { data } = useProviderHome();
   const sessions = useSessions();
+  const [showAll, setShowAll] = useState(false);
+  const allSessions = [...(sessions.data ?? [])].sort((a, b) => Number(b.current) - Number(a.current));
+  const shownSessions = showAll ? allSessions : allSessions.slice(0, 3);
   const logout = useAuth((s) => s.logout);
   const pref = useThemePref((s) => s.pref);
   const setPref = useThemePref((s) => s.set);
@@ -73,9 +76,14 @@ export default function Profile() {
 
       <Card>
         <T kind="label">Faol qurilmalar</T>
-        {(sessions.data ?? []).map((s) => (
+        {/* Ko'p qurilma bo'lsa — dastlab 3 tasi (joriy birinchi), qolgani "Yana N ta" bosilganda */}
+        {shownSessions.map((s) => (
           <Row key={s.id} icon="phone" title={s.device_name || 'Android'} subtitle={s.current ? 'Shu qurilma' : `Oxirgi faollik: ${new Date(s.last_used_at).toLocaleDateString('ru-RU')}`} />
         ))}
+        {allSessions.length > 3 ? (
+          <Row icon={showAll ? 'chevDown' : 'plus'} title={showAll ? "Kamroq ko'rsatish" : `Yana ${allSessions.length - 3} ta qurilma`}
+            onPress={() => setShowAll(!showAll)} />
+        ) : null}
         <Row icon="logout" title="Barcha qurilmalardan chiqish" onPress={() => confirmLogout(true)} />
       </Card>
 

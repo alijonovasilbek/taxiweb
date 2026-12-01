@@ -17,6 +17,7 @@ import { MapView, type LatLng, type MapHandle, type MapMarker } from '../../comp
 import { Avatar, Button, Card, Empty, ErrorNote, Icon, IconTile, MapFab, RouteCard, Screen, T, TAB_SPACE, money } from '../../components/ui';
 import { BOT_URL } from '../../config';
 import { balanceKey, useBalance } from '../../lib/balance';
+import { useChatUnread } from '../../lib/chat';
 import { callPhone, openNavigator } from '../../lib/navigator';
 import { goOffline, goOnline, syncTracking } from '../../lib/taxi';
 import { font, useTheme } from '../../theme';
@@ -245,6 +246,7 @@ function Radar() {
 function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o: TaxiOrder) => void; onChanged: () => void }) {
   const t = useTheme();
   const router = useRouter();
+  const unread = useChatUnread(order.id).data?.order ?? 0;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const step = STEPS[order.status];
@@ -294,6 +296,7 @@ function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o
         <Pressable hitSlop={8} style={[s.call, { backgroundColor: t.card }]}
           onPress={() => router.push({ pathname: '/chat/[id]', params: { id: String(order.id), name: order.passenger_name || "Yo'lovchi" } })}>
           <Icon n="chat" size={20} color={t.text} />
+          {unread > 0 ? <View style={[s.badge, { backgroundColor: t.primary, borderColor: t.fill }]}><Text style={s.badgeText}>{unread > 9 ? '9+' : unread}</Text></View> : null}
         </Pressable>
         {order.passenger_phone ? (
           <Pressable onPress={() => callPhone(order.passenger_phone!)} hitSlop={8} style={[s.call, { backgroundColor: t.green }]}>
@@ -376,6 +379,8 @@ const s = StyleSheet.create({
   balRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, borderRadius: 14, paddingHorizontal: 14 },
   balText: { flex: 1, fontFamily: font.semibold, fontSize: 15 },
   balValue: { fontFamily: font.bold, fontSize: 15 },
+  badge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#fff', fontFamily: font.heavy, fontSize: 11 },
   wave: { position: 'absolute', width: 48, height: 48, borderRadius: 24 },
   radarCore: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   call: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

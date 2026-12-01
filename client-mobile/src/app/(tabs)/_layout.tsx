@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { qk } from '../../api/hooks';
 import { getSocket } from '../../api/socket';
 import { TabBar } from '../../components/ui';
+import { useChatAlerts } from '../../lib/chat';
 import { askNotifications, notifyIfBackground } from '../../lib/notify';
 import { useAuth } from '../../store/auth';
 import { useTheme } from '../../theme';
@@ -24,6 +25,7 @@ export default function TabsLayout() {
   const t = useTheme();
   const status = useAuth((s) => s.status);
   const qc = useQueryClient();
+  useChatAlerts(status === 'signedIn', 'Haydovchi');
 
   useEffect(() => {
     if (status !== 'signedIn') return;

@@ -3,12 +3,14 @@
  * Yangi xabarlar socket `chat_message` hodisasi bilan keladi; socket uzilgan bo'lsa — har 5 soniyada so'rov.
  * (client-mobile va driver-mobile'da bir xil fayl)
  */
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../api/client';
 import { getSocket } from '../api/socket';
+import { setOpenThread } from '../lib/chat';
 import { font, useTheme } from '../theme';
 import { Icon } from './ui';
 
@@ -63,6 +65,16 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
       setLoading(false);
     }
   }, [path, merge]);
+
+  // Shu chat ochiq — yangi xabarga ovozli signal kerak emas; yopilganda belgi yangilanadi
+  const qc = useQueryClient();
+  useEffect(() => {
+    setOpenThread(thread);
+    return () => {
+      setOpenThread(null);
+      void qc.invalidateQueries({ queryKey: ['chat-unread'] });
+    };
+  }, [thread, qc]);
 
   useEffect(() => {
     void load();
