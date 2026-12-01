@@ -105,10 +105,13 @@ function Thread({ userId, onSent }) {
     if (!file || sending) return;
     setSending(true);
     try {
+      // Tur fayldan: rasm, ovoz yoki video (server mazmunini ham tekshiradi)
+      const kind = file.type.startsWith('audio/') ? 'audio' : file.type.startsWith('video/') ? 'video' : 'image';
       const form = new FormData();
       form.append('file', file);
+      form.append('kind', kind);
       if (text.trim()) form.append('text', text.trim());
-      const { data } = await api.post(`/support/${userId}/image`, form);
+      const { data } = await api.post(`/support/${userId}/media`, form);
       last.current = Math.max(last.current, data.id);
       setItems((cur) => [...cur, data]);
       setText('');
@@ -135,8 +138,10 @@ function Thread({ userId, onSent }) {
       <div className="chat-box" ref={box}>
         {items.map((m) => (
           <div key={m.id} className={`bubble${m.sender_role === 'admin' ? ' me' : ''}`}>
-            {m.image_url && (
-              <a href={m.image_url} target="_blank" rel="noreferrer"><img className="chat-img" src={m.image_url} alt="Rasm" /></a>
+            {m.media_kind === 'audio' && m.media_url && <audio className="chat-audio" src={m.media_url} controls preload="none" />}
+            {m.media_kind === 'video' && m.media_url && <video className="chat-img" src={m.media_url} controls preload="metadata" />}
+            {(m.media_kind === 'image' || (!m.media_kind && m.image_url)) && (m.media_url || m.image_url) && (
+              <a href={m.media_url || m.image_url} target="_blank" rel="noreferrer"><img className="chat-img" src={m.media_url || m.image_url} alt="Rasm" /></a>
             )}
             {m.text && <div>{m.text}</div>}
             <span>{time(m.created_at)}</span>
@@ -144,8 +149,8 @@ function Thread({ userId, onSent }) {
         ))}
       </div>
       <form className="chat-input" onSubmit={send}>
-        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => sendImage(e.target.files?.[0])} />
-        <button type="button" className="btn ghost" title="Rasm yuborish" disabled={sending} onClick={() => fileRef.current?.click()}>
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,audio/*,video/mp4,video/webm" hidden onChange={(e) => sendImage(e.target.files?.[0])} />
+        <button type="button" className="btn ghost" title="Rasm, ovoz yoki video yuborish" disabled={sending} onClick={() => fileRef.current?.click()}>
           <I n="image" size={16} />
         </button>
         <textarea className="field" rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder="Javob yozing…"

@@ -117,6 +117,19 @@ def test_order_chat_only_for_participants(client):
     assert run(client.post(f"/api/chat/order/{o['id']}/image", headers=h(pas),
                            files={"file": ("a.txt", b"salom", "text/plain")})).status_code == 400
     run(_sql("DELETE FROM chat_messages WHERE id=$1 RETURNING id", img.json()["id"]))
+    # Ovozli va video xabar: tur fayl mazmunidan (MP4/M4A konteyneri) tekshiriladi
+    M4A = b"\x00\x00\x00\x1cftypM4A " + b"\x00" * 64
+    au = run(client.post(f"/api/chat/order/{o['id']}/media", headers=h(drv), data={"kind": "audio", "duration": "7"},
+                         files={"file": ("v.m4a", M4A, "audio/mp4")}))
+    assert au.status_code == 201, au.text
+    assert au.json()["media_kind"] == "audio" and au.json()["duration_sec"] == 7 and au.json()["image_url"] is None
+    assert run(client.get(au.json()["media_url"])).status_code == 200
+    vid = run(client.post(f"/api/chat/order/{o['id']}/media", headers=h(pas), data={"kind": "video"},
+                          files={"file": ("v.mp4", M4A.replace(b"M4A ", b"isom"), "video/mp4")}))
+    assert vid.status_code == 201 and vid.json()["media_kind"] == "video"
+    assert run(client.post(f"/api/chat/order/{o['id']}/media", headers=h(pas), data={"kind": "audio"},
+                           files={"file": ("x.m4a", PNG, "audio/mp4")})).status_code == 400
+    run(_sql("DELETE FROM chat_messages WHERE id = ANY($1::int[]) RETURNING id", [au.json()["id"], vid.json()["id"]]))
     assert run(client.post(f"/api/chat/order/{o['id']}", headers=h(stranger), json={"text": "x"})).status_code == 404
     # Safar tugagach yozib bo'lmaydi, lekin o'qish mumkin
     run(_sql("UPDATE orders SET status='completed' WHERE id=$1 RETURNING id", o["id"]))
