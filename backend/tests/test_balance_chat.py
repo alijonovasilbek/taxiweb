@@ -108,6 +108,15 @@ def test_order_chat_only_for_participants(client):
     assert got["me"] == "driver" and [m["text"] for m in got["items"]] == ["Chiqyapman"]
     assert run(client.post(f"/api/chat/order/{o['id']}", headers=h(drv), json={"text": "Yetib keldim"})).status_code == 201
     assert run(client.get(f"/api/chat/order/{o['id']}", headers=h(stranger))).status_code == 404
+    # Rasm: faqat ishtirokchi yuboradi, havola imzoli; rasm bo'lmagan fayl qabul qilinmaydi
+    img = run(client.post(f"/api/chat/order/{o['id']}/image", headers=h(pas), files={"file": ("a.png", PNG, "image/png")}))
+    assert img.status_code == 201 and img.json()["image_url"]
+    assert run(client.get(img.json()["image_url"])).status_code == 200
+    assert run(client.post(f"/api/chat/order/{o['id']}/image", headers=h(stranger),
+                           files={"file": ("a.png", PNG, "image/png")})).status_code == 404
+    assert run(client.post(f"/api/chat/order/{o['id']}/image", headers=h(pas),
+                           files={"file": ("a.txt", b"salom", "text/plain")})).status_code == 400
+    run(_sql("DELETE FROM chat_messages WHERE id=$1 RETURNING id", img.json()["id"]))
     assert run(client.post(f"/api/chat/order/{o['id']}", headers=h(stranger), json={"text": "x"})).status_code == 404
     # Safar tugagach yozib bo'lmaydi, lekin o'qish mumkin
     run(_sql("UPDATE orders SET status='completed' WHERE id=$1 RETURNING id", o["id"]))

@@ -58,6 +58,7 @@ function Thread({ userId, onSent }) {
   const [sending, setSending] = useState(false);
   const last = useRef(0);
   const box = useRef(null);
+  const fileRef = useRef(null);
 
   const load = useCallback(() => {
     api.get(`/support/${userId}`, { params: { after: last.current } })
@@ -99,6 +100,27 @@ function Thread({ userId, onSent }) {
     }
   };
 
+  // Rasm yuborish (izoh — yozilgan matn)
+  const sendImage = async (file) => {
+    if (!file || sending) return;
+    setSending(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      if (text.trim()) form.append('text', text.trim());
+      const { data } = await api.post(`/support/${userId}/image`, form);
+      last.current = Math.max(last.current, data.id);
+      setItems((cur) => [...cur, data]);
+      setText('');
+      onSent();
+    } catch (err) {
+      toast(errText(err), 'err');
+    } finally {
+      setSending(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
   return (
     <div className="chat-thread">
       <div className="chat-head">
@@ -113,12 +135,19 @@ function Thread({ userId, onSent }) {
       <div className="chat-box" ref={box}>
         {items.map((m) => (
           <div key={m.id} className={`bubble${m.sender_role === 'admin' ? ' me' : ''}`}>
-            <div>{m.text}</div>
+            {m.image_url && (
+              <a href={m.image_url} target="_blank" rel="noreferrer"><img className="chat-img" src={m.image_url} alt="Rasm" /></a>
+            )}
+            {m.text && <div>{m.text}</div>}
             <span>{time(m.created_at)}</span>
           </div>
         ))}
       </div>
       <form className="chat-input" onSubmit={send}>
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => sendImage(e.target.files?.[0])} />
+        <button type="button" className="btn ghost" title="Rasm yuborish" disabled={sending} onClick={() => fileRef.current?.click()}>
+          <I n="image" size={16} />
+        </button>
         <textarea className="field" rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder="Javob yozing…"
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e); }} maxLength={2000} />
         <button className="btn primary" disabled={!text.trim() || sending}><I n="send" size={16} />Yuborish</button>
