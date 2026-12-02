@@ -576,3 +576,28 @@ a { color: var(--primary); text-decoration: none; }
 @media (min-width: 600px) {
   .nav-bar { left: calc(50% - 203px); right: calc(50% - 203px); }
 }
+
+/* Po'puti o'rindiq sxemasi */
+.seatmap { width: fit-content; margin: 8px auto 12px; padding: 10px 16px 18px; border: 2px solid var(--line); border-radius: 36px; display: grid; gap: 10px; justify-items: center; }
+.seatmap-hood { width: 60%; height: 8px; border-radius: 4px; background: var(--fill, rgba(127,127,127,.15)); margin-bottom: 4px; }
+.seatmap-row { display: flex; gap: 10px; justify-content: center; }
+.seat-gap { width: 28px; }
+.seat { width: 58px; height: 58px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--text);
+  display: grid; place-content: center; justify-items: center; gap: 1px; font: inherit; cursor: pointer; padding: 0 2px; }
+.seat b { font-size: 18px; line-height: 1; }
+.seat small { font-size: 10px; opacity: .85; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat.driver { background: var(--fill, rgba(127,127,127,.12)); color: var(--muted); cursor: default; font-size: 18px; }
+.seat.sel { background: var(--primary); border-color: var(--primary); color: #fff; }
+.seat.mine { background: #1a7f43; border-color: #1a7f43; color: #fff; }
+.seat.taken { background: var(--fill, rgba(127,127,127,.15)); border-color: transparent; color: var(--faint, #999); cursor: not-allowed; }
+.seat.blocked { background: var(--fill, rgba(127,127,127,.15)); color: var(--faint, #999); }
+.seat:disabled { cursor: not-allowed; }
+.seat-legend { display: grid; gap: 6px; margin-bottom: 12px; font-size: 12px; }
+.seat-legend > div:first-child { display: flex; flex-wrap: wrap; gap: 12px; }
+.seat-legend span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.seat-dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); background: var(--card); display: inline-block; }
+.seat-dot.sel { background: var(--primary); border-color: var(--primary); }
+.seat-dot.mine { background: #1a7f43; border-color: #1a7f43; }
+.seat-dot.taken { background: var(--fill, rgba(127,127,127,.15)); border-color: transparent; }
+.seat-dot.blocked { background: var(--fill, rgba(127,127,127,.15)); }
+@media (max-width: 380px) { .seat { width: 50px; height: 50px; } .seat-gap { width: 20px; } }

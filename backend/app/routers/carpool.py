@@ -14,7 +14,7 @@ from app.deps import current_user
 from app.schemas.services import TripIn, TripStatus, BookingIn, CancelIn
 from app.services.notify import notify, notify_many
 from app.services.yandex_service import get_route
-from app.services import service_pricing
+from app.services import seats as seat_svc, service_pricing
 from app.utils import row_to_dict, rows_to_list, to_local_naive, local_now, LOCAL_NOW_SQL
 
 router = APIRouter(prefix="/carpool", tags=["carpool"])
@@ -41,6 +41,36 @@ async def _trip(conn: asyncpg.Connection, trip_id: int) -> asyncpg.Record:
     return row
 
 
+NL = "\n"
+
+
+def _seats_label(codes) -> str:
+    return f"{', '.join(codes)}-o'rin" if codes else ""
+
+
+def _n_seats(n: int) -> str:
+    return f"{n} o'rin"
+
+
+async def _seat_map(conn: asyncpg.Connection, trip, viewer_id: int | None, owner: bool) -> dict | None:
+    if not trip["seat_layout"]:
+        return None
+    taken = await conn.fetch(
+        """SELECT s.seat_code, s.booking_id, b.passenger_id, b.status,
+                  TRIM(COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')) AS name
+           FROM carpool_seats s JOIN carpool_bookings b ON b.id=s.booking_id JOIN users u ON u.id=b.passenger_id
+           WHERE s.trip_id=$1""",
+        trip["id"],
+    )
+    return seat_svc.seat_map(trip, taken, viewer_id, owner)
+
+
+@router.get("/seat-layouts")
+async def seat_layouts(user=Depends(current_user)):
+    """Haydovchi qatnov ochganda tanlaydigan o'rindiq sxemalari va transport turi bo'yicha tavsiya."""
+    return {"layouts": seat_svc.layouts_public(), "default": seat_svc.DEFAULT_LAYOUT}
+
+
 @router.post("/trips", status_code=201)
 async def create_trip(body: TripIn, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
     departure = to_local_naive(body.departure_at)
@@ -49,6 +79,19 @@ async def create_trip(body: TripIn, user=Depends(current_user), conn: asyncpg.Co
     # Qatnov faqat admin tasdiqlagan transport bilan ochiladi
     if not body.vehicle_id:
         raise HTTPException(400, "Qatnov uchun tasdiqlangan transportingizni tanlang")
+    blocked: list[str] = []
+    if body.seat_layout:
+        if body.seat_layout not in seat_svc.LAYOUTS:
+            raise HTTPException(400, "Noma'lum o'rindiq sxemasi")
+        codes = seat_svc.seat_codes(body.seat_layout)
+        blocked = sorted(set(body.blocked_seats), key=codes.index) if set(body.blocked_seats) <= set(codes) else None
+        if blocked is None:
+            raise HTTPException(400, "Yopilgan o'rindiq sxemada yo'q")
+        body.seats_total = len(codes) - len(blocked)
+        if body.seats_total < 1:
+            raise HTTPException(400, "Kamida bitta o'rindiq ochiq bo'lishi kerak")
+    elif body.front_seat_price is not None:
+        raise HTTPException(400, "Old o'rindiq narxi faqat sxemali qatnovda")
     if body.vehicle_id:
         v = await conn.fetchrow(
             "SELECT * FROM vehicles WHERE id=$1 AND owner_id=$2", body.vehicle_id, user["id"]
@@ -65,12 +108,13 @@ async def create_trip(body: TripIn, user=Depends(current_user), conn: asyncpg.Co
     row = await conn.fetchrow(
         """INSERT INTO carpool_trips(driver_id, vehicle_id, from_address, from_lat, from_lng, from_location,
                to_address, to_lat, to_lng, to_location, departure_at, seats_total, seats_available,
-               price_per_seat, recurring_days, allow_parcels, note)
+               price_per_seat, recurring_days, allow_parcels, note, seat_layout, front_seat_price, blocked_seats)
            VALUES($1,$2,$3,$4::float8,$5::float8,ST_MakePoint($5::float8,$4::float8)::geography,
                   $6,$7::float8,$8::float8,ST_MakePoint($8::float8,$7::float8)::geography,
-                  $9,$10,$10,$11,$12::smallint[],$13,$14) RETURNING id""",
+                  $9,$10,$10,$11,$12::smallint[],$13,$14,$15,$16,$17::text[]) RETURNING id""",
         user["id"], body.vehicle_id, f.address, f.lat, f.lng, t.address, t.lat, t.lng,
         departure, body.seats_total, body.price_per_seat, body.recurring_days, body.allow_parcels, body.note,
+        body.seat_layout, body.front_seat_price if body.seat_layout else None, blocked,
     )
     return row_to_dict(await _trip(conn, row["id"]))
 
@@ -155,6 +199,7 @@ async def get_trip(trip_id: int, user=Depends(current_user), conn: asyncpg.Conne
         )
         trip["bookings"] = [dict(b) for b in bookings]
         trip["is_owner"] = True
+        trip["seat_map"] = await _seat_map(conn, trip, user["id"], owner=True)
     else:
         my = await conn.fetchrow(
             "SELECT * FROM carpool_bookings WHERE trip_id=$1 AND passenger_id=$2 ORDER BY id DESC LIMIT 1",
@@ -164,6 +209,7 @@ async def get_trip(trip_id: int, user=Depends(current_user), conn: asyncpg.Conne
         trip["is_owner"] = False
         if my and my["status"] in ("confirmed", "completed"):
             trip["driver_phone"] = await conn.fetchval("SELECT phone FROM users WHERE id=$1", trip["driver_id"])
+        trip["seat_map"] = await _seat_map(conn, trip, user["id"], owner=False)
     return trip
 
 
@@ -190,12 +236,16 @@ async def update_trip_status(trip_id: int, body: TripStatus, user=Depends(curren
                    WHERE trip_id=$1 AND status IN ('pending','confirmed') RETURNING passenger_id""",
                 trip_id,
             )
+            await conn.execute("DELETE FROM carpool_seats WHERE trip_id=$1", trip_id)
         elif body.status == "completed":
             affected = await conn.fetch(
                 """UPDATE carpool_bookings SET status='completed', updated_at=NOW()
                    WHERE trip_id=$1 AND status='confirmed' RETURNING passenger_id""",
                 trip_id,
             )
+            await conn.execute(
+                """DELETE FROM carpool_seats WHERE booking_id IN
+                   (SELECT id FROM carpool_bookings WHERE trip_id=$1 AND status='pending')""", trip_id)
             await conn.execute(
                 "UPDATE carpool_bookings SET status='rejected', updated_at=NOW() WHERE trip_id=$1 AND status='pending'",
                 trip_id,
@@ -225,6 +275,18 @@ async def book_trip(trip_id: int, body: BookingIn, user=Depends(current_user), c
         raise HTTPException(400, "O'z qatnovingizni bron qila olmaysiz")
     if trip["status"] != "active":
         raise HTTPException(409, "Qatnov bron uchun ochiq emas")
+    codes: list[str] | None = None
+    if trip["seat_layout"]:
+        all_codes = seat_svc.seat_codes(trip["seat_layout"])
+        codes = sorted(set(body.seat_codes or []), key=lambda c: all_codes.index(c) if c in all_codes else 999)
+        if not codes:
+            raise HTTPException(400, "O'rindiqni tanlang")
+        if any(c not in all_codes for c in codes) or set(codes) & set(trip["blocked_seats"] or []):
+            raise HTTPException(400, "Bu o'rindiqni tanlab bo'lmaydi")
+        body.seats = len(codes)
+        amount = sum(seat_svc.seat_price(trip, c) for c in codes)
+    else:
+        amount = trip["price_per_seat"] * body.seats
     if trip["seats_available"] < body.seats:
         raise HTTPException(409, f"Faqat {trip['seats_available']} ta bo'sh o'rin qoldi")
     existing = await conn.fetchval(
@@ -233,16 +295,29 @@ async def book_trip(trip_id: int, body: BookingIn, user=Depends(current_user), c
     )
     if existing:
         raise HTTPException(409, "Siz bu qatnovni allaqachon bron qilgansiz")
-    row = await conn.fetchrow(
-        """INSERT INTO carpool_bookings(trip_id, passenger_id, seats, pickup_note, phone, is_subscription)
-           VALUES($1,$2,$3,$4,$5,$6) RETURNING *""",
-        trip_id, user["id"], body.seats, body.pickup_note, body.phone or user.get("phone"), body.is_subscription,
-    )
+    try:
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                """INSERT INTO carpool_bookings(trip_id, passenger_id, seats, pickup_note, phone, is_subscription,
+                                                seat_codes, amount)
+                   VALUES($1,$2,$3,$4,$5,$6,$7::text[],$8) RETURNING *""",
+                trip_id, user["id"], body.seats, body.pickup_note, body.phone or user.get("phone"), body.is_subscription,
+                codes, amount,
+            )
+            if codes:
+                # (trip_id, seat_code) birlamchi kalit — o'rindiq band bo'lsa shu yerda xato
+                await conn.executemany(
+                    "INSERT INTO carpool_seats(trip_id, seat_code, booking_id) VALUES($1,$2,$3)",
+                    [(trip_id, c, row["id"]) for c in codes],
+                )
+    except asyncpg.UniqueViolationError:
+        raise HTTPException(409, "Tanlangan o'rindiq hozirgina band bo'ldi — boshqasini tanlang")
+    seats_txt = _seats_label(codes) or f"{body.seats} ta o'rin"
     await notify(
         trip["driver_id"], "carpool_booking", "🙋 Yangi bron so'rovi",
-        f"{user['first_name']} {body.seats} ta o'rin bron qilmoqchi.\n"
+        f"{user['first_name']} {seats_txt} bron qilmoqchi.\n"
         f"{trip['from_address']} → {trip['to_address']}\n"
-        f"Jami: {_fmt_price(float(trip['price_per_seat']) * body.seats)} so'm",
+        f"Jami: {_fmt_price(amount)} so'm",
         {"trip_id": trip_id, "booking_id": row["id"]}, event="carpool:booking_new", link=f"/carpool/trips/{trip_id}",
     )
     return dict(row)
@@ -281,7 +356,8 @@ async def confirm_booking(booking_id: int, user=Depends(current_user), conn: asy
     driver_phone = user.get("phone") or "—"
     await notify(
         b["passenger_id"], "carpool_booking", "✅ Bron tasdiqlandi",
-        f"{b['from_address']} → {b['to_address']}\nHaydovchi: {user['first_name']}, tel: {driver_phone}",
+        f"{b['from_address']} → {b['to_address']}\n"
+        f"{_seats_label(b['seat_codes'])}{NL if b['seat_codes'] else ''}Haydovchi: {user['first_name']}, tel: {driver_phone}",
         {"trip_id": b["trip_id"], "booking_id": booking_id, "status": "confirmed"},
         event="carpool:booking_updated", link=f"/carpool/trips/{b['trip_id']}",
     )
@@ -296,6 +372,7 @@ async def reject_booking(booking_id: int, body: CancelIn | None = None, user=Dep
         raise HTTPException(409, "Bronni rad etib bo'lmaydi")
     async with conn.transaction():
         await conn.execute("UPDATE carpool_bookings SET status='rejected', updated_at=NOW() WHERE id=$1", booking_id)
+        await conn.execute("DELETE FROM carpool_seats WHERE booking_id=$1", booking_id)
         if b["status"] == "confirmed":
             await conn.execute(
                 """UPDATE carpool_trips SET seats_available=seats_available+$2,
@@ -325,6 +402,7 @@ async def cancel_booking(booking_id: int, user=Depends(current_user), conn: asyn
         raise HTTPException(409, "Bronni bekor qilib bo'lmaydi")
     async with conn.transaction():
         await conn.execute("UPDATE carpool_bookings SET status='cancelled', updated_at=NOW() WHERE id=$1", booking_id)
+        await conn.execute("DELETE FROM carpool_seats WHERE booking_id=$1", booking_id)
         if b["status"] == "confirmed":
             await conn.execute(
                 """UPDATE carpool_trips SET seats_available=seats_available+$2,
@@ -333,7 +411,8 @@ async def cancel_booking(booking_id: int, user=Depends(current_user), conn: asyn
             )
     await notify(
         b["driver_id"], "carpool_booking", "↩️ Bron bekor qilindi",
-        f"{user['first_name']} bronini bekor qildi ({b['seats']} o'rin).\n{b['from_address']} → {b['to_address']}",
+        f"{user['first_name']} bronini bekor qildi ({_seats_label(b['seat_codes']) or _n_seats(b['seats'])}).\n"
+        f"{b['from_address']} → {b['to_address']}",
         {"trip_id": b["trip_id"], "booking_id": booking_id, "status": "cancelled"},
         event="carpool:booking_updated", link=f"/carpool/trips/{b['trip_id']}",
     )

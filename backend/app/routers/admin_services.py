@@ -426,6 +426,31 @@ async def list_trips(status: str | None = None, page: int = 1, limit: int = Quer
     return {"trips": rows_to_list(rows), "total": total, "page": page}
 
 
+@router.get("/carpool/trips/{trip_id}")
+async def admin_trip(trip_id: int, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
+    """Qatnov tafsiloti: bronlar va o'rindiq sxemasi (kim qayerda o'tiradi)."""
+    from app.services import seats as seat_svc
+    t = await conn.fetchrow(
+        """SELECT t.*, u.first_name AS driver_name, u.last_name AS driver_last_name, u.phone AS driver_phone,
+                  v.model AS vehicle_model, v.plate_number AS vehicle_plate
+           FROM carpool_trips t JOIN users u ON u.id=t.driver_id LEFT JOIN vehicles v ON v.id=t.vehicle_id
+           WHERE t.id=$1""", trip_id)
+    if not t:
+        raise HTTPException(404, "Topilmadi")
+    bookings = await conn.fetch(
+        """SELECT b.*, u.first_name, u.last_name, COALESCE(b.phone, u.phone) AS contact_phone
+           FROM carpool_bookings b JOIN users u ON u.id=b.passenger_id WHERE b.trip_id=$1 ORDER BY b.id""", trip_id)
+    taken = await conn.fetch(
+        """SELECT s.seat_code, s.booking_id, b.passenger_id, b.status,
+                  TRIM(COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')) AS name
+           FROM carpool_seats s JOIN carpool_bookings b ON b.id=s.booking_id JOIN users u ON u.id=b.passenger_id
+           WHERE s.trip_id=$1""", trip_id)
+    out = row_to_dict(t)
+    out["bookings"] = [dict(b) for b in bookings]
+    out["seat_map"] = seat_svc.seat_map(t, taken, None, owner=True)
+    return out
+
+
 @router.put("/carpool/trips/{trip_id}/cancel")
 async def admin_cancel_trip(trip_id: int, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     row = await conn.fetchrow(
@@ -436,6 +461,7 @@ async def admin_cancel_trip(trip_id: int, admin=Depends(get_admin_user), conn: a
     await conn.execute(
         "UPDATE carpool_bookings SET status='cancelled' WHERE trip_id=$1 AND status IN ('pending','confirmed')", trip_id
     )
+    await conn.execute("DELETE FROM carpool_seats WHERE trip_id=$1", trip_id)
     await notify(row["driver_id"], "carpool_trip", "Qatnov admin tomonidan bekor qilindi", f"Qatnov #{trip_id}",
                  {"trip_id": trip_id})
     return {"success": True}

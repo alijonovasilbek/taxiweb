@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, View } from 'react-native';
 import { api } from '../../api/client';
 import { qk, useTrip } from '../../api/hooks';
 import { Field, Input, Stepper } from '../../components/form';
+import { SeatLegend, SeatMap } from '../../components/SeatMap';
 import { BackHeader, Badge, Button, Card, ErrorNote, money, Row, Screen, T } from '../../components/ui';
 import { BOOKING_STATUS, fmtDateTime, TRIP_STATUS } from '../../lib/format';
 import { font, useTheme } from '../../theme';
@@ -19,6 +20,7 @@ export default function TripDetail() {
   const q = useTrip(tripId);
   const trip = q.data;
   const [seats, setSeats] = useState(1);
+  const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +50,12 @@ export default function TripDetail() {
 
   const my = trip.my_booking;
   const canBook = !trip.is_owner && trip.status === 'active' && (!my || !['pending', 'confirmed'].includes(my.status));
+  const map = trip.seat_map;
+  const cells = map ? map.rows.flat().filter((c) => c && c.kind === 'seat') : [];
+  // Sxema yangilanib, tanlangan o'rindiq band bo'lib qolsa — tanlovdan chiqadi
+  const chosen = picked.filter((code) => cells.some((c) => c?.code === code && c.status === 'free'));
+  const total = map ? cells.filter((c) => c && chosen.includes(c.code)).reduce((n, c) => n + (c?.price ?? 0), 0) : Number(trip.price_per_seat) * seats;
+  const toggle = (code: string) => setPicked((p) => (p.includes(code) ? p.filter((x) => x !== code) : [...p, code]));
 
   return (
     <Screen>
@@ -59,7 +67,7 @@ export default function TripDetail() {
         </View>
         <T>{trip.from_address}</T>
         <T kind="muted">→ {trip.to_address}</T>
-        <T kind="small">Jo'nash: {fmtDateTime(trip.departure_at)} · Bo'sh o'rin: {trip.seats_available}/{trip.seats_total}</T>
+        <T kind="small">Jo'nash: {fmtDateTime(trip.departure_at)} · Bo'sh o'rin: {map ? map.free : trip.seats_available}/{trip.seats_total}</T>
         {trip.note ? <T kind="muted">{trip.note}</T> : null}
       </Card>
 
@@ -75,9 +83,10 @@ export default function TripDetail() {
       {my ? (
         <Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T kind="h2">Mening bronim · {my.seats} o'rin</T>
+            <T kind="h2">Mening bronim · {my.seat_codes?.length ? `${my.seat_codes.join(', ')}-o'rin` : `${my.seats} o'rin`}</T>
             <Badge text={BOOKING_STATUS[my.status]?.text ?? my.status} tone={BOOKING_STATUS[my.status]?.tone ?? 'neutral'} />
           </View>
+          {my.amount ? <T kind="muted">Jami: {money(my.amount)}</T> : null}
           {my.status === 'pending' ? <T kind="small">Haydovchi tasdiqlashi kutilmoqda — tasdiqlansa xabar keladi.</T> : null}
           {['pending', 'confirmed'].includes(my.status) ? (
             <Button title="Bronni bekor qilish" kind="danger" loading={busy}
@@ -89,14 +98,28 @@ export default function TripDetail() {
       {canBook ? (
         <Card>
           <T kind="label">Joy bron qilish</T>
-          <Field label="O'rinlar soni"><Stepper value={seats} onChange={setSeats} min={1} max={Math.max(1, trip.seats_available)} /></Field>
+          {map ? (
+            <>
+              <T kind="muted">O'rindiqni tanlang — bir nechtasini ham tanlash mumkin</T>
+              <SeatMap rows={map.rows} mode="pick" selected={chosen} onToggle={toggle} />
+              <SeatLegend mode="pick" front={map.front_price} base={Number(trip.price_per_seat)} />
+            </>
+          ) : (
+            <Field label="O'rinlar soni"><Stepper value={seats} onChange={setSeats} min={1} max={Math.max(1, trip.seats_available)} /></Field>
+          )}
           <Field label="Izoh (ixtiyoriy)"><Input value={note} onChangeText={setNote} placeholder="Masalan: bozor oldidan olib keting" maxLength={200} /></Field>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <T kind="muted">Jami</T>
-            <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(Number(trip.price_per_seat) * seats)}</T>
+            <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(total)}</T>
           </View>
-          <Button title="Bron qilish" icon="check" loading={busy}
-            onPress={() => act(() => api(`/carpool/trips/${trip.id}/book`, { method: 'POST', body: { seats, pickup_note: note || null } }))} />
+          <Button title={map ? (chosen.length ? `Bron qilish · ${chosen.join(', ')}-o'rin` : "O'rindiqni tanlang") : 'Bron qilish'} icon="check"
+            loading={busy} disabled={!!map && !chosen.length}
+            onPress={() => act(async () => {
+              await api(`/carpool/trips/${trip.id}/book`, {
+                method: 'POST', body: map ? { seat_codes: chosen, pickup_note: note || null } : { seats, pickup_note: note || null },
+              });
+              setPicked([]);
+            })} />
         </Card>
       ) : null}
       <ErrorNote error={error} />

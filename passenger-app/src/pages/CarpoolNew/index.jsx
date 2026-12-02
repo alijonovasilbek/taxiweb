@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import SeatMap, { SeatLegend, layoutRows } from '../../components/SeatMap';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import LocationPicker from '../../components/LocationPicker';
@@ -20,6 +21,11 @@ export default function CarpoolNew() {
   });
   const [suggested, setSuggested] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [layouts, setLayouts] = useState(null);
+  const [layoutPick, setLayoutPick] = useState(undefined); // undefined — transportga mos tavsiya, '' — sxemasiz
+  const [blocked, setBlocked] = useState([]);
+  const [frontPrice, setFrontPrice] = useState('');
+  useEffect(() => { api.get('/carpool/seat-layouts').then(({ data }) => setLayouts(data)).catch(() => {}); }, []);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => {
@@ -54,8 +60,9 @@ export default function CarpoolNew() {
         vehicle_id: form.vehicle_id || null,
         from, to,
         departure_at: form.departure_at,
-        seats_total: Number(form.seats_total),
+        seats_total: layout ? openSeats : Number(form.seats_total),
         price_per_seat: Number(form.price_per_seat),
+        ...(layout ? { seat_layout: layout.code, blocked_seats: blocked, front_seat_price: Number(frontPrice) || null } : {}),
         recurring_days: form.recurring_days.length ? form.recurring_days : null,
         allow_parcels: form.allow_parcels,
         note: form.note || null,
@@ -70,6 +77,10 @@ export default function CarpoolNew() {
   };
 
   const selectedVehicle = vehicles.find((v) => v.id === Number(form.vehicle_id));
+  const layoutCode = layoutPick ?? (selectedVehicle && layouts?.default[selectedVehicle.category]) ?? '';
+  const layout = layouts?.layouts.find((l) => l.code === layoutCode) || null;
+  const openSeats = layout ? layout.seats - blocked.length : Number(form.seats_total);
+  const toggleBlocked = (c) => setBlocked((b) => (b.includes(c) ? b.filter((x) => x !== c) : [...b, c]));
 
   return (
     <Page title="Qatnov e'lon qilish" sub="Doimiy yo'nalish, vaqt, bo'sh o'rinlar va narx">
@@ -97,11 +108,29 @@ export default function CarpoolNew() {
             ))}
           </div>
         </Field>
-        <div className="grid2">
-          <Field label="Bo'sh o'rinlar">
-            <input type="number" min={1} max={selectedVehicle?.seats || 50} className="input" value={form.seats_total} onChange={(e) => set('seats_total', e.target.value)} />
+        {layouts && (
+          <Field label="O'rindiqlar sxemasi" hint={layout ? "O'rindiqni bossangiz yopiladi (o'z odamingiz yoki yuk uchun)" : null}>
+            <select className="select" value={layoutCode} onChange={(e) => { setLayoutPick(e.target.value); setBlocked([]); }}>
+              {layouts.layouts.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+              <option value="">Sxemasiz (faqat o'rinlar soni)</option>
+            </select>
           </Field>
-          <Field label="Narx (1 o'rin), so'm">
+        )}
+        {layout && (
+          <div className="mb12">
+            <SeatMap rows={layoutRows(layout, blocked)} mode="block" onToggle={toggleBlocked} />
+            <SeatLegend mode="block" />
+            <div className="faint">Ochiq o'rinlar: {openSeats} ta</div>
+            <Field label="Old o'rindiq narxi (ixtiyoriy), so'm" hint="Bo'sh qoldirsangiz, old o'rindiq ham orqa narxida">
+              <input type="number" min={0} step={1000} className="input" value={frontPrice} placeholder="Masalan 30000" onChange={(e) => setFrontPrice(e.target.value)} />
+            </Field>
+          </div>
+        )}
+        <div className="grid2">
+          {!layout && <Field label="Bo'sh o'rinlar">
+            <input type="number" min={1} max={selectedVehicle?.seats || 50} className="input" value={form.seats_total} onChange={(e) => set('seats_total', e.target.value)} />
+          </Field>}
+          <Field label={layout ? "Orqa o'rindiq narxi, so'm" : "Narx (1 o'rin), so'm"}>
             <input type="number" min={0} step={1000} className="input" value={form.price_per_seat} onChange={(e) => set('price_per_seat', e.target.value)} />
           </Field>
         </div>
