@@ -25,6 +25,17 @@ def seat_codes(layout: str) -> list[str]:
     return [c for row in LAYOUTS[layout]["rows"] for c in row if c and c != "D"]
 
 
+def auto_layout(category: str, seats_total: int) -> tuple[str, list[str], int]:
+    """Transport turiga mos sxema: so'ralgan o'rinlardan ortig'i orqadan yopiladi; sxemadan ko'p bo'lsa — hammasi ochiq.
+
+    Masalan yengil mashina, 3 o'rin → car4, 4-o'rindiq yopiq; 5 o'rin (haydovchi ham sanalgan) → car4, 4 o'rin.
+    """
+    layout = DEFAULT_LAYOUT[category]
+    codes = seat_codes(layout)
+    n = max(1, min(seats_total, len(codes)))
+    return layout, codes[n:], n
+
+
 def seat_price(trip, code: str) -> Decimal:
     front = trip["front_seat_price"]
     if front is not None and code in LAYOUTS[trip["seat_layout"]]["front"]:

@@ -326,14 +326,14 @@ def test_carpool_flow(client):
     b1 = run(client.post(f"/api/carpool/trips/{trip['id']}/book", headers=h(p1), json={"seats": 2, "phone": "+998901111111"}))
     assert b1.status_code == 201, b1.text
     assert run(client.post(f"/api/carpool/trips/{trip['id']}/book", headers=h(p1), json={"seats": 1})).status_code == 409
-    b2 = run(client.post(f"/api/carpool/trips/{trip['id']}/book", headers=h(p2), json={"seats": 2}))
+    # O'rindiq so'rov paytida band bo'ladi: 3 o'rindan 2 tasi p1 da — p2 ga faqat 1 ta qoldi
+    assert run(client.post(f"/api/carpool/trips/{trip['id']}/book", headers=h(p2), json={"seats": 2})).status_code == 409
+    b2 = run(client.post(f"/api/carpool/trips/{trip['id']}/book", headers=h(p2), json={"seats": 1}))
     assert b2.status_code == 201
 
     assert run(client.post(f"/api/carpool/bookings/{b1.json()['id']}/confirm", headers=h(p2))).status_code == 403
     r = run(client.post(f"/api/carpool/bookings/{b1.json()['id']}/confirm", headers=h(driver)))
     assert r.status_code == 200 and r.json()["seats_available"] == 1
-    r = run(client.post(f"/api/carpool/bookings/{b2.json()['id']}/confirm", headers=h(driver)))
-    assert r.status_code == 409  # 1 ta o'rin qoldi, 2 ta so'ralgan
 
     detail = run(client.get(f"/api/carpool/trips/{trip['id']}", headers=h(driver))).json()
     assert detail["is_owner"] and len(detail["bookings"]) == 2
