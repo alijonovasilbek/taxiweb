@@ -104,6 +104,9 @@ async def create_trip(body: TripIn, user=Depends(current_user), conn: asyncpg.Co
             raise HTTPException(400, "Bu transport po'puti uchun mos emas")
         if v["seats"] and body.seats_total > v["seats"]:
             raise HTTPException(400, f"Transportda {v['seats']} ta o'rin bor")
+        if not body.seat_layout and v["category"] in seat_svc.DEFAULT_LAYOUT:
+            # Sxema berilmagan (eski ilova): transport turiga mos sxema, ortiqcha o'rindiqlar orqadan yopiladi
+            body.seat_layout, blocked, body.seats_total = seat_svc.auto_layout(v["category"], body.seats_total)
     f, t = body.from_point, body.to_point
     row = await conn.fetchrow(
         """INSERT INTO carpool_trips(driver_id, vehicle_id, from_address, from_lat, from_lng, from_location,
@@ -278,7 +281,16 @@ async def book_trip(trip_id: int, body: BookingIn, user=Depends(current_user), c
     codes: list[str] | None = None
     if trip["seat_layout"]:
         all_codes = seat_svc.seat_codes(trip["seat_layout"])
-        codes = sorted(set(body.seat_codes or []), key=lambda c: all_codes.index(c) if c in all_codes else 999)
+        if body.seat_codes is None:
+            # Eski ilova (faqat o'rinlar soni): bo'sh o'rindiqlar avtomatik — avval orqadagilar, keyin old
+            taken = {r["seat_code"] for r in await conn.fetch("SELECT seat_code FROM carpool_seats WHERE trip_id=$1", trip_id)}
+            front = seat_svc.LAYOUTS[trip["seat_layout"]]["front"]
+            free = [c for c in all_codes if c not in taken and c not in (trip["blocked_seats"] or [])]
+            free.sort(key=lambda c: c in front)
+            if len(free) < body.seats:
+                raise HTTPException(409, f"Faqat {len(free)} ta bo'sh o'rin qoldi")
+            body.seat_codes = free[:body.seats]
+        codes = sorted(set(body.seat_codes), key=lambda c: all_codes.index(c) if c in all_codes else 999)
         if not codes:
             raise HTTPException(400, "O'rindiqni tanlang")
         if any(c not in all_codes for c in codes) or set(codes) & set(trip["blocked_seats"] or []):

@@ -22,7 +22,7 @@ export default function CarpoolNew() {
   const [suggested, setSuggested] = useState(null);
   const [saving, setSaving] = useState(false);
   const [layouts, setLayouts] = useState(null);
-  const [layoutPick, setLayoutPick] = useState(undefined); // undefined — transportga mos tavsiya, '' — sxemasiz
+  const [layoutPick, setLayoutPick] = useState(undefined); // undefined — transportga mos tavsiya
   const [blocked, setBlocked] = useState([]);
   const [frontPrice, setFrontPrice] = useState('');
   useEffect(() => { api.get('/carpool/seat-layouts').then(({ data }) => setLayouts(data)).catch(() => {}); }, []);
@@ -112,7 +112,6 @@ export default function CarpoolNew() {
           <Field label="O'rindiqlar sxemasi" hint={layout ? "O'rindiqni bossangiz yopiladi (o'z odamingiz yoki yuk uchun)" : null}>
             <select className="select" value={layoutCode} onChange={(e) => { setLayoutPick(e.target.value); setBlocked([]); }}>
               {layouts.layouts.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
-              <option value="">Sxemasiz (faqat o'rinlar soni)</option>
             </select>
           </Field>
         )}

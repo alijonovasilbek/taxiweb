@@ -27,6 +27,7 @@ const ICONS: Record<string, Glyph> = {
   profile: ['ion', 'person', 'person-outline'],
   next: ['ion', 'chevron-forward', 'chevron-forward'],
   back: ['ion', 'chevron-back', 'chevron-back'],
+  steering: ['mci', 'steering', 'steering'],
   chevDown: ['ion', 'chevron-down', 'chevron-down'],
   check: ['ion', 'checkmark', 'checkmark'],
   pin: ['ion', 'location', 'location-outline'],

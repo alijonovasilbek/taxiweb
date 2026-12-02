@@ -6,7 +6,6 @@ import { ActivityIndicator, Linking, View } from 'react-native';
 import { api } from '../../api/client';
 import { qk, useTrip } from '../../api/hooks';
 import { Field, Input, Stepper } from '../../components/form';
-import { SeatLegend, SeatMap } from '../../components/SeatMap';
 import { BackHeader, Badge, Button, Card, ErrorNote, money, Row, Screen, T } from '../../components/ui';
 import { BOOKING_STATUS, fmtDateTime, TRIP_STATUS } from '../../lib/format';
 import { font, useTheme } from '../../theme';
@@ -20,7 +19,6 @@ export default function TripDetail() {
   const q = useTrip(tripId);
   const trip = q.data;
   const [seats, setSeats] = useState(1);
-  const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,11 +49,8 @@ export default function TripDetail() {
   const my = trip.my_booking;
   const canBook = !trip.is_owner && trip.status === 'active' && (!my || !['pending', 'confirmed'].includes(my.status));
   const map = trip.seat_map;
-  const cells = map ? map.rows.flat().filter((c) => c && c.kind === 'seat') : [];
-  // Sxema yangilanib, tanlangan o'rindiq band bo'lib qolsa — tanlovdan chiqadi
-  const chosen = picked.filter((code) => cells.some((c) => c?.code === code && c.status === 'free'));
-  const total = map ? cells.filter((c) => c && chosen.includes(c.code)).reduce((n, c) => n + (c?.price ?? 0), 0) : Number(trip.price_per_seat) * seats;
-  const toggle = (code: string) => setPicked((p) => (p.includes(code) ? p.filter((x) => x !== code) : [...p, code]));
+  const total = Number(trip.price_per_seat) * seats;
+  const minPrice = map ? Math.min(...map.rows.flat().filter((c) => c && c.kind === 'seat' && c.status === 'free').map((c) => c?.price ?? 0)) : 0;
 
   return (
     <Screen>
@@ -99,27 +94,27 @@ export default function TripDetail() {
         <Card>
           <T kind="label">Joy bron qilish</T>
           {map ? (
-            <>
-              <T kind="muted">O'rindiqni tanlang — bir nechtasini ham tanlash mumkin</T>
-              <SeatMap rows={map.rows} mode="pick" selected={chosen} onToggle={toggle} />
-              <SeatLegend mode="pick" front={map.front_price} base={Number(trip.price_per_seat)} />
-            </>
+            <T kind="muted">
+              Bo'sh: {map.free} ta o'rindiq{map.free && Number.isFinite(minPrice) ? ` · ${money(minPrice)} dan` : ''}
+              {map.front_price ? ` · old o'rindiq ${money(map.front_price)}` : ''}
+            </T>
           ) : (
             <Field label="O'rinlar soni"><Stepper value={seats} onChange={setSeats} min={1} max={Math.max(1, trip.seats_available)} /></Field>
           )}
           <Field label="Izoh (ixtiyoriy)"><Input value={note} onChangeText={setNote} placeholder="Masalan: bozor oldidan olib keting" maxLength={200} /></Field>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <T kind="muted">Jami</T>
-            <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(total)}</T>
-          </View>
-          <Button title={map ? (chosen.length ? `Bron qilish · ${chosen.join(', ')}-o'rin` : "O'rindiqni tanlang") : 'Bron qilish'} icon="check"
-            loading={busy} disabled={!!map && !chosen.length}
-            onPress={() => act(async () => {
-              await api(`/carpool/trips/${trip.id}/book`, {
-                method: 'POST', body: map ? { seat_codes: chosen, pickup_note: note || null } : { seats, pickup_note: note || null },
-              });
-              setPicked([]);
-            })} />
+          {map ? (
+            <Button title="O'rindiqni tanlash" icon="carpool" disabled={!map.free}
+              onPress={() => router.push({ pathname: '/trip/seats', params: { id: String(trip.id), note } })} />
+          ) : (
+            <>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <T kind="muted">Jami</T>
+                <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(total)}</T>
+              </View>
+              <Button title="Bron qilish" icon="check" loading={busy}
+                onPress={() => act(() => api(`/carpool/trips/${trip.id}/book`, { method: 'POST', body: { seats, pickup_note: note || null } }))} />
+            </>
+          )}
         </Card>
       ) : null}
       <ErrorNote error={error} />

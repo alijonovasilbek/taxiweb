@@ -96,14 +96,17 @@ def test_seat_selection_flow(client):
     assert m["free"] == 3
 
 
-def test_trip_without_layout_still_books_by_count(client):
+def test_trip_without_layout_gets_default_and_old_app_books_by_count(client):
+    """Sxemasiz so'rov (eski ilova): transport turiga mos sxema beriladi, o'rinlar soni bilan bron — o'rindiq avtomatik."""
     admin = login(client, "Admin", "admin", ADMIN_TG)
     driver = login(client, "Sxemasiz")
     p = login(client, "Oddiy")
     plate = f"50Q{random.randint(100, 999)}{random.choice('ABCDEFGH')}B"
     car = _vehicle(client, driver, admin, category="sedan", model="Nexia", plate_number=plate, seats=4)
     trip = _trip(client, driver, car, seats_total=3).json()
-    assert trip["seat_layout"] is None
+    assert trip["seat_layout"] == "car4" and trip["blocked_seats"] == ["4"] and trip["seats_total"] == 3
     r = run(client.post(f"/api/carpool/trips/{trip['id']}/book", headers=h(p), json={"seats": 2}))
-    assert r.status_code == 201 and float(r.json()["amount"]) == 40000 and r.json()["seat_codes"] is None
-    assert run(client.get(f"/api/carpool/trips/{trip['id']}", headers=h(p))).json()["seat_map"] is None
+    assert r.status_code == 201 and float(r.json()["amount"]) == 40000
+    assert r.json()["seat_codes"] == ["2", "3"]  # orqadagilar birinchi
+    m = run(client.get(f"/api/carpool/trips/{trip['id']}", headers=h(p))).json()["seat_map"]
+    assert _cells(m)["2"]["status"] == "mine" and m["free"] == 1

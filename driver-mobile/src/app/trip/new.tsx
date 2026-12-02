@@ -43,7 +43,7 @@ export default function NewTrip() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // O'rindiq sxemasi: undefined — transport turiga mos tavsiya, '' — sxemasiz (faqat soni)
+  // O'rindiq sxemasi: undefined — transport turiga mos tavsiya
   const [layoutPick, setLayoutPick] = useState<string | undefined>(undefined);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [frontPrice, setFrontPrice] = useState('');
@@ -145,7 +145,7 @@ export default function NewTrip() {
       {layouts.data ? (
         <Field label="O'rindiqlar sxemasi" hint={layout ? "O'rindiqni bossangiz yopiladi (o'z odamingiz yoki yuk uchun)" : undefined}>
           <Chips
-            items={[...layouts.data.layouts.map((l) => ({ value: l.code, label: l.name })), { value: '', label: 'Sxemasiz' }]}
+            items={layouts.data.layouts.map((l) => ({ value: l.code, label: l.name }))}
             value={layoutCode}
             onChange={(v) => { setLayoutPick(v); setBlocked([]); }}
           />
