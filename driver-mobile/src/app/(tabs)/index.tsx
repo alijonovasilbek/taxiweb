@@ -8,6 +8,7 @@ import { BOT_URL } from '../../config';
 import { essentialsGranted } from '../../lib/permissions';
 import { Badge, Button, Card, Empty, ErrorNote, Icon, IconTile, Row, Screen, T, money } from '../../components/ui';
 import { SERVICE_NAMES } from '../../lib/catalog';
+import { startup } from '../../lib/startup';
 import { font, useTheme } from '../../theme';
 
 const ORDER_STATUS: Record<string, string> = {
@@ -35,8 +36,8 @@ export default function Home() {
 
   // Taksi haydovchisi ilovani ochganda birinchi — Xarita (bir marta, keyin bu bo'limga bemalol kiriladi)
   useEffect(() => {
-    if (data?.taxi && !openedMap) {
-      openedMap = true;
+    if (data?.taxi && !startup.mapOpened) {
+      startup.mapOpened = true;
       router.navigate('/taxi');
     }
   }, [data?.taxi, router]);
@@ -193,7 +194,6 @@ export default function Home() {
   );
 }
 
-let openedMap = false;
 const DAYS = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 const short = (a: string) => (a || '').split(',')[0];
 const fmtOnline = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} s ${m % 60} d` : `${m} d`);

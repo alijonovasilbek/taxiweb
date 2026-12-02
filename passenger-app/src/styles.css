@@ -371,8 +371,8 @@ a { color: var(--primary); text-decoration: none; }
 
 /* ---------- Tungi rejim (Telegram colorScheme yoki tizim sozlamasi) ---------- */
 :root[data-theme="dark"] {
-  --primary: #a3304f;
-  --primary-dark: #c46a84;
+  --primary: #7b1e3a;
+  --primary-dark: #5a1229;
   --primary-soft: rgba(156, 42, 76, .24);
   --text: #fff;
   --muted: rgba(235, 235, 245, .6);
