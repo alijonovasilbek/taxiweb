@@ -67,7 +67,7 @@ export default function TripDetail() {
           {trip.seat_map ? (
             <Card>
               <T kind="label">O'rindiqlar</T>
-              <SeatMap rows={trip.seat_map.rows} mode="view" />
+              <SeatMap rows={trip.seat_map.rows} mode="view" maxWidth={260} />
               <SeatLegend mode="view" front={trip.seat_map.front_price} base={Number(trip.price_per_seat)} />
             </Card>
           ) : null}

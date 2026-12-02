@@ -153,7 +153,7 @@ export default function NewTrip() {
       ) : null}
       {layout ? (
         <Card>
-          <SeatMap rows={layoutRows(layout, blocked)} mode="block" onToggle={toggleBlocked} />
+          <SeatMap rows={layoutRows(layout, blocked)} mode="block" onToggle={toggleBlocked} maxWidth={260} />
           <SeatLegend mode="block" />
           <T kind="muted">Ochiq o'rinlar: {openSeats} ta</T>
         </Card>
