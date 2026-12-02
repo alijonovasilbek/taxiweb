@@ -27,7 +27,7 @@ const NAV_ITEMS = [
   { path: '/map', label: 'Xarita', icon: 'map' },
   { section: 'Platforma' },
   { path: '/users', label: 'Foydalanuvchilar', icon: 'users' },
-  { path: '/vehicles', label: 'Transport / texnika', icon: 'truck' },
+  { path: '/vehicles', label: 'Transport va hujjatlar', icon: 'truck', badge: 'vehicles' },
   { path: '/services', label: 'Servislar va tariflar', icon: 'puzzle' },
   { path: '/places', label: 'Mashhur joylar', icon: 'pin' },
   { path: '/chats', label: 'Chatlar', icon: 'chat', badge: 'chats' },
@@ -71,7 +71,9 @@ function useBadges() {
     const load = () => Promise.all([
       api.get('/support/threads').then(({ data }) => data.unread).catch(() => 0),
       api.get('/balance/topups', { params: { limit: 1 } }).then(({ data }) => data.pending).catch(() => 0),
-    ]).then(([chats, topups]) => setB({ chats, topups }));
+      // Tekshiruvni kutayotgan transportlar (hujjatlari bilan)
+      api.get('/vehicles', { params: { status: 'pending', limit: 1 } }).then(({ data }) => data.total).catch(() => 0),
+    ]).then(([chats, topups, vehicles]) => setB({ chats, topups, vehicles }));
     load();
     const t = setInterval(load, 20000);
     return () => clearInterval(t);
