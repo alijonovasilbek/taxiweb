@@ -41,5 +41,11 @@ async def record_location(conn, driver_id: int, points: list[dict]) -> int:
         )
         await sio.emit("driver_location", {"order_id": ride["id"], "lat": lat, "lng": lng, "heading": last.get("heading")},
                        room=f"passenger:{ride['passenger_id']}")
+    else:
+        # Safarsiz (onlayn) — paketdan bitta nuqta: admin xaritasida kunlik yo'l uchun yetarli, baza shishmaydi
+        await conn.execute(
+            "INSERT INTO driver_location_history(driver_id, location) VALUES($1, ST_MakePoint($3,$2)::geography)",
+            driver_id, lat, lng,
+        )
     await sio.emit("driver_location_update", {"driver_id": driver_id, "lat": lat, "lng": lng}, room="admin")
     return len(points)

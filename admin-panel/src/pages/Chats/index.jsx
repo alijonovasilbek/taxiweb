@@ -9,7 +9,8 @@ const time = (v) => (v ? new Date(v).toLocaleString('uz-UZ', { day: '2-digit', m
 export default function Chats() {
   const [threads, setThreads] = useState([]);
   const [search, setSearch] = useState('');
-  const [sel, setSel] = useState(null);
+  // ?user=ID — xaritadan yoki boshqa sahifadan to'g'ridan-to'g'ri suhbatni ochish
+  const [sel, setSel] = useState(() => Number(new URLSearchParams(window.location.search).get('user')) || null);
 
   const loadThreads = useCallback(() => {
     api.get('/support/threads', { params: search ? { search } : {} })

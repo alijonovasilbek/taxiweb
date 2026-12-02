@@ -54,7 +54,9 @@ async def cleanup() -> None:
             """DELETE FROM app_sessions WHERE (revoked_at IS NOT NULL AND revoked_at < NOW() - INTERVAL '30 days')
                                            OR expires_at < NOW() - INTERVAL '30 days'""")
         c = await conn.execute("DELETE FROM app_login_codes WHERE expires_at < NOW() - INTERVAL '1 day'")
-    log.info(f"[maintenance] tozalash: sessiyalar {s}, kodlar {c}")
+        # Haydovchi yo'l tarixi 30 kun saqlanadi (admin xaritasi, nizolar uchun)
+        h = await conn.execute("DELETE FROM driver_location_history WHERE recorded_at < NOW() - INTERVAL '30 days'")
+    log.info(f"[maintenance] tozalash: sessiyalar {s}, kodlar {c}, joylashuv tarixi {h}")
 
 
 async def loop() -> None:
