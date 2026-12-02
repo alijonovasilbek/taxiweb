@@ -157,17 +157,23 @@ async def feed_for_provider(conn: asyncpg.Connection, user_id: int, service: str
         return []
     located = [v for v in vehicles if v["lat"] is not None]
     ref = located[0] if located else None
+    # Joylashuvi yo'q transportda $5/$6 umuman yuborilmaydi (ishlatilmagan parametr turi aniqlanmay, xato berardi)
+    params: list = [user_id, services, cats, limit * 2]
+    dist = "NULL::float"
+    if ref:
+        params += [float(ref["lat"]), float(ref["lng"])]
+        dist = "ST_Distance(r.from_location, ST_MakePoint($6, $5)::geography)/1000"
     rows = await conn.fetch(
         f"""SELECT r.*, u.first_name AS client_name, u.rating AS client_rating,
-                  {"ST_Distance(r.from_location, ST_MakePoint($4,$3)::geography)/1000" if ref else "NULL::float"} AS distance_km,
+                  {dist} AS distance_km,
                   (SELECT o.status FROM offers o WHERE o.request_id=r.id AND o.provider_id=$1) AS my_offer_status,
                   (SELECT o.price FROM offers o WHERE o.request_id=r.id AND o.provider_id=$1) AS my_offer_price
            FROM service_requests r JOIN users u ON u.id=r.client_id
            WHERE r.status='open' AND r.client_id<>$1
              AND r.service_type = ANY($2::text[])
-             AND (r.vehicle_category IS NULL OR r.vehicle_category = ANY($5::text[]))
-           ORDER BY r.created_at DESC LIMIT $6""",
-        user_id, services, ref["lat"] if ref else 0.0, ref["lng"] if ref else 0.0, cats, limit * 2,
+             AND (r.vehicle_category IS NULL OR r.vehicle_category = ANY($3::text[]))
+           ORDER BY r.created_at DESC LIMIT $4""",
+        *params,
     )
     out = []
     for r in rows:

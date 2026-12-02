@@ -294,3 +294,19 @@ def test_open_app_page_and_download_link(client):
     r = run(client.get("/api/app/open"))
     assert r.status_code == 200 and "intent://login#Intent;scheme=chortoqijrochi" in r.text
     assert "support" in run(client.get("/api/app/version")).json()
+
+
+def test_provider_home_with_vehicle_without_location(client):
+    """Joylashuvi saqlanmagan tasdiqlangan yuk mashinasi (Damas) — bosh sahifa 500 bermasligi kerak."""
+    tokens, _ = _app_login(client)
+    me = run(client.get("/api/users/me", headers=_bearer(tokens))).json()
+
+    async def add():
+        async with database.pool.acquire() as c:
+            await c.execute(
+                "INSERT INTO vehicles (owner_id, category, model, plate_number, status) VALUES ($1,'damas','Damas',$2,'approved')",
+                me["id"], f"T{random.randint(10000, 99999)}LOC")
+    run(add())
+    home = run(client.get("/api/provider/home", headers=_bearer(tokens)))
+    assert home.status_code == 200, home.text
+    assert "requests" in home.json()["sections"]
