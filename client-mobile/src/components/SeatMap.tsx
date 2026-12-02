@@ -1,12 +1,15 @@
 /**
- * Po'puti o'rindiq sxemasi — tepadan ko'rinadigan mashina (faralar, oynalar, g'ildiraklar, rul).
+ * Po'puti o'rindiq sxemasi — tepadan ko'rinadigan mashina (SVG kuzov: kapot, old/orqa oyna, yon oynalar,
+ * faralar, stop-chiroqlar, g'ildiraklar) va uning ichida o'rindiqlar (o'rindiq + suyanchiq).
  * Rejimlar:
  *  - pick: mijoz bo'sh o'rindiqlarni tanlaydi (band/yopilganlar bosilmaydi)
  *  - block: haydovchi qatnov ochayotganda o'rindiqni yopadi/ochadi (o'z odami yoki yuk uchun)
  *  - view: haydovchi kim qayerda o'tirishini ko'radi
  * Ikkala ilovada bir xil fayl.
  */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { Icon, money } from './ui';
 import { font, useTheme } from '../theme';
@@ -50,101 +53,164 @@ function placeLabels(rows: SeatCell[][]): Record<string, string> {
   return out;
 }
 
-const GAP = 10;
+/** Qator kataklarini ustunlarga joylash: to'liq qator — tartib bilan; qisqasi — birinchisi chapda, qolgani o'ngda */
+function columnsOf(row: SeatCell[], cols: number): (SeatCell | undefined)[] {
+  if (row.length >= cols) return row;
+  const out: (SeatCell | undefined)[] = Array(cols).fill(undefined);
+  out[0] = row[0];
+  row.slice(1).forEach((c, i) => { out[cols - (row.length - 1) + i] = c; });
+  return out;
+}
 
-export function SeatMap({ rows, mode, selected = [], onToggle, big }: {
-  rows: SeatCell[][]; mode: 'pick' | 'block' | 'view'; selected?: string[]; onToggle?: (code: string) => void; big?: boolean;
+export function SeatMap({ rows, mode, selected = [], onToggle, maxWidth = 300 }: {
+  rows: SeatCell[][]; mode: 'pick' | 'block' | 'view'; selected?: string[]; onToggle?: (code: string) => void; maxWidth?: number;
 }) {
   const t = useTheme();
+  const { width: screenW } = useWindowDimensions();
   const dark = t.scheme === 'dark';
-  const wide = Math.max(...rows.map((r) => r.length));
-  const seat = wide >= 4 ? 52 : big ? 70 : 62;
-  const gapW = seat * 0.5;
-  const rowW = (r: SeatCell[]) => r.reduce((w, c) => w + (c === null ? gapW : seat), 0) + GAP * (r.length - 1);
-  const inner = Math.max(...rows.map(rowW));
-  const bodyW = inner + 36;
+  const cols = Math.max(...rows.map((r) => r.length));
+
+  // ── O'lchamlar (W — kuzov kengligi) ──
+  const W = Math.min(maxWidth, screenW - 56);
+  const a = W * 0.07; // kuzov chap cheti
+  const b = W * 0.93; // o'ng cheti
+  const inX = a + W * 0.06; // salon ichki chap
+  const inW = b - a - W * 0.12; // salon ichki kengligi
+  const colW = inW / cols;
+  const seatW = colW * 0.84;
+  const seatH = seatW * 1.08;
+  const rowGap = seatW * 0.2;
+  const hood = W * 0.44;
+  const wsH = W * 0.15; // old oyna
+  const cabinTop = hood + wsH;
+  const cabinH = rows.length * seatH + (rows.length - 1) * rowGap + W * 0.08;
+  const rwTop = cabinTop + cabinH; // orqa oyna
+  const rwH = W * 0.11;
+  const H = rwTop + rwH + W * 0.27;
+  const rf = W * 0.3; // old burchak radiusi
+  const rb = W * 0.17; // orqa burchak radiusi
+
+  const paint = dark ? ['#4a4950', '#2e2d33'] : ['#f4f3f0', '#d6d4cf'];
+  const edge = dark ? '#5b5a61' : '#c3c0b9';
+  const interior = dark ? '#1b1a1e' : '#e6e3dc';
+  const glass = dark ? ['#5d7a87', '#33464f'] : ['#a9c3cf', '#7895a2'];
+  const wheel = dark ? '#232226' : '#2a2a2a';
+  const rim = dark ? '#5f5e66' : '#6b6b6b';
+  const seatFree = dark ? '#3d3c42' : '#ffffff';
+  const seatOff = dark ? '#28272c' : '#d4d1ca';
   const places = placeLabels(rows);
 
-  const car = {
-    body: dark ? '#2b2a2d' : '#e7e4de',
-    edge: dark ? '#3a393d' : '#d3d0c9',
-    glass: dark ? '#46606b' : '#9fb4bd',
-    seat: dark ? '#3b3a3e' : '#ffffff',
-    seatBack: dark ? '#29282b' : '#d9d6cf',
-    off: dark ? '#222124' : '#d9d6cf',
-    wheel: dark ? '#0b0b0c' : '#2b2b2b',
-  };
+  const body = `M ${a} ${rf} Q ${a} 0 ${a + rf} 0 L ${b - rf} 0 Q ${b} 0 ${b} ${rf} `
+    + `L ${b} ${H - rb} Q ${b} ${H} ${b - rb} ${H} L ${a + rb} ${H} Q ${a} ${H} ${a} ${H - rb} Z`;
+  const ws = `M ${a + W * 0.1} ${hood + W * 0.03} Q ${W / 2} ${hood - W * 0.05} ${b - W * 0.1} ${hood + W * 0.03} `
+    + `L ${b - W * 0.05} ${cabinTop} L ${a + W * 0.05} ${cabinTop} Z`;
+  const rw = `M ${a + W * 0.05} ${rwTop} L ${b - W * 0.05} ${rwTop} L ${b - W * 0.11} ${rwTop + rwH} `
+    + `Q ${W / 2} ${rwTop + rwH + W * 0.03} ${a + W * 0.11} ${rwTop + rwH} Z`;
+  const hoodLines = `M ${a + W * 0.2} ${W * 0.06} Q ${a + W * 0.16} ${hood * 0.6} ${a + W * 0.14} ${hood} `
+    + `M ${b - W * 0.2} ${W * 0.06} Q ${b - W * 0.16} ${hood * 0.6} ${b - W * 0.14} ${hood}`;
 
-  const cell = (c: SeatCell, i: number) => {
-    if (c === null) return <View key={`g${i}`} style={{ width: gapW }} />;
+  const seatView = (c: NonNullable<SeatCell>, left: number, top: number) => {
+    const fs = seatW * 0.3;
     if (c.kind === 'driver') {
       return (
-        <View key="D" style={{ alignItems: 'center' }}>
-          <View style={[s.seat, { width: seat, height: seat - 6, backgroundColor: dark ? '#171619' : '#3a3a3a' }]}>
-            <Icon n="steering" size={seat * 0.46} color="#e9e9e9" />
+        <View key="D" style={[s.seatWrap, { left, top, width: seatW, height: seatH }]}>
+          <View style={[s.cushion, { height: seatH * 0.74, backgroundColor: dark ? '#111013' : '#3b3b3b', borderRadius: seatW * 0.2 }]}>
+            <Icon n="steering" size={seatW * 0.5} color="#eaeaea" />
           </View>
-          <View style={[s.back, { width: seat * 0.6, backgroundColor: dark ? '#0f0e10' : '#262626' }]} />
+          <View style={[s.backrest, { height: seatH * 0.2, backgroundColor: dark ? '#08080a' : '#262626', borderRadius: seatW * 0.12 }]} />
         </View>
       );
     }
     const sel = selected.includes(c.code);
     const st = c.status ?? 'free';
     const canPress = mode === 'block' || (mode === 'pick' && st === 'free');
-    let bg = car.seat;
+    let bg = seatFree;
     let fg = t.text;
+    let main = c.code;
     let sub = places[c.code];
-    let big1 = c.code;
     if (sel) { bg = t.primary; fg = '#fff'; }
     else if (st === 'mine') { bg = t.green; fg = '#fff'; sub = 'Siz'; }
-    else if (st === 'taken') { bg = car.off; fg = t.faint; big1 = '—'; sub = 'Band'; }
-    else if (st === 'blocked') { bg = car.off; fg = t.faint; big1 = '✕'; sub = 'Yopiq'; }
-    if (mode === 'view' && c.passenger) { sub = c.passenger.split(' ')[0]; big1 = c.code; }
+    else if (st === 'taken') { bg = seatOff; fg = t.faint; main = '—'; sub = 'Band'; }
+    else if (st === 'blocked') { bg = seatOff; fg = t.faint; main = '✕'; sub = 'Yopiq'; }
+    if (mode === 'view' && c.passenger) { sub = c.passenger.split(' ')[0]; main = c.code; }
+    const ring = mode === 'view' && c.passenger ? { borderWidth: 2, borderColor: t.primary } : null;
     return (
-      <Pressable key={c.code} disabled={!canPress} onPress={() => onToggle?.(c.code)} style={{ alignItems: 'center' }}
-        accessibilityRole="button" accessibilityLabel={`${c.code}-o'rindiq, ${places[c.code] || ''}, ${sub || ''}`}
+      <Pressable key={c.code} disabled={!canPress} onPress={() => onToggle?.(c.code)}
+        style={[s.seatWrap, { left, top, width: seatW, height: seatH }]}
+        accessibilityRole="button" accessibilityLabel={`${c.code}-o'rindiq${places[c.code] ? `, ${places[c.code]}` : ''}${sub && sub !== places[c.code] ? `, ${sub}` : ''}`}
         accessibilityState={{ selected: sel, disabled: !canPress }}>
         {({ pressed }) => (
           <>
-            <View style={[s.seat, { width: seat, height: seat - 6, backgroundColor: bg, opacity: pressed ? 0.8 : 1 },
-              mode === 'view' && c.passenger && st !== 'blocked' ? { borderWidth: 2, borderColor: t.primary } : null]}>
-              <Text style={[s.code, { color: fg, fontSize: seat * 0.34 }]}>{big1}</Text>
-              {sub ? <Text style={[s.small, { color: fg }]} numberOfLines={1}>{sub}</Text> : null}
+            <View style={[s.cushion, { height: seatH * 0.74, backgroundColor: bg, borderRadius: seatW * 0.2, opacity: pressed ? 0.75 : 1 }, ring,
+              st === 'free' && !sel ? { borderWidth: 1, borderColor: edge } : null]}>
+              <Text style={[s.main, { color: fg, fontSize: fs }]}>{main}</Text>
+              {sub ? <Text style={[s.sub, { color: fg, fontSize: Math.max(9, seatW * 0.15) }]} numberOfLines={1}>{sub}</Text> : null}
             </View>
-            <View style={[s.back, { width: seat * 0.6, backgroundColor: sel ? t.primaryDark : car.seatBack }]} />
+            <View style={[s.backrest, { height: seatH * 0.2, borderRadius: seatW * 0.12,
+              backgroundColor: sel ? t.primaryDark : st === 'mine' ? '#14633a' : dark ? '#2c2b31' : '#c9c6bf' }]} />
           </>
         )}
       </Pressable>
     );
   };
 
+  const seats: ReactNode[] = [];
+  rows.forEach((row, ri) => {
+    const top = cabinTop + W * 0.04 + ri * (seatH + rowGap);
+    columnsOf(row, cols).forEach((c, ci) => {
+      if (!c) return;
+      seats.push(seatView(c, inX + ci * colW + (colW - seatW) / 2, top));
+    });
+  });
+
+  // Haydovchi bilan old o'rindiq orasidagi bo'sh ustun — o'rta konsol
+  const firstCols = columnsOf(rows[0] ?? [], cols);
+  const consoleIdx = firstCols.findIndex((c, i) => i > 0 && i < cols - 1 && !c);
+  const console = consoleIdx > 0 ? consoleIdx : null;
+  const wheelW = W * 0.085;
+  const wheelH = W * 0.2;
   return (
-    <View style={{ alignSelf: 'center', paddingHorizontal: 10 }}>
-      {/* G'ildiraklar (kuzov ostidan chiqib turadi) */}
-      {[0.17, 0.72].map((top) => (
-        <View key={top} pointerEvents="none" style={[s.wheels, { top: `${top * 100}%`, left: 0, right: 0 }]}>
-          <View style={[s.wheel, { backgroundColor: car.wheel }]} />
-          <View style={[s.wheel, { backgroundColor: car.wheel }]} />
-        </View>
-      ))}
-      <View style={[s.body, { width: bodyW, backgroundColor: car.body, borderColor: car.edge,
-        borderTopLeftRadius: bodyW * 0.45, borderTopRightRadius: bodyW * 0.45, borderBottomLeftRadius: bodyW * 0.32, borderBottomRightRadius: bodyW * 0.32 }]}>
-        {/* Faralar */}
-        <View style={s.lights}>
-          <View style={[s.light, { backgroundColor: '#f6e7b4' }]} />
-          <View style={[s.light, { backgroundColor: '#f6e7b4' }]} />
-        </View>
-        {/* Kapot va old oyna */}
-        <View style={[s.hood, { width: bodyW * 0.62, borderColor: car.edge }]} />
-        <View style={[s.glass, { width: bodyW * 0.78, height: 22, backgroundColor: car.glass, borderTopLeftRadius: 18, borderTopRightRadius: 18 }]} />
-        <View style={{ gap: 14, marginTop: 14 }}>
-          {rows.map((row, ri) => <View key={ri} style={s.row}>{row.map((c, i) => cell(c, i))}</View>)}
-        </View>
-        {/* Orqa oyna va stop-chiroqlar */}
-        <View style={[s.glass, { width: bodyW * 0.62, height: 16, backgroundColor: car.glass, marginTop: 16, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 }]} />
-        <View style={[s.lights, { marginTop: 14, marginBottom: 0 }]}>
-          <View style={[s.light, { backgroundColor: '#e0485f' }]} />
-          <View style={[s.light, { backgroundColor: '#e0485f' }]} />
-        </View>
+    <View style={{ width: W + W * 0.12, height: H, alignSelf: 'center' }}>
+      <View style={{ position: 'absolute', left: W * 0.06, top: 0, width: W, height: H }}>
+        <Svg width={W} height={H}>
+          <Defs>
+            <LinearGradient id="paint" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor={paint[1]} />
+              <Stop offset="0.5" stopColor={paint[0]} />
+              <Stop offset="1" stopColor={paint[1]} />
+            </LinearGradient>
+            <LinearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={glass[0]} />
+              <Stop offset="1" stopColor={glass[1]} />
+            </LinearGradient>
+          </Defs>
+          {/* G'ildiraklar — kuzovdan chiqib turadi */}
+          {[hood - W * 0.15, rwTop + rwH * 0.2].map((y) => [
+            <Rect key={`l${y}`} x={a - wheelW * 0.7} y={y - wheelH / 2} width={wheelW} height={wheelH} rx={wheelW * 0.35} fill={wheel} stroke={rim} strokeWidth={1.5} />,
+            <Rect key={`r${y}`} x={b - wheelW * 0.3} y={y - wheelH / 2} width={wheelW} height={wheelH} rx={wheelW * 0.35} fill={wheel} stroke={rim} strokeWidth={1.5} />,
+          ])}
+          {/* Yon oynalar */}
+          <Ellipse cx={a - W * 0.025} cy={hood + W * 0.07} rx={W * 0.045} ry={W * 0.028} fill={paint[1]} stroke={edge} strokeWidth={1} />
+          <Ellipse cx={b + W * 0.025} cy={hood + W * 0.07} rx={W * 0.045} ry={W * 0.028} fill={paint[1]} stroke={edge} strokeWidth={1} />
+          {/* Kuzov */}
+          <Path d={body} fill="url(#paint)" stroke={edge} strokeWidth={1.5} />
+          <Path d={hoodLines} stroke={dark ? '#ffffff' : '#000000'} strokeOpacity={0.08} strokeWidth={2} fill="none" />
+          {/* Faralar */}
+          <Path d={`M ${a + W * 0.08} ${W * 0.1} Q ${a + W * 0.1} ${W * 0.035} ${a + W * 0.26} ${W * 0.03} L ${a + W * 0.25} ${W * 0.075} Z`} fill="#fff4c8" />
+          <Path d={`M ${b - W * 0.08} ${W * 0.1} Q ${b - W * 0.1} ${W * 0.035} ${b - W * 0.26} ${W * 0.03} L ${b - W * 0.25} ${W * 0.075} Z`} fill="#fff4c8" />
+          {/* Old oyna, salon, orqa oyna */}
+          <Path d={ws} fill="url(#glass)" />
+          <Rect x={a + W * 0.04} y={cabinTop} width={b - a - W * 0.08} height={cabinH} rx={W * 0.05} fill={interior} />
+          {console != null ? (
+            <Rect x={inX + console * colW + colW * 0.3} y={cabinTop + W * 0.05} width={colW * 0.4} height={seatH * 0.9} rx={colW * 0.12}
+              fill={dark ? '#2a292e' : '#cfccc5'} />
+          ) : null}
+          <Path d={rw} fill="url(#glass)" />
+          {/* Stop-chiroqlar */}
+          <Rect x={a + W * 0.08} y={H - W * 0.055} width={W * 0.2} height={W * 0.03} rx={W * 0.015} fill="#e3405a" />
+          <Rect x={b - W * 0.28} y={H - W * 0.055} width={W * 0.2} height={W * 0.03} rx={W * 0.015} fill="#e3405a" />
+        </Svg>
+        {seats}
       </View>
     </View>
   );
@@ -153,17 +219,18 @@ export function SeatMap({ rows, mode, selected = [], onToggle, big }: {
 /** Sxema ostidagi izoh: ranglar va narxlar */
 export function SeatLegend({ mode, front, base }: { mode: 'pick' | 'block' | 'view'; front?: number | null; base?: number }) {
   const t = useTheme();
-  const off = t.scheme === 'dark' ? '#222124' : '#d9d6cf';
-  const free = t.scheme === 'dark' ? '#3b3a3e' : '#ffffff';
+  const dark = t.scheme === 'dark';
+  const free = dark ? '#3d3c42' : '#ffffff';
+  const off = dark ? '#28272c' : '#d4d1ca';
   const item = (bg: string, text: string) => (
-    <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: bg, borderWidth: 1, borderColor: t.line }} />
+    <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+      <View style={{ width: 16, height: 16, borderRadius: 5, backgroundColor: bg, borderWidth: 1, borderColor: t.line }} />
       <Text style={[s.legend, { color: t.muted }]}>{text}</Text>
     </View>
   );
   return (
-    <View style={{ gap: 6, alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, justifyContent: 'center' }}>
+    <View style={{ gap: 8, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'center' }}>
         {mode === 'block' ? [item(free, 'Ochiq'), item(off, 'Yopiq — bosib o‘zgartiring')] : [
           item(free, "Bo'sh"),
           ...(mode === 'pick' ? [item(t.primary, 'Tanlangan'), item(t.green, 'Sizniki')] : []),
@@ -178,17 +245,10 @@ export function SeatLegend({ mode, front, base }: { mode: 'pick' | 'block' | 'vi
 }
 
 const s = StyleSheet.create({
-  body: { alignItems: 'center', borderWidth: 1.5, paddingTop: 14, paddingBottom: 14, zIndex: 1 },
-  lights: { flexDirection: 'row', justifyContent: 'space-between', width: '74%', marginBottom: 10 },
-  light: { width: 34, height: 7, borderRadius: 4 },
-  hood: { height: 34, borderWidth: 1, borderBottomWidth: 0, borderTopLeftRadius: 40, borderTopRightRadius: 40, opacity: 0.6 },
-  glass: { opacity: 0.9 },
-  row: { flexDirection: 'row', gap: GAP, justifyContent: 'center', alignItems: 'flex-start' },
-  seat: { borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 2 },
-  back: { height: 7, borderRadius: 4, marginTop: 3 },
-  code: { fontFamily: font.heavy },
-  small: { fontFamily: font.semibold, fontSize: 10 },
-  legend: { fontFamily: font.medium, fontSize: 12 },
-  wheels: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between', zIndex: 0 },
-  wheel: { width: 16, height: 54, borderRadius: 6 },
+  seatWrap: { position: 'absolute', alignItems: 'center' },
+  cushion: { width: '100%', alignItems: 'center', justifyContent: 'center', gap: 1 },
+  backrest: { width: '86%', marginTop: '4%' },
+  main: { fontFamily: font.heavy },
+  sub: { fontFamily: font.semibold },
+  legend: { fontFamily: font.medium, fontSize: 13 },
 });

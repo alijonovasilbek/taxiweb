@@ -73,12 +73,12 @@ export default function ChooseSeats() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingVertical: 12, gap: 16, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 16, gap: 18, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false}>
         {!trip ? (q.isError ? <ErrorNote error={q.error} /> : <ActivityIndicator color={t.primary} style={{ marginTop: 40 }} />) : !map ? (
           <ErrorNote error="Bu qatnovda o'rindiq sxemasi yo'q" />
         ) : (
           <>
-            <SeatMap rows={map.rows} mode="pick" selected={chosen} onToggle={toggle} big />
+            <SeatMap rows={map.rows} mode="pick" selected={chosen} onToggle={toggle} maxWidth={320} />
             <SeatLegend mode="pick" front={map.front_price} base={Number(trip.price_per_seat)} />
           </>
         )}
