@@ -28,7 +28,7 @@ export default function Vehicles() {
 
   return (
     <div>
-      <Header title="Transport va texnika" sub="Ijrochilar qo'shgan transportlarni tekshirish va tasdiqlash" right={
+      <Header title="Transport va hujjatlar" sub="Ijrochilar qo'shgan transport va uning hujjatlarini tekshirish, tasdiqlash" right={
         <>
           <Select value={status} onChange={(v) => { setStatus(v); setPage(1); }} placeholder="Barcha holatlar"
             options={[['pending', 'Kutilmoqda'], ['approved', 'Tasdiqlangan'], ['rejected', 'Rad etilgan']]} />
