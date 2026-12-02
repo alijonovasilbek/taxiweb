@@ -16,6 +16,7 @@ import Places from './pages/Places';
 import Audit from './pages/Audit';
 import Chats from './pages/Chats';
 import Balance from './pages/Balance';
+import LiveMap from './pages/LiveMap';
 import api from './services/api';
 import { I } from './components/icons';
 import { Mark } from './components/Logo';
@@ -23,6 +24,7 @@ import { Toasts } from './components/ui';
 
 const NAV_ITEMS = [
   { path: '/', label: 'Dashboard', icon: 'dashboard' },
+  { path: '/map', label: 'Xarita', icon: 'map' },
   { section: 'Platforma' },
   { path: '/users', label: 'Foydalanuvchilar', icon: 'users' },
   { path: '/vehicles', label: 'Transport / texnika', icon: 'truck' },
@@ -138,6 +140,7 @@ export default function App() {
             <Route path="/audit" element={<Audit />} />
             <Route path="/chats" element={<Chats />} />
             <Route path="/balance" element={<Balance />} />
+            <Route path="/map" element={<LiveMap />} />
             <Route path="/carpool" element={<Carpool />} />
             <Route path="/requests" element={<Requests />} />
             <Route path="*" element={<Navigate to="/" replace />} />

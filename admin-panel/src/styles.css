@@ -368,3 +368,25 @@ label.lbl { display: block; font-size: 12px; color: var(--muted); font-weight: 6
 
 .chat-img { display: block; max-width: 260px; max-height: 260px; border-radius: 10px; margin-bottom: 4px; object-fit: cover; }
 .chat-audio { display: block; width: 260px; max-width: 100%; margin-bottom: 4px; }
+
+/* Ijrochilar xaritasi */
+.map-layout { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 170px); min-height: 520px; overflow: hidden; }
+.map-side { display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; }
+.map-list { overflow-y: auto; flex: 1; }
+.map-item { display: flex; gap: 10px; align-items: center; width: 100%; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line);
+  background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.map-item:hover { background: var(--hover, rgba(127,127,127,.08)); }
+.map-item.on { background: var(--primary-soft); }
+.map-item b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-item small { display: block; font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-dot { width: 26px; height: 26px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 12px; display: grid; place-items: center; flex: none; }
+.map-card { padding: 12px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); background: var(--primary-soft); }
+.map-order { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--card, #fff); cursor: pointer; font-size: 13px; }
+.map-box { position: relative; min-height: 0; }
+.map-error { position: absolute; inset: 0; display: grid; place-items: center; color: var(--red-ink); }
+.map-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; }
+.map-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+@media (max-width: 900px) {
+  .map-layout { grid-template-columns: 1fr; grid-template-rows: auto 60vh; height: auto; }
+  .map-side { border-right: 0; border-bottom: 1px solid var(--line); max-height: 45vh; }
+}
