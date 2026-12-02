@@ -41,7 +41,7 @@
 
 /* Qorong'i mavzu: tizim sozlamasi (avto) yoki qo'lda tanlangan */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --primary: #b13a5e; --primary-soft: rgba(156, 42, 76, .22); --primary-ring: rgba(156, 42, 76, .4);
+  --primary: #8a2443; --primary-soft: rgba(156, 42, 76, .22); --primary-ring: rgba(156, 42, 76, .4);
   --green-ink: #4fd18a; --green-soft: rgba(48, 209, 120, .14);
   --red-ink: #ff7b7f; --red-soft: rgba(255, 90, 95, .15);
   --orange-ink: #ffb340; --orange-soft: rgba(255, 159, 10, .15);
@@ -55,7 +55,7 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, .3); --shadow-lg: 0 24px 60px rgba(0, 0, 0, .55);
 } }
 :root[data-theme="dark"] {
-  --primary: #b13a5e; --primary-soft: rgba(156, 42, 76, .22); --primary-ring: rgba(156, 42, 76, .4);
+  --primary: #8a2443; --primary-soft: rgba(156, 42, 76, .22); --primary-ring: rgba(156, 42, 76, .4);
   --green-ink: #4fd18a; --green-soft: rgba(48, 209, 120, .14);
   --red-ink: #ff7b7f; --red-soft: rgba(255, 90, 95, .15);
   --orange-ink: #ffb340; --orange-soft: rgba(255, 159, 10, .15);

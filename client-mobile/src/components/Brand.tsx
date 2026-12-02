@@ -7,7 +7,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { font } from '../theme';
 
-export const BRAND = { crimson: '#b02a52', dark: '#101114', bordo: '#7a1a3a', pink: '#9c2a4c' };
+export const BRAND = { crimson: '#b02a52', dark: '#101114', bordo: '#7a1a3a', pink: '#7b1e3a' };
 
 /** Faqat belgi (69x69 birlikda chizilgan); wheel — nuqta o'rnida rul (haydovchi) */
 export function BrandMark({ size = 40, color = BRAND.crimson, dot = '#ffffff', wheel = false }: {
