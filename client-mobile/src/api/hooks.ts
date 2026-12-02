@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { APP_KIND } from '../config';
 import { appVersion } from '../lib/device';
+import type { SeatMapData } from '../components/SeatMap';
 import { api } from './client';
 
 export const qk = {
@@ -177,7 +178,10 @@ export type Trip = {
   allow_parcels?: boolean;
   note?: string | null;
   is_owner?: boolean;
-  my_booking?: { id: number; seats: number; status: string } | null;
+  my_booking?: { id: number; seats: number; status: string; seat_codes?: string[] | null; amount?: string | number | null } | null;
+  seat_layout?: string | null;
+  front_seat_price?: string | number | null;
+  seat_map?: SeatMapData | null;
 };
 
 export type Booking = {

@@ -390,3 +390,15 @@ label.lbl { display: block; font-size: 12px; color: var(--muted); font-weight: 6
   .map-layout { grid-template-columns: 1fr; grid-template-rows: auto 60vh; height: auto; }
   .map-side { border-right: 0; border-bottom: 1px solid var(--line); max-height: 45vh; }
 }
+
+/* Po'puti o'rindiq sxemasi (qatnov tafsiloti) */
+.seatmap { width: fit-content; margin: 0 auto; padding: 10px 16px 16px; border: 2px solid var(--line); border-radius: 32px; display: grid; gap: 8px; }
+.seatmap-row { display: flex; gap: 8px; justify-content: center; }
+.seat-gap { width: 24px; }
+.seat { width: 54px; height: 54px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); display: grid; place-content: center; justify-items: center; }
+.seat b { font-size: 16px; line-height: 1; }
+.seat small { font-size: 10px; color: var(--muted); max-width: 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat.driver { background: var(--fill); }
+.seat.taken { background: var(--primary-soft); border-color: var(--primary); }
+.seat.taken small { color: var(--text); font-weight: 600; }
+.seat.blocked { background: var(--fill); color: var(--faint); }

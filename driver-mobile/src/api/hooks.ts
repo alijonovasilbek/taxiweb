@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { appVersion } from '../lib/device';
+import type { SeatMapData } from '../components/SeatMap';
 import { api } from './client';
 
 export type Section = 'taxi' | 'carpool' | 'requests';
@@ -166,6 +167,9 @@ export type Trip = {
   vehicle_plate?: string | null;
   pending_bookings?: number;
   note?: string | null;
+  seat_layout?: string | null;
+  front_seat_price?: string | number | null;
+  seat_map?: SeatMapData | null;
 };
 
 export type Booking = {
@@ -177,6 +181,8 @@ export type Booking = {
   passenger_rating: string | number | null;
   contact_phone: string | null;
   pickup_note: string | null;
+  seat_codes?: string[] | null;
+  amount?: string | number | null;
 };
 
 export const tripKeys = { my: ['trips-my'] as const, one: (id: number) => ['trip', id] as const };

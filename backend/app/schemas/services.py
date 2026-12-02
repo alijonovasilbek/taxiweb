@@ -147,6 +147,10 @@ class TripIn(BaseModel):
     recurring_days: list[int] | None = None
     allow_parcels: bool = False
     note: str | None = Field(None, max_length=500)
+    # O'rindiq sxemasi (car4, van6, van7, bus15); berilsa seats_total sxemadan hisoblanadi
+    seat_layout: str | None = Field(None, max_length=20)
+    front_seat_price: float | None = Field(None, gt=0)
+    blocked_seats: list[str] = Field(default_factory=list, max_length=50)
 
     model_config = {"populate_by_name": True}
 
@@ -173,6 +177,8 @@ class TripStatus(BaseModel):
 
 class BookingIn(BaseModel):
     seats: int = Field(1, ge=1, le=50)
+    # Sxemali qatnovda tanlangan o'rindiqlar ("1", "3"); seats shundan olinadi
+    seat_codes: list[str] | None = Field(None, max_length=50)
     pickup_note: str | None = Field(None, max_length=300)
     phone: str | None = Field(None, max_length=20)
     is_subscription: bool = False

@@ -5,6 +5,7 @@ import { Alert, Pressable, RefreshControl, View } from 'react-native';
 
 import { api } from '../../api/client';
 import { qk, tripKeys, useTrip, type Booking } from '../../api/hooks';
+import { SeatLegend, SeatMap } from '../../components/SeatMap';
 import { BackHeader, Badge, Button, Card, ErrorNote, Icon, Row, Screen, T, money } from '../../components/ui';
 import { BOOKING_STATUS, TRIP_STATUS, fmtDateTime } from '../../lib/format';
 import { callPhone } from '../../lib/navigator';
@@ -63,6 +64,14 @@ export default function TripDetail() {
             {trip.note ? <T kind="small">{trip.note}</T> : null}
           </Card>
 
+          {trip.seat_map ? (
+            <Card>
+              <T kind="label">O'rindiqlar</T>
+              <SeatMap rows={trip.seat_map.rows} mode="view" />
+              <SeatLegend mode="view" front={trip.seat_map.front_price} base={Number(trip.price_per_seat)} />
+            </Card>
+          ) : null}
+
           {pending.length ? (
             <Card>
               <T kind="label">Bron so'rovlari</T>
@@ -109,8 +118,8 @@ function BookingRow({ b, children }: { b: Booking; children?: ReactNode }) {
     <View style={{ gap: 8, paddingVertical: 6 }}>
       <Row
         icon="profile"
-        title={`${b.first_name}${b.last_name ? ` ${b.last_name}` : ''} · ${b.seats} o'rin`}
-        subtitle={[b.passenger_rating ? `★ ${Number(b.passenger_rating).toFixed(1)}` : null, b.pickup_note].filter(Boolean).join(' · ') || undefined}
+        title={`${b.first_name}${b.last_name ? ` ${b.last_name}` : ''} · ${b.seat_codes?.length ? `${b.seat_codes.join(', ')}-o'rin` : `${b.seats} o'rin`}`}
+        subtitle={[b.passenger_rating ? `★ ${Number(b.passenger_rating).toFixed(1)}` : null, b.amount ? money(b.amount) : null, b.pickup_note].filter(Boolean).join(' · ') || undefined}
         right={
           b.contact_phone && b.status !== 'rejected' ? (
             <Pressable onPress={() => callPhone(b.contact_phone!)} hitSlop={10} style={{ backgroundColor: t.greenSoft, borderRadius: 12, padding: 10 }}>

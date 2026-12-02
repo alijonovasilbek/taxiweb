@@ -6,6 +6,7 @@ import { useAppStore } from '../../store/appStore';
 import { useUserStore } from '../../store/userStore';
 import { formatDateTime, formatPrice, apiError, WEEKDAYS_SHORT } from '../../utils/formatters';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
+import SeatMap, { SeatLegend } from '../../components/SeatMap';
 
 function ReviewModal({ bookingId, title, onClose, onDone }) {
   const { toast } = useAppStore();
@@ -34,6 +35,7 @@ export default function TripDetail() {
   const { user } = useUserStore();
   const [trip, setTrip] = useState(null);
   const [seats, setSeats] = useState(1);
+  const [picked, setPicked] = useState([]);
   const [note, setNote] = useState('');
   const [phone, setPhone] = useState(user?.phone || '');
   const [busy, setBusy] = useState(false);
@@ -56,6 +58,12 @@ export default function TripDetail() {
 
   const myB = trip.my_booking;
   const canBook = !trip.is_owner && trip.status === 'active' && (!myB || !['pending', 'confirmed'].includes(myB.status));
+  const map = trip.seat_map;
+  const cells = map ? map.rows.flat().filter((c) => c && c.kind === 'seat') : [];
+  const chosen = picked.filter((code) => cells.some((c) => c.code === code && c.status === 'free'));
+  const total = map ? cells.filter((c) => chosen.includes(c.code)).reduce((n, c) => n + (c.price || 0), 0) : trip.price_per_seat * seats;
+  const toggle = (code) => setPicked((p) => (p.includes(code) ? p.filter((x) => x !== code) : [...p, code]));
+  const seatsTxt = (b) => (b.seat_codes?.length ? `${b.seat_codes.join(', ')}-o'rin` : `${b.seats} o'rin`);
 
   return (
     <Page title="Qatnov" sub={formatDateTime(trip.departure_at)}>
@@ -93,7 +101,7 @@ export default function TripDetail() {
       {myB && (
         <div className="card">
           <div className="between">
-            <div className="bold">Mening bronim · {myB.seats} o'rin</div>
+            <div className="bold">Mening bronim · {seatsTxt(myB)}{myB.amount ? ` · ${formatPrice(myB.amount)}` : ''}</div>
             <StatusBadge status={myB.status} />
           </div>
           {['pending', 'confirmed'].includes(myB.status) && (
@@ -108,12 +116,21 @@ export default function TripDetail() {
       {canBook && (
         <div className="card">
           <div className="card-title">Joy bron qilish</div>
+          {map && (
+            <>
+              <div className="faint mb12">O'rindiqni tanlang — bir nechtasini ham tanlash mumkin</div>
+              <SeatMap rows={map.rows} mode="pick" selected={chosen} onToggle={toggle} />
+              <SeatLegend mode="pick" front={map.front_price} base={Number(trip.price_per_seat)} />
+            </>
+          )}
           <div className="grid2">
-            <Field label="O'rinlar soni">
-              <select className="select" value={seats} onChange={(e) => setSeats(Number(e.target.value))}>
-                {Array.from({ length: trip.seats_available }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </Field>
+            {!map && (
+              <Field label="O'rinlar soni">
+                <select className="select" value={seats} onChange={(e) => setSeats(Number(e.target.value))}>
+                  {Array.from({ length: trip.seats_available }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </Field>
+            )}
             <Field label="Telefon">
               <input className="input" inputMode="tel" value={phone} placeholder="+998..." onChange={(e) => setPhone(e.target.value)} />
               <div className="hint">{user?.phone_verified && phone === user.phone ? 'Tasdiqlangan raqamingiz' : 'Haydovchi shu raqamga qo‘ng‘iroq qiladi'}</div>
@@ -122,9 +139,14 @@ export default function TripDetail() {
           <Field label="Qayerdan olib ketsin?">
             <input className="input" value={note} placeholder="Masalan: Maktab oldi" onChange={(e) => setNote(e.target.value)} />
           </Field>
-          <div className="between mb12"><span className="muted">Jami</span><span className="price" style={{ fontSize: 18 }}>{formatPrice(trip.price_per_seat * seats)}</span></div>
-          <button className="btn block" disabled={busy} onClick={() => act(() => api.post(`/carpool/trips/${trip.id}/book`, { seats, pickup_note: note || null, phone: phone || null }), 'Bron so\'rovi yuborildi')}>
-            Bron qilish
+          <div className="between mb12"><span className="muted">Jami</span><span className="price" style={{ fontSize: 18 }}>{formatPrice(total)}</span></div>
+          <button className="btn block" disabled={busy || (map && !chosen.length)} onClick={() => act(async () => {
+            await api.post(`/carpool/trips/${trip.id}/book`, map
+              ? { seat_codes: chosen, pickup_note: note || null, phone: phone || null }
+              : { seats, pickup_note: note || null, phone: phone || null });
+            setPicked([]);
+          }, 'Bron so\'rovi yuborildi')}>
+            {map ? (chosen.length ? `Bron qilish · ${chosen.join(', ')}-o'rin` : "O'rindiqni tanlang") : 'Bron qilish'}
           </button>
           <div className="hint" style={{ textAlign: 'center' }}>To'lov haydovchiga to'g'ridan-to'g'ri (komissiyasiz)</div>
         </div>
@@ -133,13 +155,20 @@ export default function TripDetail() {
       {/* Haydovchi: bronlar va boshqaruv */}
       {trip.is_owner && (
         <>
+          {map && (
+            <div className="card">
+              <div className="card-title">O'rindiqlar</div>
+              <SeatMap rows={map.rows} mode="view" />
+              <SeatLegend mode="view" front={map.front_price} base={Number(trip.price_per_seat)} />
+            </div>
+          )}
           <div className="section-title">Bronlar ({trip.bookings?.length || 0})</div>
           {trip.bookings?.length === 0 && <div className="card faint">Hali bron yo'q. Yo'lovchilar bron qilganda xabar olasiz.</div>}
           {trip.bookings?.map((b) => (
             <div key={b.id} className="card">
               <div className="between">
                 <div>
-                  <div className="bold">{b.first_name} {b.last_name || ''} · {b.seats} o'rin</div>
+                  <div className="bold">{b.first_name} {b.last_name || ''} · {seatsTxt(b)}{b.amount ? ` · ${formatPrice(b.amount)}` : ''}</div>
                   <div className="row" style={{ gap: 6 }}><Rating value={b.passenger_rating} />{b.pickup_note && <span className="faint"><I n="pin" size={12} /> {b.pickup_note}</span>}</div>
                   {b.contact_phone && <a href={`tel:${b.contact_phone}`} className="faint" style={{ color: 'var(--primary)' }}><I n="phone" size={12} /> {b.contact_phone}</a>}
                 </div>
