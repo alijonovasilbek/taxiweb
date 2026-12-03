@@ -29,7 +29,12 @@ const localDate = (iso: string | null) => {
   const d = new Date(iso);
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
-const daysLeft = (iso: string | null, now: number) => (iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 86_400_000)) : 0);
+/** Qolgan muddat: "10 kun" yoki bir kundan kam bo'lsa "5 soat" */
+const timeLeft = (iso: string | null, now: number) => {
+  const ms = iso ? Math.max(0, new Date(iso).getTime() - now) : 0;
+  const days = Math.floor(ms / 86_400_000);
+  return days >= 1 ? `${days} kun` : `${Math.max(1, Math.floor(ms / 3_600_000))} soat`;
+};
 const nowMs = () => Date.now();
 
 export default function Balance() {
@@ -138,7 +143,7 @@ export default function Balance() {
               <View style={{ flex: 1 }}>
                 <Text style={[s.lineTitle, { color: t.text }]}>Paket faol</Text>
                 <Text style={[s.p, { color: t.muted }]}>
-                  {localDate(data.package.ends_at)} gacha · {daysLeft(data.package.ends_at, nowMs())} kun qoldi
+                  {localDate(data.package.ends_at)} gacha · {timeLeft(data.package.ends_at, nowMs())} qoldi
                 </Text>
               </View>
               <Badge text="Hozir" tone="green" />
@@ -150,13 +155,16 @@ export default function Balance() {
                 <Text style={[s.planDays, { color: t.text }]}>{p.days} kun</Text>
                 <Text style={[s.planPrice, { color: t.text }]}>{money(p.price)}</Text>
                 <Text style={[s.p, { color: t.muted }]}>kuniga {money(p.per_day)}</Text>
-                <Button title={data.package ? 'Uzaytirish' : 'Olish'} kind="secondary" loading={buying === p.id}
+                <Button title="Olish" kind="secondary" loading={buying === p.id}
                   disabled={buying !== null} onPress={() => buy(p)} />
               </View>
             ))}
           </View>
           <ErrorNote error={planErr} />
-          <T kind="muted">Paket balansdan to'lanadi. Paket tugagach, avtomatik ravishda har buyurtma uchun to'lovga qaytasiz.</T>
+          <T kind="muted">
+            Paket balansdan to'lanadi. Faol paket ustiga olingan paket muddatni uzaytiradi. Paket tugagach, avtomatik
+            ravishda har buyurtma uchun to'lovga qaytasiz.
+          </T>
         </Card>
       ) : null}
 
