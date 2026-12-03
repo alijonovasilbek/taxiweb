@@ -24,7 +24,11 @@ export function applyTheme() {
   return theme;
 }
 
+/** 'auto' — tanlov o'chiriladi va yana Telegram / qurilma mavzusiga ergashadi */
 export function setTheme(theme) {
-  try { localStorage.setItem(KEY, theme); } catch {}
+  try {
+    if (theme === 'auto') localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, theme);
+  } catch {}
   return applyTheme();
 }

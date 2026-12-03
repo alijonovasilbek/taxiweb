@@ -13,15 +13,25 @@ export default function Rating() {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const handleSubmit = async () => {
+    setSending(true);
     try {
       await api.post('/ratings', { orderId: parseInt(orderId), rating, comment, targetRole: 'driver' });
-      notificationOccurred('success');
-      setSubmitted(true);
-      clear();
-      setTimeout(() => navigate('/'), 1500);
-    } catch { notificationOccurred('error'); alert('Xatolik yuz berdi'); }
+    } catch (err) {
+      // 409 — allaqachon baholangan: xato emas
+      if (err?.response?.status !== 409) {
+        notificationOccurred('error');
+        alert('Xatolik yuz berdi');
+        setSending(false);
+        return;
+      }
+    }
+    notificationOccurred('success');
+    setSubmitted(true);
+    clear();
+    setTimeout(() => navigate('/'), 1500);
   };
 
   if (submitted) return (
@@ -50,7 +60,7 @@ export default function Rating() {
         style={{ width: '100%', padding: 12, borderRadius: 10, border: '1.5px solid #ddd', fontSize: 16, marginBottom: 16, resize: 'none' }}
       />
 
-      <button className="btn block" disabled={!rating} onClick={handleSubmit}>
+      <button className="btn block" disabled={!rating || sending} onClick={handleSubmit}>
         Baholash
       </button>
 

@@ -15,6 +15,7 @@
   --blue: #2563eb; --blue-ink: #1d4ed8; --blue-soft: rgba(37, 99, 235, .1);
   --yellow-ink: #a05a00; --yellow-soft: rgba(255, 204, 0, .2);
   --teal-ink: #0e7c8c; --teal-soft: rgba(48, 176, 199, .14);
+  --violet-ink: #6d28d9; --violet-soft: rgba(124, 58, 237, .12);
 
   --text: #141414;
   --muted: #5f5f66;
@@ -49,6 +50,7 @@
   --blue-ink: #7aa7ff; --blue-soft: rgba(80, 130, 255, .16);
   --yellow-ink: #ffd25e; --yellow-soft: rgba(255, 204, 0, .14);
   --teal-ink: #5fd4e4; --teal-soft: rgba(48, 176, 199, .16);
+  --violet-ink: #b9a6ff; --violet-soft: rgba(139, 92, 246, .2);
   --text: #ececef; --muted: #a2a2ab; --faint: #8b8b94;
   --line: #26272c; --line-strong: #34353b; --fill: #222328; --bg: #0e0f12; --card: #17181c;
   --surface-2: #1b1c21; --hover: #1f2025; --row-hover: #1e1b20; --tabs-bg: #1d1e23; --switch-off: #3a3b42; --dot-off: #4a4b52;
@@ -63,6 +65,7 @@
   --blue-ink: #7aa7ff; --blue-soft: rgba(80, 130, 255, .16);
   --yellow-ink: #ffd25e; --yellow-soft: rgba(255, 204, 0, .14);
   --teal-ink: #5fd4e4; --teal-soft: rgba(48, 176, 199, .16);
+  --violet-ink: #b9a6ff; --violet-soft: rgba(139, 92, 246, .2);
   --text: #ececef; --muted: #a2a2ab; --faint: #8b8b94;
   --line: #26272c; --line-strong: #34353b; --fill: #222328; --bg: #0e0f12; --card: #17181c;
   --surface-2: #1b1c21; --hover: #1f2025; --row-hover: #1e1b20; --tabs-bg: #1d1e23; --switch-off: #3a3b42; --dot-off: #4a4b52;
@@ -182,6 +185,8 @@ h1, h2, h3 { letter-spacing: -.022em; }
 .badge.orange { background: var(--orange-soft); color: var(--orange-ink); }
 .badge.blue { background: var(--blue-soft); color: var(--blue-ink); }
 .badge.brand { background: var(--primary-soft); color: var(--primary-ink); }
+/* "Yo'lda" — qizil "Bekor qilindi"dan aniq farq qilsin */
+.badge.violet { background: var(--violet-soft); color: var(--violet-ink); }
 .badge.yellow { background: var(--yellow-soft); color: var(--yellow-ink); }
 .badge.teal { background: var(--teal-soft); color: var(--teal-ink); }
 .badge.gray { background: var(--fill); color: var(--muted); }
@@ -424,4 +429,4 @@ label.lbl { display: block; font-size: 12px; color: var(--muted); font-weight: 6
 }
 
 /* Sensorli ekranda 16px dan kichik maydonga bosilsa brauzer sahifani kattalashtirib yuboradi */
-@media (pointer: coarse) { .field, .chat-input textarea { font-size: 16px; } }
+@media (pointer: coarse) { .field, .chat-input textarea, .pg-size, .pg-jump input { font-size: 16px; } }

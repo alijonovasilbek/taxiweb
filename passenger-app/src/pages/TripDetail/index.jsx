@@ -12,18 +12,20 @@ function ReviewModal({ bookingId, title, onClose, onDone }) {
   const { toast } = useAppStore();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
+  const [sending, setSending] = useState(false);
   const send = async () => {
+    setSending(true);
     try {
       await api.post('/reviews', { service_type: 'carpool', ref_id: bookingId, rating, comment: comment || null });
       toast('Rahmat!', 'Bahoyingiz saqlandi', 'success');
       onDone();
-    } catch (e) { toast('Xatolik', apiError(e), 'error'); }
+    } catch (e) { toast('Xatolik', apiError(e), 'error'); setSending(false); }
   };
   return (
     <Modal title={title} onClose={onClose}>
       <Stars value={rating} onChange={setRating} />
       <textarea className="textarea mt12" placeholder="Izoh (ixtiyoriy)" value={comment} onChange={(e) => setComment(e.target.value)} />
-      <button className="btn block mt12" disabled={!rating} onClick={send}>Yuborish</button>
+      <button className="btn block mt12" disabled={!rating || sending} onClick={send}>Yuborish</button>
     </Modal>
   );
 }

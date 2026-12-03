@@ -8,7 +8,7 @@ import { I } from '../../components/icons';
 
 export const ORDER_STATUS = {
   searching: ['Qidirilmoqda', 'orange'], accepted: ['Qabul qilindi', 'blue'], driver_arrived: ['Haydovchi keldi', 'teal'],
-  in_progress: ["Yo'lda", 'brand'], completed: ['Yakunlandi', 'green'], cancelled: ['Bekor qilindi', 'red'],
+  in_progress: ["Yo'lda", 'violet'], completed: ['Yakunlandi', 'green'], cancelled: ['Bekor qilindi', 'red'],
   no_drivers: ['Haydovchi topilmadi', 'gray'],
 };
 const PAY = { cash: 'Naqd', payme: 'Payme', click: 'Click', telegram: 'Telegram' };

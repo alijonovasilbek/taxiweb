@@ -316,11 +316,22 @@ export function Sheet({ visible, onClose, onClosed, header, children, style, dim
   const [fade] = useState(() => new Animated.Value(0));
   // Xiralik varaqning o'z balandligiga bog'lanadi — kalta varaq yopilganda ham to'liq so'nadi
   const [sheetH, setSheetH] = useState(winH);
-  const live = useRef({ h: winH, v: 0, onClose, onClosed });
+  // Yopilish paytida ushlab turilgan barmoq animatsiyani to'xtatib qo'ysa — qayta ishga tushirish
+  const [retry, setRetry] = useState(0);
+  const live = useRef({ h: winH, v: 0, pos: winH, visible, onClose, onClosed });
   useEffect(() => {
+    live.current.visible = visible;
     live.current.onClose = onClose;
     live.current.onClosed = onClosed;
   });
+
+  // Joriy holat JS'da kuzatiladi — ushlaganda sakramaydi. View olib tashlansa RN tinglovchilarni o'chiradi,
+  // shuning uchun har ochilishda qayta ulanadi
+  useEffect(() => {
+    if (!mounted) return;
+    const id = y.addListener(({ value }) => { live.current.pos = value; });
+    return () => y.removeListener(id);
+  }, [mounted, y]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -332,7 +343,7 @@ export function Sheet({ visible, onClose, onClosed, header, children, style, dim
     const velocity = live.current.v;
     live.current.v = 0;
     if (reduced) {
-      y.setValue(0);
+      if (visible) y.setValue(0); // surib yopilganda tepaga sakramasin
       Animated.timing(fade, { toValue: visible ? 1 : 0, duration: 200, useNativeDriver: true }).start(done);
       return;
     }
@@ -341,22 +352,27 @@ export function Sheet({ visible, onClose, onClosed, header, children, style, dim
       ? { toValue: 0, velocity, ...spring(0.35, 1) }
       : { toValue: live.current.h, velocity, ...spring(0.3, 1), overshootClamping: true, restDisplacementThreshold: 2, restSpeedThreshold: 20 },
     ).start(done);
-  }, [visible, mounted, reduced, y, fade]);
+  }, [visible, mounted, reduced, retry, y, fade]);
 
   // eslint-disable-next-line react-hooks/refs
   const [pan] = useState(() => {
     let from = 0;
     const settle = (v: number) => Animated.spring(y, { toValue: 0, velocity: v, ...spring(0.3, 0.8) }).start();
     return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
+      onStartShouldSetPanResponder: () => live.current.visible,
+      onMoveShouldSetPanResponder: (_e, g) => live.current.visible && Math.abs(g.dy) > 4,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => y.stopAnimation((v) => { from = v; }),
+      onPanResponderGrant: () => {
+        y.stopAnimation();
+        from = live.current.pos;
+      },
       onPanResponderMove: (_e, g) => {
+        if (!live.current.visible) return; // surish paytida yopildi (masalan "Orqaga")
         const d = from + g.dy;
         y.setValue(d >= 0 ? d : -rubberband(-d, live.current.h));
       },
       onPanResponderRelease: (_e, g) => {
+        if (!live.current.visible) return setRetry((n) => n + 1);
         if (g.vy >= 0 && from + g.dy + project(g.vy) > live.current.h * 0.5) {
           live.current.v = g.vy * 1000;
           live.current.onClose();
@@ -364,7 +380,10 @@ export function Sheet({ visible, onClose, onClosed, header, children, style, dim
           settle(g.vy * 1000);
         }
       },
-      onPanResponderTerminate: () => settle(0),
+      onPanResponderTerminate: () => {
+        if (!live.current.visible) return setRetry((n) => n + 1);
+        settle(0);
+      },
     });
   });
 
@@ -500,8 +519,9 @@ export function TabBar({ items }: { items: TabItem[] }) {
 
 /**
  * "Surib tasdiqlash": tutqichni chapdan o'ngga surish kerak (tasodifiy bosilib ketmasin).
- * Qaror yo'l va tezlik bo'yicha (kuchli surish ham hisoblanadi, lekin kamida yarim yo'l bosilishi shart).
+ * Amalni qaytarib bo'lmaydi, shuning uchun faqat bosilgan yo'l hisoblanadi (kamida 85%), tezlik emas.
  * Yetmasa — barmoq tezligi bilan joyiga qaytadi. TalkBack: ikki marta bosish tasdiqlaydi.
+ * Natija tebranishini (bajarildi / xato) chaqirgan ekran beradi.
  */
 export function SwipeButton({ title, onSwipe, disabled, loading }: {
   title: string; onSwipe: () => void; disabled?: boolean; loading?: boolean;
@@ -515,6 +535,11 @@ export function SwipeButton({ title, onSwipe, disabled, loading }: {
   useEffect(() => {
     state.current = { max, off: !!disabled || !!loading, cb: onSwipe };
   });
+  const pos = useRef(0);
+  useEffect(() => {
+    const id = x.addListener(({ value }) => { pos.current = value; });
+    return () => x.removeListener(id);
+  }, [x]);
   // So'rov tugadi (xato bo'lsa ham) — tutqich o'z joyiga silliq qaytadi
   const wasLoading = useRef(false);
   useEffect(() => {
@@ -530,24 +555,37 @@ export function SwipeButton({ title, onSwipe, disabled, loading }: {
   // eslint-disable-next-line react-hooks/refs
   const [pan] = useState(() => {
     let from = 0;
+    let armed = false;
+    let committing = false;
     const back = (vx: number) => Animated.spring(x, { toValue: 0, velocity: vx * 1000, ...spring(0.35, 0.8) }).start();
+    const clamp = (v: number) => Math.min(Math.max(0, v), state.current.max);
+    // Chap yarmidan boshlab oxirigacha surilgan — oxirida turgan tutqichga qayta tegish hisoblanmaydi
+    const full = (at: number) => state.current.max > 0 && from < state.current.max * 0.5 && at >= state.current.max * 0.85;
+    const free = () => !state.current.off && !committing;
     return PanResponder.create({
-      onStartShouldSetPanResponder: () => !state.current.off,
-      onMoveShouldSetPanResponder: (_e, g) => !state.current.off && Math.abs(g.dx) > 4,
+      onStartShouldSetPanResponder: free,
+      onMoveShouldSetPanResponder: (_e, g) => free() && Math.abs(g.dx) > 4,
       onPanResponderTerminationRequest: () => false,
-      // Harakatdagi tutqichni ham ushlab olish mumkin — turgan joyidan davom etadi
-      onPanResponderGrant: () => x.stopAnimation((v) => { from = v; }),
-      onPanResponderMove: (_e, g) => x.setValue(Math.min(Math.max(0, from + g.dx), state.current.max)),
+      // Qaytayotgan tutqichni ham ushlab olish mumkin — turgan joyidan davom etadi
+      onPanResponderGrant: () => {
+        x.stopAnimation();
+        from = pos.current;
+        armed = false;
+      },
+      onPanResponderMove: (_e, g) => {
+        const at = clamp(from + g.dx);
+        x.setValue(at);
+        if (full(at) && !armed) haptic.tick(); // shu yerda qo'yib yuborilsa tasdiqlanadi
+        armed = full(at);
+      },
       onPanResponderRelease: (_e, g) => {
-        const m = state.current.max;
-        const pos = Math.min(Math.max(0, from + g.dx), m);
-        if (m > 0 && g.vx > -0.05 && pos >= m * 0.5 && pos + project(g.vx) >= m * 0.85) {
-          haptic.confirm();
-          Animated.spring(x, { toValue: m, velocity: g.vx * 1000, ...spring(0.25, 1), overshootClamping: true })
-            .start(({ finished }) => { if (finished) state.current.cb(); });
-        } else {
-          back(g.vx);
-        }
+        if (!full(clamp(from + g.dx))) return back(g.vx);
+        committing = true;
+        Animated.spring(x, { toValue: state.current.max, velocity: g.vx * 1000, ...spring(0.25, 1), overshootClamping: true })
+          .start(({ finished }) => {
+            committing = false;
+            if (finished) state.current.cb();
+          });
       },
       onPanResponderTerminate: () => back(0),
     });
@@ -561,7 +599,6 @@ export function SwipeButton({ title, onSwipe, disabled, loading }: {
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={(e) => {
         if (e.nativeEvent.actionName !== 'activate' || disabled || loading) return;
-        haptic.confirm();
         onSwipe();
       }}
       style={[s.swipe, { backgroundColor: disabled ? t.fill : t.primary }]}>
@@ -569,7 +606,8 @@ export function SwipeButton({ title, onSwipe, disabled, loading }: {
         {title}
       </Animated.Text>
       <Animated.View {...pan.panHandlers} style={[s.knob, { transform: [{ translateX: x }] }]}>
-        {loading ? <ActivityIndicator color={t.primaryInk} /> : <Icon n="chevRight2" size={26} color={t.primaryInk} />}
+        {/* tutqich doim oq — ikkala mavzuda ham to'q rang */}
+        {loading ? <ActivityIndicator color={t.primary} /> : <Icon n="chevRight2" size={26} color={t.primary} />}
       </Animated.View>
     </View>
   );

@@ -7,7 +7,7 @@ import { Field, NavBar, Toggle, ModeSwitch } from '../../components/ui';
 import { I, ServiceIcon } from '../../components/icons';
 import { apiError } from '../../utils/formatters';
 import { usePhoneShare } from '../../hooks/usePhoneShare';
-import { resolveTheme, setTheme } from '../../utils/theme';
+import { getThemePref, setTheme } from '../../utils/theme';
 import { selectionChanged } from '../../utils/haptics';
 
 const SQ = {
@@ -45,7 +45,7 @@ const MenuItem = ({ icon, title, sub, onClick, badge }) => (
 );
 
 export default function Profile() {
-  const [theme, setThemeState] = useState(() => document.documentElement.dataset.theme || resolveTheme());
+  const [theme, setThemeState] = useState(() => getThemePref() || 'auto');
   const navigate = useNavigate();
   const { user, fetchMe, setUser } = useUserStore();
   const { catalog, loadCatalog, toast, unread } = useAppStore();
@@ -142,10 +142,10 @@ export default function Profile() {
 
         <div className="section-title">Mavzu</div>
         <div className="tabs" role="radiogroup" aria-label="Mavzu">
-          {[['light', 'sun', 'Kunduzgi'], ['dark', 'moon', 'Tungi']].map(([code, icon, label]) => (
+          {[['auto', null, 'Avto'], ['light', 'sun', 'Kunduzgi'], ['dark', 'moon', 'Tungi']].map(([code, icon, label]) => (
             <button key={code} role="radio" aria-checked={theme === code} className={`tab${theme === code ? ' active' : ''}`}
-              onClick={() => { if (theme !== code) selectionChanged(); setThemeState(setTheme(code)); }}>
-              <I n={icon} size={15} /> {label}
+              onClick={() => { if (theme === code) return; selectionChanged(); setTheme(code); setThemeState(code); }}>
+              {icon && <I n={icon} size={15} />} {label}
             </button>
           ))}
         </div>

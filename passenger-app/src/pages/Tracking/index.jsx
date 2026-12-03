@@ -75,7 +75,8 @@ export default function Tracking() {
     try {
       await api.put(`/orders/${orderId}/cancel`, { reason: "Yo'lovchi bekor qildi" });
       clear();
-      toast('Buyurtma bekor qilindi', '', 'success');
+      toast('Buyurtma bekor qilindi');
+      notificationOccurred('warning');
       navigate('/', { replace: true });
     } catch (err) { toast("Bekor qilib bo'lmadi", apiError(err), 'error'); }
     setBusy(false);

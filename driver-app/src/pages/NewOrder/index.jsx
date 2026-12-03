@@ -39,6 +39,13 @@ export default function NewOrder() {
     navigate('/dashboard');
   };
 
+  // Oxirgi soniyalar: rangdan tashqari matn va tebranish ham ogohlantiradi
+  const hurry = Boolean(pendingOrder) && countdown > 0 && countdown < 10;
+  useEffect(() => {
+    if (!hurry) return;
+    try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('warning'); } catch {}
+  }, [hurry]);
+
   if (!pendingOrder) return null;
 
   const fmt = (v) => new Intl.NumberFormat('uz-UZ').format(v) + ' so\'m';
@@ -49,7 +56,9 @@ export default function NewOrder() {
 
       {/* Countdown header */}
       <div style={{ background: urgent ? '#DC2626' : '#7b1e3a', padding: '24px 20px 60px', borderRadius: '0 0 28px 28px', textAlign: 'center' }}>
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', marginBottom: 8 }}>Yangi buyurtma!</div>
+        <div role={urgent ? 'alert' : undefined} style={{ fontSize: urgent ? 18 : 13, fontWeight: urgent ? 800 : 400, color: urgent ? '#fff' : 'rgba(255,255,255,0.75)', marginBottom: 8 }}>
+          {urgent ? '⚠️ Vaqt tugayapti!' : 'Yangi buyurtma!'}
+        </div>
         <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 64, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{countdown}</div>
         <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 6 }}>soniya qoldi</div>
 

@@ -190,6 +190,7 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
         const next = g.dx < -CANCEL_AT;
         if (next === armed) return;
         armed = next;
+        mic.current.arm(next);
         haptic.tick();
         setCancelArmed(next);
       },
@@ -290,7 +291,7 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
                 <View {...micPan.panHandlers} accessible accessibilityRole="button"
                   accessibilityLabel={voice.recording ? 'Ovozli xabarni yuborish' : 'Ovozli xabar yozish'}
                   accessibilityActions={[{ name: 'activate' }]}
-                  onAccessibilityAction={() => (voice.recording ? void voice.stop(false) : voice.start())}
+                  onAccessibilityAction={() => (voice.active() ? void voice.stop(false) : voice.start())}
                   style={[s.send, voice.recording ? s.micOn : null, { backgroundColor: voice.recording ? t.red : t.primary }]}>
                   <Icon n={cancelArmed ? 'close' : 'mic'} size={20} color="#fff" />
                 </View>

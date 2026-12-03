@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { api } from '../../api/client';
+import { api, ApiError } from '../../api/client';
 import { qk, useDriverActive, useProviderHome, type TaxiOrder } from '../../api/hooks';
 import { CancelSheet } from '../../components/CancelSheet';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../../components/MapView';
@@ -276,13 +276,12 @@ function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o
     : { lat: num(order.dropoff_lat), lng: num(order.dropoff_lng) };
 
   const next = async () => {
-    if (!step?.next) return;
+    if (!step?.next || busy) return;
     setBusy(true);
     setError(null);
     try {
       await api(`/orders/${order.id}/${step.next.path}`, { method: 'PUT' });
-      // surib tasdiqlashda tebranish surish paytida bo'lgan
-      if (step.next.path !== 'complete') haptic.confirm();
+      haptic.confirm();
       if (step.next.path === 'complete') onDone(order);
     } catch (e) {
       haptic.reject();
@@ -351,12 +350,20 @@ function RatePassenger({ order, onClose }: { order: TaxiOrder; onClose: () => vo
   // Avval tanlanadi, keyin yuboriladi — noto'g'ri bosilgan yulduzni o'zgartirish mumkin
   const [stars, setStars] = useState(0);
   const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const rate = async () => {
     setSending(true);
+    setError(null);
     try {
       await api('/ratings', { method: 'POST', body: { order_id: order.id, rating: stars, target_role: 'passenger' } });
-    } catch {
-      // takroriy baho (409) — e'tiborsiz
+    } catch (e) {
+      // takroriy baho (409) — e'tiborsiz; boshqa xatoda qayta urinish mumkin
+      if (!(e instanceof ApiError && e.status === 409)) {
+        haptic.reject();
+        setError(e instanceof Error ? e.message : 'Xatolik');
+        setSending(false);
+        return;
+      }
     }
     haptic.confirm();
     setSent(true);
@@ -381,6 +388,7 @@ function RatePassenger({ order, onClose }: { order: TaxiOrder; onClose: () => vo
               </Pressable>
             ))}
           </View>
+          <ErrorNote error={error} />
           <Button title="Yuborish" disabled={!stars} loading={sending} onPress={rate} style={{ alignSelf: 'stretch' }} />
           <Button title="O'tkazib yuborish" kind="ghost" onPress={onClose} style={{ alignSelf: 'stretch', minHeight: 44 }} />
         </>

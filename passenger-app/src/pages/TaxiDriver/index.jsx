@@ -97,10 +97,10 @@ export default function TaxiDriver() {
     { enableHighAccuracy: true, timeout: 15000 });
   };
 
-  const act = async (fn, okMsg) => {
+  const act = async (fn, okMsg, okType = 'success') => {
     setBusy(true);
     // okMsg yo'q qadamlar (yetib keldim, boshlash) — ekran yangilanganda titraydi
-    try { await fn(); if (okMsg) toast(okMsg, '', 'success'); await load(); if (!okMsg) notificationOccurred('success'); } catch (e) { toast('Xatolik', apiError(e), 'error'); }
+    try { await fn(); if (okMsg) toast(okMsg, '', okType); if (okType === 'info') notificationOccurred('warning'); await load(); if (!okMsg) notificationOccurred('success'); } catch (e) { toast('Xatolik', apiError(e), 'error'); }
     setBusy(false);
   };
   const accept = () => act(async () => { await api.put(`/orders/${offer.order_id}/accept`); setOffer(null); }, 'Buyurtma qabul qilindi');
@@ -181,7 +181,7 @@ export default function TaxiDriver() {
             step.action === 'complete' ? 'Safar yakunlandi' : null)}>{step.btn}</button>
           {o.status !== 'in_progress' && (
             <button className="btn ghost block mt8" disabled={busy} style={{ color: 'var(--red)' }}
-              onClick={() => act(() => api.put(`/orders/${o.id}/cancel?as_driver=true`, { reason: 'Haydovchi bekor qildi' }), 'Bekor qilindi')}>
+              onClick={() => act(() => api.put(`/orders/${o.id}/cancel?as_driver=true`, { reason: 'Haydovchi bekor qildi' }), 'Bekor qilindi', 'info')}>
               Bekor qilish
             </button>
           )}

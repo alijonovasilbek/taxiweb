@@ -33,9 +33,14 @@ export function useVoiceRecorder(onDone: (file: MediaFile, durationSec: number) 
   const state = useAudioRecorderState(recorder, 200);
   const starting = useRef<Promise<boolean> | null>(null);
   const startedAt = useRef(0);
+  // Bekor qilish holatida (chapga surilgan) — vaqt tugab avtomatik to'xtasa ham yuborilmaydi
+  const armed = useRef(false);
 
   const start = useCallback(() => {
-    starting.current = (async () => {
+    // Yozuv boshlanayotgan yoki ketayotgan bo'lsa ikkinchisi ochilmaydi (aks holda to'xtatib bo'lmay qoladi)
+    if (starting.current) return;
+    armed.current = false;
+    const attempt = (async () => {
       try {
         const perm = await requestRecordingPermissionsAsync();
         if (!perm.granted) {
@@ -52,6 +57,10 @@ export function useVoiceRecorder(onDone: (file: MediaFile, durationSec: number) 
         return false;
       }
     })();
+    starting.current = attempt;
+    void attempt.then((ok) => {
+      if (!ok && starting.current === attempt) starting.current = null;
+    });
   }, [recorder, onError]);
 
   const stop = useCallback(async (cancel: boolean) => {
@@ -74,10 +83,14 @@ export function useVoiceRecorder(onDone: (file: MediaFile, durationSec: number) 
   }, [recorder, onDone, onError]);
 
   useEffect(() => {
-    if (state.isRecording && state.durationMillis >= VOICE_MAX_SEC * 1000) void stop(false);
+    if (state.isRecording && state.durationMillis >= VOICE_MAX_SEC * 1000) void stop(armed.current);
   }, [state.isRecording, state.durationMillis, stop]);
 
-  return { recording: state.isRecording, seconds: Math.floor((state.durationMillis ?? 0) / 1000), start, stop };
+  return { recording: state.isRecording, seconds: Math.floor((state.durationMillis ?? 0) / 1000), start, stop,
+    /** Yozuv so'ralgan (hali boshlanmagan bo'lsa ham) — `recording` biroz kechikadi */
+    active: () => starting.current !== null,
+    arm: (cancel: boolean) => { armed.current = cancel; },
+  };
 }
 
 /** Ovozli xabar pufakchasi: o'ynatish/pauza, chiziq va vaqt */

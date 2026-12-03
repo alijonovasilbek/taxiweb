@@ -55,6 +55,7 @@ function OfferBody({ offer }: { offer: Offer & { expiresAt: number } }) {
     Vibration.cancel();
     try {
       await api(`/orders/${offer.order_id}/accept`, { method: 'PUT' });
+      haptic.confirm();
       close(offer.order_id);
       await qc.invalidateQueries({ queryKey: qk.driverActive });
       void qc.invalidateQueries({ queryKey: qk.home });
