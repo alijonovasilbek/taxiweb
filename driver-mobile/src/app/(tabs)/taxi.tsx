@@ -16,7 +16,6 @@ import { CancelSheet } from '../../components/CancelSheet';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../../components/MapView';
 import { Avatar, Button, Card, Empty, ErrorNote, GREEN_FILL, Icon, IconTile, MapFab, RouteCard, Screen, SwipeButton, T, TAB_SPACE, money, useReducedMotion } from '../../components/ui';
 import { BOT_URL } from '../../config';
-import { startup } from '../../lib/startup';
 import { balanceKey, useBalance } from '../../lib/balance';
 import { haptic } from '../../lib/haptics';
 import { useChatUnread } from '../../lib/chat';
@@ -33,10 +32,6 @@ const PAYMENT: Record<string, string> = { cash: 'Naqd pul', click: 'Click', paym
 const num = (v: string | number | null | undefined) => Number(v ?? NaN);
 
 export default function Taxi() {
-  // Xarita ochildi — "Daromad" endi o'zi Xaritaga qaytarmaydi
-  useEffect(() => {
-    startup.mapOpened = true;
-  }, []);
   const t = useTheme();
   const qc = useQueryClient();
   const home = useProviderHome();

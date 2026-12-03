@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { essentialsGranted } from '../../lib/permissions';
 import { Badge, Button, Card, Empty, ErrorNote, Icon, IconTile, Row, Screen, T, money } from '../../components/ui';
 import { SERVICE_NAMES } from '../../lib/catalog';
 import { startup } from '../../lib/startup';
+import { getItem } from '../../lib/storage';
 import { font, useTheme } from '../../theme';
 
 const ORDER_STATUS: Record<string, string> = {
@@ -34,19 +35,38 @@ export default function Home() {
   const [show, setShow] = useState(false);
   const cash = (v: number | string | null | undefined) => (show ? money(v) : "••• ••• so'm");
 
-  // Taksi haydovchisi ilovani ochganda birinchi — Xarita (bir marta, keyin bu bo'limga bemalol kiriladi)
+  // Taksi haydovchisi ilovani ochganda birinchi — Xarita (bir marta, keyin bu bo'limga bemalol kiriladi).
+  // Qaror faqat shu yerda qabul qilinadi: avval diskdagi bo'limlar (tez), bo'lmasa serverdan kelgan javob.
+  // Bayroq modulda — Xarita fonda oldindan yuklansa ham qaror buzilmaydi. useIsFocused: sahifa fokusdan
+  // chiqqanda qayta chiziladi va bo'sh fon o'rniga asl mazmun ko'rinadi.
+  useIsFocused();
   useEffect(() => {
-    if (data?.taxi && !startup.mapOpened) {
+    if (startup.mapOpened) return;
+    void getItem('cache.sections').then((v) => {
+      let list: unknown = [];
+      try {
+        list = v ? JSON.parse(v) : [];
+      } catch {
+        // buzilgan kesh — e'tiborsiz
+      }
+      if (!startup.mapOpened && Array.isArray(list) && list.includes('taxi')) {
+        startup.mapOpened = true;
+        router.navigate('/taxi');
+      }
+    });
+  }, [router]);
+  useEffect(() => {
+    if (data && !startup.mapOpened) {
       startup.mapOpened = true;
-      router.navigate('/taxi');
+      if (data.taxi) router.navigate('/taxi');
     }
-  }, [data?.taxi, router]);
+  }, [data, router]);
 
   const hour = new Date().getHours();
   const greet = hour < 5 ? 'Xayrli tun' : hour < 12 ? 'Xayrli tong' : hour < 18 ? 'Xayrli kun' : 'Xayrli kech';
 
   // Ilova ochilganda ma'lumot kelguncha bo'sh fon: taksi haydovchisi "Daromad"ni ko'rmay, to'g'ridan-to'g'ri Xaritaga o'tadi
-  if (!startup.mapOpened && !data && !error) return <Screen scroll={false}>{null}</Screen>;
+  if (!startup.mapOpened && !error && (!data || data.taxi)) return <Screen scroll={false}>{null}</Screen>;
 
   return (
     <Screen refresh={<RefreshControl refreshing={isRefetching || earn.isRefetching}
