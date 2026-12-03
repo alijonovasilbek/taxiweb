@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { Redirect, Tabs } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 
 import { qk, useProviderHome } from '../../api/hooks';
@@ -19,12 +19,17 @@ const REFRESH_EVENTS = ['notification', 'new_order_timeout', 'ride_completed', '
 const SECTIONS_KEY = 'cache.sections';
 
 let cachedSections: string[] = [];
-void getItem(SECTIONS_KEY).then((v) => {
+let cacheLoaded = false;
+// Diskdagi bo'limlar o'qilmaguncha menyu chizilmaydi: aks holda birinchi lahzada "Xarita" yashirin bo'lib,
+// ilova ochilganda unga o'tish (Daromad → Xarita) jimgina bajarilmay qolardi.
+const cacheReady = getItem(SECTIONS_KEY).then((v) => {
   try {
     if (v) cachedSections = JSON.parse(v);
   } catch {
     // buzilgan kesh — e'tiborsiz
   }
+}).catch(() => undefined).finally(() => {
+  cacheLoaded = true;
 });
 
 export default function TabsLayout() {
@@ -35,6 +40,10 @@ export default function TabsLayout() {
   const home = useProviderHome(status === 'signedIn');
   const showOffer = useOffer((s) => s.show);
   const closeOffer = useOffer((s) => s.close);
+  const [ready, setReady] = useState(cacheLoaded);
+  useEffect(() => {
+    if (!ready) void cacheReady.then(() => setReady(true));
+  }, [ready]);
 
   // Oxirgi ma'lum bo'limlar diskda: internet yo'q yoki yuklanayotganda menyu "sakramasin" (KAMCHILIKLAR-ANDROID #13)
   const sections = home.data?.sections ?? cachedSections;
@@ -87,6 +96,7 @@ export default function TabsLayout() {
   }, [status, qc, showOffer, closeOffer]);
 
   if (status !== 'signedIn') return <Redirect href="/login" />;
+  if (!ready) return null;
 
   const hasTaxi = sections.includes('taxi');
   const tab = (title: string, visible = true) => ({ title, href: visible ? undefined : null });
