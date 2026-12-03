@@ -155,3 +155,48 @@ def test_support_chat_with_admin(client):
     t = next(x for x in run(client.get("/api/admin/support/threads", headers=adm)).json()["items"] if x["user_id"] == me["id"])
     assert t["unread"] == 0
     run(_sql("DELETE FROM chat_messages WHERE thread=$1 RETURNING id", f"support:{me['id']}"))
+
+
+def test_package_no_fee_and_extends(client):
+    """Haydovchi paket sotib oladi: balansdan narxi yechiladi, safar uchun xizmat haqi yechilmaydi,
+    balans 0 bo'lsa ham onlayn bo'la oladi; ikkinchi paket muddatni uzaytiradi; pul yetmasa — 400."""
+    pas, drv = login(client, "Yo'lovchi"), login(client, "Paketli")
+    o, me = _ride(client, pas, drv)
+    plans = run(client.get("/api/balance", headers=h(drv))).json()
+    assert plans["mode"] == "per_order" and plans["package"] is None
+    p10 = next(p for p in plans["plans"] if p["days"] == 10)
+    run(fund(me["telegram_id"], 0))
+    r = run(client.post(f"/api/balance/packages/{p10['id']}/buy", headers=h(drv)))
+    assert r.status_code == 400 and "yetarli emas" in r.json()["detail"]
+    run(fund(me["telegram_id"], int(p10["price"])))
+    r = run(client.post(f"/api/balance/packages/{p10['id']}/buy", headers=h(drv)))
+    assert r.status_code == 201, r.text
+    assert r.json()["mode"] == "package" and r.json()["balance"] == 0
+    end1 = r.json()["package"]["ends_at"]
+    # Safar yakunlanadi — xizmat haqi yechilmaydi, balans 0 bo'lsa ham to'sqinlik yo'q
+    for step in ("arrived", "start", "complete"):
+        assert run(client.put(f"/api/orders/{o['id']}/{step}", headers=h(drv))).status_code == 200
+    assert run(_sql("SELECT balance FROM users WHERE id=$1", me["id"])) == 0
+    assert run(_sql("SELECT COUNT(*) FROM balance_tx WHERE ref_type='order' AND ref_id=$1", o["id"])) == 0
+    assert run(client.get("/api/balance", headers=h(drv))).json()["blockers"] == []
+    # Ikkinchi paket — muddat 10 kunga uzayadi
+    run(fund(me["telegram_id"], int(p10["price"])))
+    r = run(client.post(f"/api/balance/packages/{p10['id']}/buy", headers=h(drv)))
+    from datetime import datetime
+    end2 = r.json()["package"]["ends_at"]
+    assert (datetime.fromisoformat(end2) - datetime.fromisoformat(end1)).days == 10
+    # Paket tugadi — yana har buyurtma uchun
+    run(_sql("UPDATE fee_subscriptions SET starts_at=NOW()-INTERVAL '30 days', ends_at=NOW()-INTERVAL '1 minute' WHERE user_id=$1 RETURNING id", me["id"]))
+    assert run(client.get("/api/balance", headers=h(drv))).json()["mode"] == "per_order"
+
+
+def test_package_only_for_drivers_and_admin_prices(client):
+    usr = login(client, "Oddiy")
+    plans = run(client.get("/api/admin/fee-plans", headers=_admin())).json()["items"]
+    assert [p["days"] for p in plans][:3] == [10, 20, 30]
+    pid = plans[0]["id"]
+    assert run(client.post(f"/api/balance/packages/{pid}/buy", headers=h(usr))).status_code == 403
+    old = int(plans[0]["price"])
+    assert run(client.put(f"/api/admin/fee-plans/{pid}", headers=_admin(), json={"price": 45000})).status_code == 200
+    assert run(client.get("/api/admin/fee-plans", headers=_admin())).json()["items"][0]["price"] == 45000
+    run(client.put(f"/api/admin/fee-plans/{pid}", headers=_admin(), json={"price": old}))

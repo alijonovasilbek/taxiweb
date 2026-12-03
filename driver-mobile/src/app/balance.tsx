@@ -7,21 +7,30 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
-import { upload } from '../api/client';
+import { api, upload } from '../api/client';
 import { getSocket } from '../api/socket';
 import { Input } from '../components/form';
 import { BackHeader, Badge, Button, Card, ErrorNote, Icon, money, Screen, T } from '../components/ui';
-import { balanceKey, useBalance } from '../lib/balance';
+import { balanceKey, useBalance, type Plan } from '../lib/balance';
 import { fileForm, pickPhoto } from '../lib/photo';
 import { font, useTheme } from '../theme';
 
-const KIND: Record<string, string> = { topup: "To'ldirish", fee: 'Xizmat haqi', adjust: 'Admin tuzatishi', refund: 'Qaytarildi' };
+const KIND: Record<string, string> = { topup: "To'ldirish", fee: 'Xizmat haqi', adjust: 'Admin tuzatishi', refund: 'Qaytarildi', package: 'Paket' };
 const TOPUP: Record<string, { text: string; tone: 'orange' | 'green' | 'red' }> = {
   pending: { text: 'Tekshirilmoqda', tone: 'orange' },
   approved: { text: 'Tasdiqlandi', tone: 'green' },
   rejected: { text: 'Rad etildi', tone: 'red' },
 };
 const date = (iso: string | null) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)} ${iso.slice(11, 16)}` : '');
+const pad = (n: number) => String(n).padStart(2, '0');
+/** Mahalliy vaqtda: 12.12.2026 18:30 */
+const localDate = (iso: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const daysLeft = (iso: string | null, now: number) => (iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 86_400_000)) : 0);
+const nowMs = () => Date.now();
 
 export default function Balance() {
   const t = useTheme();
@@ -32,6 +41,8 @@ export default function Balance() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [buying, setBuying] = useState<number | null>(null);
+  const [planErr, setPlanErr] = useState<string | null>(null);
 
   useEffect(() => {
     const socket = getSocket();
@@ -67,6 +78,30 @@ export default function Balance() {
     { text: 'Kamera', onPress: () => void send('camera')() },
   ]);
 
+  const buy = (p: Plan) => {
+    setPlanErr(null);
+    const extend = data?.mode === 'package';
+    Alert.alert(`${p.days} kunlik paket`,
+      `${money(p.price)} balansdan yechiladi.${extend ? ' Faol paketingiz tugagach boshlanadi (muddat uzayadi).' : ''} ` +
+      'Paket davomida taksi buyurtmalari uchun xizmat haqi olinmaydi.', [
+        { text: 'Bekor', style: 'cancel' },
+        {
+          text: 'Sotib olish',
+          onPress: async () => {
+            setBuying(p.id);
+            try {
+              await api(`/balance/packages/${p.id}/buy`, { method: 'POST' });
+              void refetch();
+            } catch (e) {
+              setPlanErr(e instanceof Error ? e.message : 'Xatolik');
+            } finally {
+              setBuying(null);
+            }
+          },
+        },
+      ]);
+  };
+
   const low = data && data.blockers.length > 0;
   const taxiFee = data?.fees.find((f) => f.code === 'taxi')?.amount;
 
@@ -78,8 +113,52 @@ export default function Balance() {
       <View style={[s.hero, { backgroundColor: t.hero }]}>
         <Text style={s.heroLabel}>Joriy balans</Text>
         <Text style={s.heroValue}>{data ? money(data.balance) : '…'}</Text>
-        {taxiFee !== undefined ? <Text style={s.heroSub}>Har bir taksi buyurtmasi uchun {money(taxiFee)} yechiladi</Text> : null}
+        {data?.package ? (
+          <Text style={s.heroSub}>Paket faol: {localDate(data.package.ends_at)} gacha — taksi uchun haq yechilmaydi</Text>
+        ) : taxiFee !== undefined ? <Text style={s.heroSub}>Har bir taksi buyurtmasi uchun {money(taxiFee)} yechiladi</Text> : null}
       </View>
+
+      {data?.plans.length ? (
+        <Card>
+          <T kind="title">To'lov turi</T>
+          <T kind="muted">O'zingizga qulayini tanlang: har buyurtma uchun to'lash yoki muddatli paket.</T>
+          <View style={[s.mode, { borderColor: data.mode === 'per_order' ? t.primary : t.line, backgroundColor: t.fill }]}>
+            <Icon n="receipt" size={22} color={data.mode === 'per_order' ? t.primary : t.muted} />
+            <View style={{ flex: 1 }}>
+              <Text style={[s.lineTitle, { color: t.text }]}>Har buyurtma uchun</Text>
+              <Text style={[s.p, { color: t.muted }]}>
+                {taxiFee !== undefined ? `${money(taxiFee)} har bir bajarilgan safar uchun` : 'Har bir bajarilgan safar uchun'}
+              </Text>
+            </View>
+            {data.mode === 'per_order' ? <Badge text="Hozir" tone="green" /> : null}
+          </View>
+          {data.package ? (
+            <View style={[s.mode, { borderColor: t.primary, backgroundColor: t.fill }]}>
+              <Icon n="calendar" size={22} color={t.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={[s.lineTitle, { color: t.text }]}>Paket faol</Text>
+                <Text style={[s.p, { color: t.muted }]}>
+                  {localDate(data.package.ends_at)} gacha · {daysLeft(data.package.ends_at, nowMs())} kun qoldi
+                </Text>
+              </View>
+              <Badge text="Hozir" tone="green" />
+            </View>
+          ) : null}
+          <View style={s.plans}>
+            {data.plans.map((p) => (
+              <View key={p.id} style={[s.plan, { borderColor: t.line, backgroundColor: t.card }]}>
+                <Text style={[s.planDays, { color: t.text }]}>{p.days} kun</Text>
+                <Text style={[s.planPrice, { color: t.text }]}>{money(p.price)}</Text>
+                <Text style={[s.p, { color: t.muted }]}>kuniga {money(p.per_day)}</Text>
+                <Button title={data.package ? 'Uzaytirish' : 'Olish'} kind="secondary" loading={buying === p.id}
+                  disabled={buying !== null} onPress={() => buy(p)} />
+              </View>
+            ))}
+          </View>
+          <ErrorNote error={planErr} />
+          <T kind="muted">Paket balansdan to'lanadi. Paket tugagach, avtomatik ravishda har buyurtma uchun to'lovga qaytasiz.</T>
+        </Card>
+      ) : null}
 
       {low ? (
         <Card style={{ backgroundColor: t.orangeSoft, borderColor: t.orangeSoft }}>
@@ -171,4 +250,9 @@ const s = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1 },
   lineTitle: { fontFamily: font.semibold, fontSize: 15 },
   amount: { fontFamily: font.bold, fontSize: 15 },
+  mode: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1.5, padding: 14 },
+  plans: { flexDirection: 'row', gap: 8 },
+  plan: { flex: 1, borderRadius: 16, borderWidth: 1, padding: 10, gap: 4, alignItems: 'center' },
+  planDays: { fontFamily: font.heavy, fontSize: 18 },
+  planPrice: { fontFamily: font.bold, fontSize: 14 },
 });

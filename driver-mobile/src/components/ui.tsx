@@ -54,6 +54,8 @@ const ICONS: Record<string, Glyph> = {
   history: ['ion', 'time', 'time-outline'],
   cash: ['ion', 'cash', 'cash-outline'],
   card: ['ion', 'card', 'card-outline'],
+  receipt: ['ion', 'receipt', 'receipt-outline'],
+  calendar: ['ion', 'calendar', 'calendar-outline'],
   locate: ['ion', 'locate', 'locate-outline'],
   repeat: ['ion', 'repeat', 'repeat'],
   plus: ['ion', 'add', 'add'],

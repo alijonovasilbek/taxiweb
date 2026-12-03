@@ -43,7 +43,33 @@ async def run_once() -> dict:
         await sio.emit("driver:offline_timeout", {"driver_id": d["id"]}, room=f"driver:{d['id']}")
     if stale or silent:
         log.info(f"[maintenance] eskirgan buyurtmalar: {len(stale)}, oflayn qilingan haydovchilar: {len(silent)}")
+    await package_reminders()
     return {"orders": len(stale), "drivers": len(silent)}
+
+
+async def package_reminders() -> None:
+    """Paket tugashiga 1 kun qolganda va tugaganda haydovchiga bir martalik xabar (keyingi paket olingan bo'lsa — yo'q)."""
+    from app.database import pool
+    from app.services.notify import notify
+    async with pool.acquire() as conn:
+        soon = await conn.fetch(
+            """UPDATE fee_subscriptions s SET notified_soon=true
+               WHERE NOT notified_soon AND ends_at > NOW() AND ends_at <= NOW() + INTERVAL '1 day'
+                 AND NOT EXISTS(SELECT 1 FROM fee_subscriptions n WHERE n.user_id=s.user_id AND n.ends_at > s.ends_at)
+               RETURNING user_id, ends_at""")
+        ended = await conn.fetch(
+            """UPDATE fee_subscriptions s SET notified_end=true
+               WHERE NOT notified_end AND ends_at <= NOW()
+                 AND NOT EXISTS(SELECT 1 FROM fee_subscriptions n WHERE n.user_id=s.user_id AND n.ends_at > s.ends_at)
+               RETURNING user_id""")
+    for r in soon:
+        await notify(r["user_id"], "balance", "⏳ Paket tugayapti",
+                     f"Paketingiz {r['ends_at'].astimezone().strftime('%d.%m %H:%M')} da tugaydi. "
+                     "Uzaytirish uchun: Profil → Balans → To'lov turi.", {}, event="balance_changed")
+    for r in ended:
+        await notify(r["user_id"], "balance", "Paket tugadi",
+                     "Endi har bir taksi buyurtmasi uchun xizmat haqi balansdan yechiladi. "
+                     "Yangi paket: Profil → Balans → To'lov turi.", {}, event="balance_changed")
 
 
 async def cleanup() -> None:

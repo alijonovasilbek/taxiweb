@@ -5,6 +5,8 @@
   yuk/texnika — transport turi bo'yicha (`service_fees[vehicles.category]`). Bir buyurtma — bir marta.
 - Buyurtma olish uchun: tasdiqlangan mashina, tasdiqlanmagan (kutilayotgan/rad etilgan) hujjat yo'q
   va balans kamida bitta buyurtma haqiga yetadi.
+- Taksi haydovchisi o'zi tanlaydi: har buyurtma uchun to'lash yoki muddatli paket (10/20/30 kun, `fee_plans`).
+  Paket faol bo'lsa taksi buyurtmalari uchun xizmat haqi yechilmaydi va balans talab qilinmaydi.
 """
 from decimal import Decimal
 
@@ -13,6 +15,7 @@ import asyncpg
 from app.log import log
 
 DEFAULT_FEE = Decimal("1000")
+PACKAGE_CODES = {"taxi"}  # paket qaysi xizmat haqlarini qoplaydi
 
 
 def money(v) -> str:
@@ -48,12 +51,52 @@ async def add_tx(conn: asyncpg.Connection, user_id: int, amount: Decimal, kind: 
     return after
 
 
+async def active_package(conn: asyncpg.Connection, user_id: int | None) -> asyncpg.Record | None:
+    """Hozir amaldagi paket (bir nechta ketma-ket olingan bo'lsa — eng oxirgi tugaydigani)."""
+    if not user_id:
+        return None
+    return await conn.fetchrow(
+        """SELECT * FROM fee_subscriptions WHERE user_id=$1 AND starts_at <= NOW() AND ends_at > NOW()
+           ORDER BY ends_at DESC LIMIT 1""", user_id)
+
+
+async def package_end(conn: asyncpg.Connection, user_id: int):
+    """Foydalanuvchining eng kech tugaydigan (faol yoki navbatdagi) paketi tugash vaqti."""
+    return await conn.fetchval("SELECT MAX(ends_at) FROM fee_subscriptions WHERE user_id=$1 AND ends_at > NOW()", user_id)
+
+
+async def buy_package(conn: asyncpg.Connection, user_id: int, plan_id: int) -> asyncpg.Record:
+    """Balansdan paket sotib olish. Faol paket bo'lsa — yangisi u tugagach boshlanadi (muddat uzayadi)."""
+    from datetime import datetime, timedelta, timezone
+    plan = await conn.fetchrow("SELECT * FROM fee_plans WHERE id=$1 AND is_active", plan_id)
+    if not plan:
+        raise ValueError("Paket topilmadi")
+    price = Decimal(plan["price"])
+    async with conn.transaction():
+        # Bir vaqtda ikki marta bosilsa ham balans manfiy bo'lmasin
+        bal = await conn.fetchval("SELECT balance FROM users WHERE id=$1 FOR UPDATE", user_id)
+        if Decimal(bal or 0) < price:
+            raise ValueError(f"Balans yetarli emas: {money(bal)}. Paket narxi {money(price)}")
+        start = await package_end(conn, user_id) or datetime.now(timezone.utc)
+        sub = await conn.fetchrow(
+            """INSERT INTO fee_subscriptions(user_id, plan_id, days, price, starts_at, ends_at)
+               VALUES($1,$2,$3,$4,$5,$6) RETURNING *""",
+            user_id, plan_id, plan["days"], price, start, start + timedelta(days=plan["days"]))
+        after = await add_tx(conn, user_id, -price, "package", ref_type="package", ref_id=sub["id"],
+                             note=f"{plan['days']} kunlik paket")
+    from app.socket_manager import sio
+    await sio.emit("balance_changed", {"balance": float(after or 0), "delta": float(-price)}, room=f"user:{user_id}")
+    return sub
+
+
 async def charge_order_fee(conn: asyncpg.Connection, user_id: int | None, code: str, ref_type: str, ref_id: int,
                            title: str) -> None:
     """Bajarilgan buyurtma uchun xizmat haqini yechadi va ijrochiga xabar beradi. Xato asosiy oqimni to'xtatmaydi."""
     if not user_id:
         return
     try:
+        if code in PACKAGE_CODES and await active_package(conn, user_id):
+            return  # paket faol — xizmat haqi yechilmaydi
         fee = await fee_for(conn, code)
         if fee <= 0:
             return
@@ -97,6 +140,8 @@ async def provider_blockers(conn: asyncpg.Connection, user_id: int | None, fee_c
         "SELECT COUNT(*) FROM user_documents WHERE user_id=$1 AND status <> 'approved'", user_id)
     if bad_docs:
         out.append("Hujjatlaringiz hali tasdiqlanmagan")
+    if fee_code in PACKAGE_CODES and await active_package(conn, user_id):
+        return out
     fee = await fee_for(conn, fee_code)
     bal = Decimal(await conn.fetchval("SELECT balance FROM users WHERE id=$1", user_id) or 0)
     if bal < fee:

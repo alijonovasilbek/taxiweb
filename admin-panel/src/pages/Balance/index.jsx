@@ -107,7 +107,7 @@ function TopupModal({ t, onClose, onDone }) {
   );
 }
 
-const KIND = { topup: "To'ldirish", fee: 'Xizmat haqi', adjust: 'Tuzatish', refund: 'Qaytarish' };
+const KIND = { package: 'Paket', topup: "To'ldirish", fee: 'Xizmat haqi', adjust: 'Tuzatish', refund: 'Qaytarish' };
 
 function Users() {
   const list = useList('/balance/users', { search: '' });
@@ -122,6 +122,9 @@ function Users() {
           { title: 'Ijrochi', render: (u) => <Person id={u.id} name={`${u.first_name || ''} ${u.last_name || ''}`.trim()} sub={u.phone} /> },
           { title: 'Turi', render: (u) => <>{u.is_driver && <Badge color="blue">Taksi</Badge>} {u.vehicles > 0 && <Badge color="gray">{u.vehicles} transport</Badge>}</> },
           { title: 'Balans', render: (u) => <b style={{ color: u.balance < 1000 ? 'var(--red-ink)' : 'inherit' }}>{fmtMoney(u.balance)}</b> },
+          { title: "To'lov turi", render: (u) => (u.package_until
+            ? <Badge color="green">Paket · {fmtDate(u.package_until)} gacha</Badge>
+            : <span className="muted">Har buyurtma</span>) },
           { title: 'Oxirgi harakat', render: (u) => <span className="muted">{fmtDate(u.last_tx)}</span> },
         ]} />
       <Pager page={list.params.page} total={list.total} limit={list.params.limit} onChange={list.setPage} onLimit={list.setLimit} />
@@ -193,6 +196,16 @@ function Fees() {
       load();
     } catch (e) { toast(errText(e), 'err'); }
   };
+  const [plans, setPlans] = useState([]);
+  const loadPlans = () => api.get('/fee-plans').then(({ data: d }) => setPlans(d.items)).catch((e) => toast(errText(e), 'err'));
+  useEffect(() => { loadPlans(); }, []);
+  const savePlan = async (p, price, isActive) => {
+    try {
+      await api.put(`/fee-plans/${p.id}`, { price: Number(String(price).replace(/\D/g, '')), is_active: isActive });
+      toast('Saqlandi');
+      loadPlans();
+    } catch (e) { toast(errText(e), 'err'); }
+  };
   const saveCard = async (e) => {
     e.preventDefault();
     try {
@@ -208,6 +221,14 @@ function Fees() {
         <div className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Buyurtma bajarilganda ijrochi balansidan yechiladi. Balansi shu summadan kam bo'lsa — yangi buyurtma ololmaydi.</div>
         {data?.items.map((f) => <FeeRow key={f.code} f={f} onSave={saveFee} />)}
       </div>
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Taksi paketlari</h3>
+        <div className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
+          Haydovchi o'zi tanlaydi: har buyurtma uchun to'lash yoki paket. Paket balansdan sotib olinadi va muddati davomida
+          taksi buyurtmalari uchun xizmat haqi yechilmaydi.
+        </div>
+        {plans.map((p) => <PlanRow key={p.id} p={p} onSave={savePlan} />)}
+      </div>
       <form className="card" onSubmit={saveCard}>
         <h3 style={{ marginTop: 0 }}>To'ldirish uchun karta</h3>
         <div className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Ijrochilar ilovadagi Balans sahifasida va botdagi /balans buyrug'ida shu kartani ko'radi.</div>
@@ -216,6 +237,26 @@ function Fees() {
         <Field label="Qo'shimcha izoh"><Input value={card.note} onChange={(e) => setCard({ ...card, note: e.target.value })} placeholder="Masalan: chekni 1 soat ichida tekshiramiz" /></Field>
         <Btn type="submit" style={{ width: '100%' }}>Saqlash</Btn>
       </form>
+    </div>
+  );
+}
+
+function PlanRow({ p, onSave }) {
+  const [v, setV] = useState(String(Math.round(p.price)));
+  const changed = Number(v) !== Math.round(p.price);
+  return (
+    <div className="kv-row" style={{ alignItems: 'center' }}>
+      <span className="k">
+        <b>{p.days} kunlik</b>{' '}
+        {p.active_users > 0 && <Badge color="green">{p.active_users} faol</Badge>}
+        {!p.is_active && <Badge color="gray">O'chirilgan</Badge>}
+      </span>
+      <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <Input value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} inputMode="numeric" style={{ width: 110, textAlign: 'right' }} />
+        <span className="muted" style={{ fontSize: 12 }}>so'm</span>
+        <Btn kind={changed ? 'primary' : 'ghost'} disabled={!changed} onClick={() => onSave(p, v, p.is_active)} style={{ padding: '6px 10px' }}><I n="check" size={14} /></Btn>
+        <Btn kind="ghost" onClick={() => onSave(p, p.price, !p.is_active)} style={{ padding: '6px 10px' }}>{p.is_active ? "O'chirish" : 'Yoqish'}</Btn>
+      </span>
     </div>
   );
 }

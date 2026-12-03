@@ -15,7 +15,8 @@ from app.auth import get_admin_user
 from app.config import settings
 from app.database import get_db
 from app.deps import current_user
-from app.services.balance import add_tx, get_setting, money, taxi_blockers, provider_blockers
+from app.services.balance import (active_package, add_tx, buy_package, get_setting, money, package_end,
+                                  provider_blockers, taxi_blockers)
 from app.services.files import PRIVATE_PREFIX, private_dir, save_private_document
 
 router = APIRouter(tags=["balance"])
@@ -82,6 +83,24 @@ async def create_topup(conn: asyncpg.Connection, user_id: int, amount: Decimal |
     return row
 
 
+def _dt(v):
+    return v.isoformat() if v else None
+
+
+async def package_info(conn: asyncpg.Connection, user_id: int) -> dict:
+    """To'lov turi: paketlar ro'yxati va haydovchining faol paketi (bo'lmasa — har buyurtma uchun to'laydi)."""
+    plans = await conn.fetch("SELECT id, days, price FROM fee_plans WHERE is_active ORDER BY days")
+    act = await active_package(conn, user_id)
+    end = await package_end(conn, user_id)
+    return {
+        "mode": "package" if act else "per_order",
+        "package": {"id": act["id"], "days": act["days"], "starts_at": _dt(act["starts_at"]),
+                    "ends_at": _dt(end or act["ends_at"])} if act else None,
+        "plans": [{"id": p["id"], "days": p["days"], "price": float(p["price"]),
+                   "per_day": round(float(p["price"]) / p["days"])} for p in plans],
+    }
+
+
 # ── Ijrochi ───────────────────────────────────────────────────────────────────
 
 @router.get("/balance")
@@ -102,7 +121,24 @@ async def my_balance(user=Depends(current_user), conn: asyncpg.Connection = Depe
         "blockers": blockers,
         "bot_url": f"https://t.me/{settings.bot_username}?start=balans",
         **await card_info(conn),
+        **await package_info(conn, user["id"]),
     }
+
+
+@router.post("/balance/packages/{plan_id}/buy", status_code=201)
+async def buy(plan_id: int, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    if not await conn.fetchval("SELECT 1 FROM drivers WHERE telegram_id=$1", user["telegram_id"]):
+        raise HTTPException(403, "Paket faqat taksi haydovchilari uchun")
+    try:
+        sub = await buy_package(conn, user["id"], plan_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    from app.services.notify import notify
+    await notify(user["id"], "balance", "✅ Paket faollashtirildi",
+                 f"{sub['days']} kunlik paket. Amal qiladi: {sub['ends_at'].astimezone().strftime('%d.%m.%Y %H:%M')} gacha. "
+                 "Bu muddatda taksi buyurtmalari uchun xizmat haqi yechilmaydi.", {}, event="balance_changed")
+    return {"success": True, **await package_info(conn, user["id"]),
+            "balance": float(await conn.fetchval("SELECT balance FROM users WHERE id=$1", user["id"]) or 0)}
 
 
 @router.post("/balance/topups", status_code=201)
@@ -217,12 +253,14 @@ async def admin_balances(search: str | None = None, page: int = Query(1, ge=1), 
         f"""SELECT u.id, u.first_name, u.last_name, u.phone, u.balance,
                    EXISTS(SELECT 1 FROM drivers d WHERE d.telegram_id=u.telegram_id) AS is_driver,
                    (SELECT COUNT(*) FROM vehicles v WHERE v.owner_id=u.id) AS vehicles,
-                   (SELECT MAX(created_at) FROM balance_tx b WHERE b.user_id=u.id) AS last_tx
+                   (SELECT MAX(created_at) FROM balance_tx b WHERE b.user_id=u.id) AS last_tx,
+                   (SELECT MAX(ends_at) FROM fee_subscriptions f WHERE f.user_id=u.id AND f.ends_at > NOW()) AS package_until
             FROM users u WHERE {where} ORDER BY u.balance ASC, u.id DESC LIMIT $2 OFFSET $3""",
         search or None, limit, (page - 1) * limit)
     total = await conn.fetchval(f"SELECT COUNT(*) FROM users u WHERE {where}", search or None)
     return {"items": [{**dict(r), "balance": float(r["balance"] or 0),
-                       "last_tx": r["last_tx"].isoformat() if r["last_tx"] else None} for r in rows], "total": total}
+                       "last_tx": r["last_tx"].isoformat() if r["last_tx"] else None,
+                       "package_until": _dt(r["package_until"])} for r in rows], "total": total}
 
 
 @router.get("/admin/balance/users/{user_id}")
@@ -258,6 +296,32 @@ async def admin_fees(admin=Depends(get_admin_user), conn: asyncpg.Connection = D
 async def admin_set_fee(code: str, body: FeeIn, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     ok = await conn.fetchval("UPDATE service_fees SET amount=$2, updated_at=NOW() WHERE code=$1 RETURNING code",
                              code, Decimal(body.amount))
+    if not ok:
+        raise HTTPException(404, "Topilmadi")
+    return {"success": True}
+
+
+class PlanIn(BaseModel):
+    price: int = Field(ge=0, le=100_000_000)
+    is_active: bool = True
+
+
+@router.get("/admin/fee-plans")
+async def admin_plans(admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
+    rows = await conn.fetch(
+        """SELECT p.id, p.days, p.price, p.is_active,
+                  (SELECT COUNT(DISTINCT s.user_id) FROM fee_subscriptions s
+                    WHERE s.plan_id=p.id AND s.ends_at > NOW()) AS active_users
+           FROM fee_plans p ORDER BY p.days""")
+    return {"items": [{**dict(r), "price": float(r["price"])} for r in rows]}
+
+
+@router.put("/admin/fee-plans/{plan_id}")
+async def admin_set_plan(plan_id: int, body: PlanIn, admin=Depends(get_admin_user),
+                         conn: asyncpg.Connection = Depends(get_db)):
+    ok = await conn.fetchval(
+        "UPDATE fee_plans SET price=$2, is_active=$3, updated_at=NOW() WHERE id=$1 RETURNING id",
+        plan_id, Decimal(body.price), body.is_active)
     if not ok:
         raise HTTPException(404, "Topilmadi")
     return {"success": True}
