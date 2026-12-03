@@ -22,9 +22,7 @@ export default function Index() {
       } catch {
         // buzilgan kesh — e'tiborsiz
       }
-      const isTaxi = Array.isArray(list) && list.includes('taxi');
-      setTaxi(isTaxi && !startup.mapOpened);
-      if (isTaxi) startup.mapOpened = true;
+      setTaxi(Array.isArray(list) && list.includes('taxi') && !startup.mapOpened);
     });
   }, []);
 

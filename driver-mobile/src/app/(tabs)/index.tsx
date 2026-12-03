@@ -45,6 +45,9 @@ export default function Home() {
   const hour = new Date().getHours();
   const greet = hour < 5 ? 'Xayrli tun' : hour < 12 ? 'Xayrli tong' : hour < 18 ? 'Xayrli kun' : 'Xayrli kech';
 
+  // Ilova ochilganda ma'lumot kelguncha bo'sh fon: taksi haydovchisi "Daromad"ni ko'rmay, to'g'ridan-to'g'ri Xaritaga o'tadi
+  if (!startup.mapOpened && !data && !error) return <Screen scroll={false}>{null}</Screen>;
+
   return (
     <Screen refresh={<RefreshControl refreshing={isRefetching || earn.isRefetching}
       onRefresh={() => { void refetch(); void earn.refetch(); }} tintColor={t.primary} />}>
