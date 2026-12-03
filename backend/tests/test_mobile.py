@@ -216,6 +216,34 @@ def test_location_with_lagging_phone_clock(client):
         assert r.json()["accepted"] == 1, k
 
 
+def test_mock_location_rejected_and_driver_offline(client):
+    """Soxta GPS nuqtasi qabul qilinmaydi: joylashuv o'zgarmaydi, haydovchi oflayn, hisoblagich oshadi."""
+    tokens, _ = _app_login(client)
+    me = run(client.get("/api/users/me", headers=_bearer(tokens))).json()
+    did = run(_taxi_driver(me["id"], me["telegram_id"], FAR))
+    now = datetime.now(timezone.utc)
+    ok = [{"lat": FAR["lat"], "lng": FAR["lng"], "ts": now.isoformat()}]
+    assert run(client.post("/api/drivers/me/locations", headers=_bearer(tokens), json={"points": ok})).json()["accepted"] == 1
+
+    async def online():
+        async with database.pool.acquire() as conn:
+            await conn.execute("UPDATE drivers SET is_online=true WHERE id=$1", did)
+
+    async def state():
+        async with database.pool.acquire() as conn:
+            return await conn.fetchrow(
+                """SELECT is_online, mock_location_count, mock_location_at,
+                          ST_Y(current_location::geometry) AS lat FROM drivers WHERE id=$1""", did)
+
+    run(online())
+    fake = [{"lat": 41.0, "lng": 69.0, "ts": (now + timedelta(seconds=10)).isoformat(), "mocked": True}]
+    r = run(client.post("/api/drivers/me/locations", headers=_bearer(tokens), json={"points": fake}))
+    assert r.status_code == 200 and r.json() == {"accepted": 0, "is_online": False, "mock_location": True}
+    st = run(state())
+    assert st["is_online"] is False and st["mock_location_count"] == 1 and st["mock_location_at"] is not None
+    assert abs(st["lat"] - FAR["lat"]) < 1e-6  # soxta nuqta joylashuvni o'zgartirmadi
+
+
 def test_sequential_offers(client):
     """B7: eng yaqin haydovchiga birinchi; boshqasi qabul qila olmaydi; rad etilsa — darhol keyingisiga."""
     old_timeout = settings.offer_timeout_sec

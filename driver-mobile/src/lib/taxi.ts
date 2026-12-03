@@ -20,7 +20,16 @@ export const LOCATION_TASK = 'chortoq-taxi-location';
 const MAX_QUEUE = 500;
 const BATCH = 20;
 
-type Point = { lat: number; lng: number; ts: string; heading?: number; speed?: number; accuracy?: number };
+type Point = { lat: number; lng: number; ts: string; heading?: number; speed?: number; accuracy?: number; mocked?: boolean };
+
+export const MOCK_MESSAGE =
+  "Soxta GPS (Fake GPS) aniqlandi. Uni o'chiring: Sozlamalar → Dasturchi uchun → «Soxta joylashuv ilovasi» → Yo'q. Keyin qayta onlayn bo'ling.";
+
+/** Soxta GPS tufayli oflayn qilinganda chaqiriladi (ekran ogohlantirish ko'rsatadi) */
+let mockListener: (() => void) | null = null;
+export function onMockLocation(fn: (() => void) | null): void {
+  mockListener = fn;
+}
 
 let queue: Point[] = [];
 let flushing = false;
@@ -34,6 +43,7 @@ function toPoint(l: Location.LocationObject): Point {
     heading: c.heading != null && c.heading >= 0 && c.heading <= 360 ? c.heading : undefined,
     speed: c.speed != null && c.speed >= 0 && c.speed <= 100 ? c.speed : undefined,
     accuracy: c.accuracy != null && c.accuracy >= 0 ? c.accuracy : undefined,
+    mocked: l.mocked === true ? true : undefined,
   };
 }
 
@@ -52,8 +62,18 @@ export async function flush(): Promise<void> {
     while (queue.length) {
       const part = queue.slice(0, BATCH);
       try {
-        await api('/drivers/me/locations', { method: 'POST', body: { points: part } });
+        const res = await api<{ mock_location?: boolean; is_online?: boolean }>('/drivers/me/locations', {
+          method: 'POST',
+          body: { points: part },
+        });
         queue = queue.slice(part.length);
+        if (res?.mock_location) {
+          // Server soxta GPS'ni rad etdi va oflayn qildi — fon xizmatini to'xtatamiz
+          queue = [];
+          if (res.is_online === false) await stopUpdates();
+          mockListener?.();
+          break;
+        }
       } catch (e) {
         if (e instanceof ApiError && (e.status === 403 || e.status === 401)) {
           // Endi taksi haydovchisi emas yoki sessiya tugagan — fon xizmatini to'xtatamiz
@@ -132,6 +152,7 @@ export async function goOnline(): Promise<void> {
     first = await Location.getLastKnownPositionAsync();
   }
   if (!first) throw new OnlineError("Joylashuvni aniqlab bo'lmadi. GPS yoqilganini tekshiring.", 'location');
+  if (first.mocked) throw new OnlineError(MOCK_MESSAGE, 'location');
   try {
     await api('/drivers/me/status', { method: 'PUT', body: { is_online: true } });
   } catch (e) {

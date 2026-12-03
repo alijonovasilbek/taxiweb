@@ -20,7 +20,7 @@ import { startup } from '../../lib/startup';
 import { balanceKey, useBalance } from '../../lib/balance';
 import { useChatUnread } from '../../lib/chat';
 import { callPhone, openNavigator } from '../../lib/navigator';
-import { goOffline, goOnline, syncTracking } from '../../lib/taxi';
+import { goOffline, goOnline, MOCK_MESSAGE, onMockLocation, syncTracking } from '../../lib/taxi';
 import { font, useTheme } from '../../theme';
 
 const STEPS: Record<string, { title: string; next?: { path: string; label: string } }> = {
@@ -121,6 +121,16 @@ export default function Taxi() {
     void qc.invalidateQueries({ queryKey: qk.home });
     void qc.invalidateQueries({ queryKey: qk.earnings });
   };
+
+  // Fon GPS'i soxta joylashuv yuborsa, server oflayn qiladi — haydovchiga sababini ko'rsatamiz
+  useEffect(() => {
+    onMockLocation(() => {
+      setError(MOCK_MESSAGE);
+      void qc.invalidateQueries({ queryKey: qk.driverActive });
+      void qc.invalidateQueries({ queryKey: qk.home });
+    });
+    return () => onMockLocation(null);
+  }, [qc]);
 
   const toggle = async (v: boolean) => {
     setError(null);

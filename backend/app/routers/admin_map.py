@@ -44,7 +44,7 @@ async def live_map(kind: Kind = "all", _=Depends(get_admin_user), conn: asyncpg.
     if kind in ("all", "taxi", "carpool"):
         rows = await conn.fetch(
             f"""SELECT d.id, d.user_id, d.first_name, d.last_name, d.phone, d.car_model, d.car_color, d.car_number,
-                       d.is_online, d.rating, d.last_location_update,
+                       d.is_online, d.rating, d.last_location_update, d.mock_location_count, d.mock_location_at,
                        ST_Y(d.current_location::geometry) AS lat, ST_X(d.current_location::geometry) AS lng,
                        o.id AS order_id, o.status AS order_status, o.pickup_address, o.dropoff_address,
                        EXISTS(SELECT 1 FROM carpool_trips t WHERE t.driver_id=d.user_id
@@ -76,6 +76,7 @@ async def live_map(kind: Kind = "all", _=Depends(get_admin_user), conn: asyncpg.
                 "name": f"{r['first_name']} {r['last_name']}".strip(), "phone": r["phone"],
                 "vehicle": " ".join(x for x in (r["car_model"], r["car_color"]) if x), "plate": r["car_number"],
                 "lat": r["lat"], "lng": r["lng"], "status": status, "updated_at": upd, "rating": r["rating"],
+                "mock_gps": r["mock_location_count"], "mock_gps_at": r["mock_location_at"],
                 "order": {"id": r["order_id"], "status": r["order_status"], "from": r["pickup_address"],
                           "to": r["dropoff_address"]} if r["order_id"] else None,
             })

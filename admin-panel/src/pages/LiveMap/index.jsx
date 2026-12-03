@@ -210,7 +210,11 @@ export default function LiveMap() {
                 <Badge color={STATUS[selected.status]?.badge}>{STATUS[selected.status]?.label}</Badge>
                 {selected.plate && <Badge color="gray">{selected.plate}</Badge>}
                 {selected.rating && <Badge color="gray">★ {Number(selected.rating).toFixed(1)}</Badge>}
+                {selected.mock_gps > 0 && <Badge color="red">Soxta GPS: {selected.mock_gps} marta</Badge>}
               </div>
+              {selected.mock_gps > 0 && (
+                <div className="faint" style={{ fontSize: 13 }}>Oxirgi soxta GPS: {ago(selected.mock_gps_at)}</div>
+              )}
               <div className="faint" style={{ fontSize: 13 }}>
                 Joylashuv: {ago(selected.updated_at)}{selected.address ? ` · ${selected.address}` : ''}
               </div>

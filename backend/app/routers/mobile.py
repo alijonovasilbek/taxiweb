@@ -2,6 +2,7 @@
 
 PLAN-ANDROID: B3 (devices), B5 (locations), B8 (version), B9 (provider/home).
 """
+import logging
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -64,6 +65,7 @@ class LocPoint(BaseModel):
     heading: float | None = Field(None, ge=0, le=360)
     speed: float | None = Field(None, ge=0, le=100)  # m/s
     accuracy: float | None = Field(None, ge=0)
+    mocked: bool | None = None  # Android: nuqta soxta GPS (mock provider) dan kelgan
 
 
 class LocBatch(BaseModel):
@@ -90,6 +92,21 @@ async def post_locations(body: LocBatch, user=Depends(get_current_user), conn: a
             last = datetime.fromisoformat(raw.decode() if isinstance(raw, bytes) else raw) if raw else None
         except Exception:
             last = None
+    # Soxta GPS: bunday nuqtalar hech qachon qabul qilinmaydi; haydovchi oflayn bo'ladi (safarda bo'lsa —
+    # safar buzilmasligi uchun onlayn holati o'zgarmaydi), hisoblagich oshadi va admin xabardor qilinadi.
+    if any(p.mocked for p in body.points):
+        row = await conn.fetchrow(
+            """UPDATE drivers SET mock_location_count=mock_location_count+1, mock_location_at=NOW(),
+                      is_online = CASE WHEN is_on_ride THEN is_online ELSE false END
+               WHERE id=$1 RETURNING is_online, mock_location_count, first_name || ' ' || last_name AS full_name""", driver["id"])
+        try:
+            from app.socket_manager import sio
+            await sio.emit("driver_mock_location", {"driver_id": driver["id"], "name": row["full_name"],
+                                                    "count": row["mock_location_count"]}, room="admin")
+        except Exception:
+            pass
+        logging.getLogger(__name__).warning(f"[gps] soxta joylashuv: driver={driver['id']} marta={row['mock_location_count']}")
+        return {"accepted": 0, "is_online": row["is_online"], "mock_location": True}
     now = datetime.now(timezone.utc)
     pts = []
     for p in sorted(body.points, key=lambda x: x.ts):
