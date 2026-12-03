@@ -6,6 +6,7 @@ import { useAppStore } from '../../store/appStore';
 import { Page, Empty, Spinner, Toggle, Route } from '../../components/ui';
 import { I, ServiceIcon } from '../../components/icons';
 import { apiError, formatPrice } from '../../utils/formatters';
+import { notificationOccurred } from '../../utils/haptics';
 
 const LOCATION_EVERY_MS = 12000; // Redis'da joylashuv 30 soniya yashaydi — undan tez-tez yuboramiz
 
@@ -58,7 +59,7 @@ export default function TaxiDriver() {
     const socket = getSocket();
     const onNew = (o) => {
       setOffer(o); setLeft(o.timeout || 15);
-      try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('warning'); } catch {}
+      notificationOccurred('warning');
     };
     const onGone = ({ order_id }) => setOffer((cur) => (cur?.order_id === order_id ? null : cur));
     const onCancel = ({ order_id, reason }) => { toast("Yo'lovchi bekor qildi", reason, 'error'); onGone({ order_id }); load(); };
@@ -98,7 +99,8 @@ export default function TaxiDriver() {
 
   const act = async (fn, okMsg) => {
     setBusy(true);
-    try { await fn(); if (okMsg) toast(okMsg); await load(); } catch (e) { toast('Xatolik', apiError(e), 'error'); }
+    // okMsg yo'q qadamlar (yetib keldim, boshlash) — ekran yangilanganda titraydi
+    try { await fn(); if (okMsg) toast(okMsg, '', 'success'); await load(); if (!okMsg) notificationOccurred('success'); } catch (e) { toast('Xatolik', apiError(e), 'error'); }
     setBusy(false);
   };
   const accept = () => act(async () => { await api.put(`/orders/${offer.order_id}/accept`); setOffer(null); }, 'Buyurtma qabul qilindi');
@@ -127,7 +129,7 @@ export default function TaxiDriver() {
           <div className="bold" style={{ fontSize: 18 }}>{online ? 'Onlaynsiz' : 'Oflaynsiz'}</div>
           <div className="faint">{online ? 'Yaqin buyurtmalar shu yerga keladi' : 'Buyurtma olish uchun onlayn bo‘ling'}</div>
         </div>
-        <Toggle on={online} disabled={busy || Boolean(o)} onChange={goOnline} />
+        <Toggle label="Onlayn holat" on={online} disabled={busy || Boolean(o)} onChange={goOnline} />
       </div>
 
       {earn && (
@@ -139,7 +141,7 @@ export default function TaxiDriver() {
       )}
 
       {offer && !o && (
-        <div className="card" style={{ boxShadow: '0 0 0 2px var(--primary)' }}>
+        <div className="card" style={{ boxShadow: '0 0 0 2px var(--primary-ink)' }}>
           <div className="between mb12">
             <div className="bold" style={{ fontSize: 18 }}>Yangi buyurtma</div>
             <span className="badge orange">{left} s</span>
@@ -163,13 +165,13 @@ export default function TaxiDriver() {
             <span className="app-icon" style={{ width: 34, height: 34, borderRadius: 9, background: 'var(--grad)' }}><I n={step.icon} size={18} color="#fff" /></span>
             <div className="grow">
               <div className="bold">{step.label}</div>
-              <div className="faint">#{o.id} · {formatPrice(o.estimated_price)}</div>
+              <div className="faint num">#{o.id} · {formatPrice(o.estimated_price)}</div>
             </div>
           </div>
           <Route from={o.pickup_address} to={o.dropoff_address} />
           <div className="row mt12" style={{ gap: 8 }}>
             <span className="grow">{o.passenger_name} <span className="faint"><I n="star" size={12} /> {Number(o.passenger_rating || 5).toFixed(1)}</span></span>
-            {o.passenger_phone && <a className="btn ghost sm" href={`tel:${o.passenger_phone}`}><I n="phone" size={15} /></a>}
+            {o.passenger_phone && <a className="btn ghost sm" href={`tel:${o.passenger_phone}`} aria-label="Qo'ng'iroq"><I n="phone" size={15} /></a>}
             <a className="btn ghost sm" target="_blank" rel="noreferrer"
               href={o.status === 'in_progress' ? navLink(o.dropoff_lat, o.dropoff_lng) : navLink(o.pickup_lat, o.pickup_lng)}>
               <I n="nav" size={15} /> Yo'l

@@ -66,7 +66,7 @@ function VersionGate({ children }: { children: ReactNode }) {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, padding: 24, justifyContent: 'center', gap: 16 }}>
       <View style={{ alignItems: 'center', gap: 12 }}>
-        <Icon n="refresh" size={44} color={t.primary} />
+        <Icon n="refresh" size={44} color={t.primaryInk} />
         <T kind="title" style={{ textAlign: 'center' }}>Yangilash kerak</T>
         <T kind="muted" style={{ textAlign: 'center' }}>
           Sizdagi versiya ({appVersion()}) endi qo'llab-quvvatlanmaydi. Ishlashda davom etish uchun {data.latest} versiyasini

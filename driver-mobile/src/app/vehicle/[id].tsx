@@ -8,6 +8,7 @@ import { qk, useMyVehicles } from '../../api/hooks';
 import { BackHeader, Badge, Button, Card, ErrorNote, Icon, Row, Screen, T } from '../../components/ui';
 import { CATEGORY_NAMES, DOC_TYPES, VEHICLE_STATUS } from '../../lib/catalog';
 import { fileForm, pickPhoto } from '../../lib/photo';
+import { haptic } from '../../lib/haptics';
 import { useTheme } from '../../theme';
 
 const DOC_STATUS: Record<string, { text: string; tone: 'green' | 'orange' | 'red' | 'neutral' }> = {
@@ -47,8 +48,10 @@ export default function VehicleDetail() {
       setBusy(docType);
       if (docType === '__photo') await upload(`/vehicles/${id}/photo`, fileForm({}, file));
       else await upload(`/vehicles/${id}/documents`, fileForm({ doc_type: docType }, file));
+      haptic.confirm();
       done();
     } catch (e) {
+      haptic.reject();
       setErr(e instanceof Error ? e.message : 'Yuklab bo‘lmadi');
     } finally {
       setBusy(null);
@@ -127,7 +130,7 @@ export default function VehicleDetail() {
 
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Icon n="vehicles" size={20} color={t.primary} />
+          <Icon n="vehicles" size={20} color={t.primaryInk} />
           <T style={{ flex: 1 }}>Transport rasmi {v.photo_url ? '✅' : '(mijozlar ko‘radi)'}</T>
         </View>
         <Button title={v.photo_url ? 'Rasmni almashtirish' : 'Rasm yuklash'} kind="secondary" loading={busy === '__photo'} onPress={() => uploadDoc('__photo')} />

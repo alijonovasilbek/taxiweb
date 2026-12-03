@@ -10,6 +10,7 @@ import { BackHeader, Badge, Button, Card, ErrorNote, Row, Screen, T, money } fro
 import { CATEGORY_NAMES, SERVICE_CATEGORIES, SERVICE_NAMES } from '../../lib/catalog';
 import { OFFER_STATUS, REQUEST_STATUS, fmtDateTime } from '../../lib/format';
 import { callPhone, openNavigator } from '../../lib/navigator';
+import { haptic } from '../../lib/haptics';
 import { useTheme } from '../../theme';
 
 /** So'rov: tafsilot → taklif berish / yangilash / qaytarib olish; tanlangan bo'lsa — boshlash, yakunlash */
@@ -45,7 +46,9 @@ export default function RequestDetail() {
     setErr(null);
     try {
       await fn();
+      haptic.confirm();
     } catch (e) {
+      haptic.reject();
       setErr(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setBusy(null);

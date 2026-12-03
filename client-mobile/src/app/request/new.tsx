@@ -9,6 +9,7 @@ import { qk, useCatalog, useMe } from '../../api/hooks';
 import { Chips, Field, Input, Stepper } from '../../components/form';
 import { PlacePicker, type Place } from '../../components/PlacePicker';
 import { BackHeader, Button, Card, ErrorNote, money, Screen, T } from '../../components/ui';
+import { haptic } from '../../lib/haptics';
 import { font, useTheme } from '../../theme';
 
 const UNITS = [{ value: 'hour', label: 'soat' }, { value: 'shift', label: 'smena' }, { value: 'day', label: 'kun' }];
@@ -89,9 +90,11 @@ export default function RequestNew() {
           phone: phone || null,
         },
       });
+      haptic.confirm();
       void qc.invalidateQueries({ queryKey: qk.requests });
       router.replace({ pathname: '/request/[id]', params: { id: String(r.id) } });
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : "So'rov yuborilmadi");
     } finally {
       setBusy(false);
@@ -143,7 +146,7 @@ export default function RequestNew() {
       {estimate && canEstimate ? (
         <Card style={{ backgroundColor: t.primarySoft }}>
           <T kind="small">Taxminiy narx</T>
-          <T style={{ fontFamily: font.heavy, fontSize: 22, color: t.primary }}>{money(estimate)}</T>
+          <T style={{ fontFamily: font.heavy, fontSize: 22, color: t.primaryInk }}>{money(estimate)}</T>
         </Card>
       ) : null}
       <ErrorNote error={error} />

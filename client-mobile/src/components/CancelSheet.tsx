@@ -5,12 +5,12 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { api } from '../api/client';
+import { haptic } from '../lib/haptics';
 import { font, useTheme } from '../theme';
-import { Button, ErrorNote, Grabber } from './ui';
+import { Button, ErrorNote, Sheet } from './ui';
 
 type Role = 'passenger' | 'driver';
 type Reason = { code: string; label: string };
@@ -60,9 +60,11 @@ export function CancelSheet({ role, visible, onClose, onConfirm, note }: {
     setError(null);
     try {
       await onConfirm(code, code === 'other' ? text.trim() || null : null);
+      haptic.confirm();
       setCode(null);
       setText('');
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : "Bekor qilib bo'lmadi");
     } finally {
       setBusy(false);
@@ -70,21 +72,18 @@ export function CancelSheet({ role, visible, onClose, onConfirm, note }: {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <SafeAreaView edges={['bottom']} style={[s.sheet, { backgroundColor: t.sheet }]}>
-          <Grabber />
-          <Text style={[s.title, { color: t.text }]}>Nega bekor qilyapsiz?</Text>
+    <Sheet visible={visible} onClose={onClose} dim={0.35} style={[s.sheet, { backgroundColor: t.sheet }]}
+      header={<Text accessibilityRole="header" style={[s.title, { color: t.text }]}>Nega bekor qilyapsiz?</Text>}>
           {note ? <Text style={[s.note, { color: t.muted }]}>{note}</Text> : null}
           <View style={{ gap: 8 }}>
             {list.map((r) => {
               const on = r.code === code;
               return (
-                <Pressable key={r.code} onPress={() => setCode(r.code)} accessibilityState={{ selected: on }}
-                  style={[s.row, { borderColor: on ? t.primary : t.line, backgroundColor: on ? t.primarySoft : t.card }]}>
-                  <View style={[s.radio, { borderColor: on ? t.primary : t.grabber }]}>
-                    {on ? <View style={[s.dot, { backgroundColor: t.primary }]} /> : null}
+                <Pressable key={r.code} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                  onPress={() => { if (!on) haptic.tick(); setCode(r.code); }}
+                  style={[s.row, { borderColor: on ? t.primaryInk : t.line, backgroundColor: on ? t.primarySoft : t.card }]}>
+                  <View style={[s.radio, { borderColor: on ? t.primaryInk : t.grabber }]}>
+                    {on ? <View style={[s.dot, { backgroundColor: t.primaryInk }]} /> : null}
                   </View>
                   <Text style={[s.label, { color: t.text }]}>{r.label}</Text>
                 </Pressable>
@@ -100,18 +99,15 @@ export function CancelSheet({ role, visible, onClose, onConfirm, note }: {
             <Button title="Ortga" kind="secondary" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Bekor qilish" kind="danger" disabled={!code} loading={busy} onPress={confirm} style={{ flex: 1.4 }} />
           </View>
-        </SafeAreaView>
-      </KeyboardAvoidingView>
-    </Modal>
+    </Sheet>
   );
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingTop: 12, gap: 14 },
   title: { fontFamily: font.heavy, fontSize: 22, letterSpacing: -0.4 },
   note: { fontFamily: font.medium, fontSize: 14, marginTop: -6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 52, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1.5 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1.5 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 10, height: 10, borderRadius: 5 },
   label: { fontFamily: font.semibold, fontSize: 15, flex: 1 },

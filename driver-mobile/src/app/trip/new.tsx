@@ -8,6 +8,7 @@ import { Chips, Field, Input, Stepper } from '../../components/form';
 import { PlacePicker, type Place } from '../../components/PlacePicker';
 import { SeatLegend, SeatMap, layoutRows, type SeatLayout } from '../../components/SeatMap';
 import { BackHeader, Button, Card, Empty, ErrorNote, Screen, T, money } from '../../components/ui';
+import { haptic } from '../../lib/haptics';
 import { CARPOOL_CATEGORIES, CATEGORY_NAMES } from '../../lib/catalog';
 
 const DAY_LABELS = ['Bugun', 'Ertaga', 'Indinga'];
@@ -98,10 +99,12 @@ export default function NewTrip() {
           ...(layout ? { seat_layout: layout.code, blocked_seats: blocked.filter((c) => layout.rows.flat().includes(c)), front_seat_price: fp } : {}),
         },
       });
+      haptic.confirm();
       void qc.invalidateQueries({ queryKey: tripKeys.my });
       void qc.invalidateQueries({ queryKey: qk.home });
       router.replace({ pathname: '/trip/[id]', params: { id: String(trip.id) } });
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setBusy(false);

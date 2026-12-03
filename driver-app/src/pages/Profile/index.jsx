@@ -24,7 +24,7 @@ export default function Profile() {
     <div style={{ minHeight: '100vh', background: '#F1F5F9' }}>
 
       {/* Header */}
-      <div style={{ background: '#2563EB', padding: '20px 20px 60px', borderRadius: '0 0 28px 28px' }}>
+      <div style={{ background: '#7b1e3a', padding: '20px 20px 60px', borderRadius: '0 0 28px 28px' }}>
         <button onClick={() => navigate(-1)} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: 10, padding: '8px 12px', cursor: 'pointer', color: '#fff', fontSize: 16, marginBottom: 12 }}>
           ← Orqaga
         </button>
@@ -40,12 +40,12 @@ export default function Profile() {
       {/* Stats */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, padding: '0 16px', marginTop: -28 }}>
         <div style={{ background: '#fff', borderRadius: 14, padding: 16, textAlign: 'center', boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#2563EB' }}>{driver?.total_rides || 0}</div>
-          <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>Jami sayohatlar</div>
+          <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 24, fontWeight: 700, color: '#7b1e3a' }}>{driver?.total_rides || 0}</div>
+          <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Jami sayohatlar</div>
         </div>
         <div style={{ background: '#fff', borderRadius: 14, padding: 16, textAlign: 'center', boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#F59E0B' }}>⭐ {driver?.rating || '5.0'}</div>
-          <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>Reyting</div>
+          <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 24, fontWeight: 700, color: '#F59E0B' }}>⭐ {driver?.rating || '5.0'}</div>
+          <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Reyting</div>
         </div>
       </div>
 
@@ -68,9 +68,9 @@ export default function Profile() {
 
       <div style={{ margin: '12px 16px' }}>
         <div style={{ background: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 1px 8px rgba(0,0,0,0.06)' }}>
-          <div style={{ fontSize: 12, color: '#94A3B8', marginBottom: 4 }}>Jami daromad</div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: '#1E293B' }}>
-            {new Intl.NumberFormat('uz-UZ').format(driver?.total_earnings || 0)} <span style={{ fontSize: 14, color: '#94A3B8', fontWeight: 400 }}>so'm</span>
+          <div style={{ fontSize: 12, color: '#64748B', marginBottom: 4 }}>Jami daromad</div>
+          <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 22, fontWeight: 700, color: '#1E293B' }}>
+            {new Intl.NumberFormat('uz-UZ').format(driver?.total_earnings || 0)} <span style={{ fontSize: 14, color: '#64748B', fontWeight: 400 }}>so'm</span>
           </div>
         </div>
       </div>

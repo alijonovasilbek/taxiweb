@@ -6,6 +6,7 @@ import { api } from '../../api/client';
 import { qk } from '../../api/hooks';
 import { Chips, Field, Input } from '../../components/form';
 import { BackHeader, Button, ErrorNote, Screen, T } from '../../components/ui';
+import { haptic } from '../../lib/haptics';
 import { CARGO_CATS, CATEGORY_GROUPS, CATEGORY_NAMES, PASSENGER_CATS } from '../../lib/catalog';
 
 /** Yangi transport (backend POST /vehicles). Saqlangach — hujjatlarni yuklash sahifasiga o'tiladi. */
@@ -41,10 +42,12 @@ export default function NewVehicle() {
           color: color.trim() || null, year: y, seats: num(seats), capacity_kg: num(capacity),
         },
       });
+      haptic.confirm();
       void qc.invalidateQueries({ queryKey: qk.vehicles });
       void qc.invalidateQueries({ queryKey: qk.home });
       router.replace({ pathname: '/vehicle/[id]', params: { id: String(v.id) } });
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setBusy(false);

@@ -138,7 +138,7 @@ export default function YandexMap({ center, focus, zoom = 14, markers = [], rout
     const group = new ymaps.GeoObjectCollection();
     if (!approx) group.add(new ymaps.Polyline(coords, {}, { strokeColor: '#ffffff', strokeWidth: 9, strokeOpacity: 0.9 }));
     group.add(new ymaps.Polyline(coords, {}, {
-      strokeColor: '#8c1c3a', strokeWidth: approx ? 4 : 6, strokeStyle: approx ? 'dash' : 'solid', strokeOpacity: 0.95,
+      strokeColor: '#7b1e3a', strokeWidth: approx ? 4 : 6, strokeStyle: approx ? 'dash' : 'solid', strokeOpacity: 0.95,
     }));
     map.geoObjects.add(group);
     routeObjRef.current = group;

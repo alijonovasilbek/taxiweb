@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../api/client';
 import { font, radius, useTheme } from '../theme';
-import { Button, Icon, T } from './ui';
+import { Button, Icon, T, useReducedMotion } from './ui';
 
 export type Place = { address: string; lat: number; lng: number };
 type Suggest = { title: string; subtitle?: string; address?: string; lat?: number; lng?: number; uri?: string; popular?: boolean };
@@ -31,7 +31,7 @@ export function PlacePicker({ label, value, onChange }: { label: string; value: 
         onPress={() => setOpen(true)}
         style={{ backgroundColor: t.card, borderRadius: radius.md, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: t.line }}
       >
-        <Icon n="pin" size={20} color={t.primary} />
+        <Icon n="pin" size={20} color={t.primaryInk} />
         <View style={{ flex: 1 }}>
           <T kind="small">{label}</T>
           <T numberOfLines={1} color={value ? t.text : t.faint}>{value?.address ?? 'Tanlang'}</T>
@@ -44,6 +44,7 @@ export function PlacePicker({ label, value, onChange }: { label: string; value: 
 
 function SearchModal({ onClose, onPick }: { onClose: () => void; onPick: (p: Place) => void }) {
   const t = useTheme();
+  const reduced = useReducedMotion();
   const [text, setText] = useState('');
   const [items, setItems] = useState<Suggest[]>([]);
   const [busy, setBusy] = useState(false);
@@ -108,7 +109,7 @@ function SearchModal({ onClose, onPick }: { onClose: () => void; onPick: (p: Pla
   };
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal visible animationType={reduced ? 'fade' : 'slide'} onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: t.bg, padding: 16, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <TextInput
@@ -122,7 +123,7 @@ function SearchModal({ onClose, onPick }: { onClose: () => void; onPick: (p: Pla
           <Button title="Yopish" kind="ghost" onPress={onClose} />
         </View>
         <Button title="Hozirgi joylashuvim" kind="secondary" icon="pin" onPress={current} />
-        {busy ? <ActivityIndicator color={t.primary} /> : null}
+        {busy ? <ActivityIndicator color={t.primaryInk} /> : null}
         {error ? <T color={t.redInk}>{error}</T> : null}
         <FlatList
           data={text.trim().length >= 2 ? items : []}

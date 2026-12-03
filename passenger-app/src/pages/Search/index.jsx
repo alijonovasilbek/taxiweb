@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
-import { Page, Chips, Spinner, Empty, Rating, Field } from '../../components/ui';
+import { Page, Chips, Spinner, Empty, Rating, Field, Toggle } from '../../components/ui';
 import LocationPicker from '../../components/LocationPicker';
 import { useAppStore } from '../../store/appStore';
 import { formatDistance, formatPrice, toInputDate, apiError } from '../../utils/formatters';
@@ -59,7 +59,7 @@ export default function Search() {
   const cats = service === 'cargo' || service === 'equipment' ? categoriesFor(service) : [];
 
   return (
-    <Page title="Smart qidiruv" sub="Joylashuv, vaqt va talabga mos takliflar" back={false} nav>
+    <Page title="Smart qidiruv" sub="Joylashuv, vaqt va talabga mos takliflar" nav>
       <div className="card">
         <div className="row">
           <input className="input" value={q} placeholder="Labo, ekskavator, Namangan..." onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && run()} />
@@ -81,7 +81,7 @@ export default function Search() {
             </Field>
             <div className="between mb12">
               <span className="muted">Faqat hozir bo'shlar</span>
-              <button className={`switch${availableOnly ? ' on' : ''}`} onClick={() => setAvailableOnly(!availableOnly)} />
+              <Toggle label="Faqat hozir bo'shlar" on={availableOnly} onChange={setAvailableOnly} />
             </div>
             <button className="btn block secondary" onClick={run}>Qo'llash</button>
           </div>

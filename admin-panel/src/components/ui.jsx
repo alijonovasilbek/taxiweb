@@ -182,8 +182,8 @@ export function Tabs({ value, onChange, items }) {
   );
 }
 
-export function Switch({ on, onChange, disabled, title }) {
-  return <button type="button" className={`switch${on ? ' on' : ''}`} disabled={disabled} title={title} aria-pressed={!!on}
+export function Switch({ on, onChange, disabled, title, label }) {
+  return <button type="button" className={`switch${on ? ' on' : ''}`} disabled={disabled} title={title} role="switch" aria-checked={!!on} aria-label={label || title}
     onClick={(e) => { e.stopPropagation(); onChange(!on); }} />;
 }
 

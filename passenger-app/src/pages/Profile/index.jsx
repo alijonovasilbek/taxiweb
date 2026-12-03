@@ -7,10 +7,12 @@ import { Field, NavBar, Toggle, ModeSwitch } from '../../components/ui';
 import { I, ServiceIcon } from '../../components/icons';
 import { apiError } from '../../utils/formatters';
 import { usePhoneShare } from '../../hooks/usePhoneShare';
+import { resolveTheme, setTheme } from '../../utils/theme';
+import { selectionChanged } from '../../utils/haptics';
 
 const SQ = {
-  bell: '#ff3b30', truck: '#8c1c3a', calendar: '#ff9500', provider: '#c98a1f', star: '#ffcc00', taxi: '#34c759',
-  user: '#8e8e93', users: '#34c759', parcel: '#8c1c3a', tractor: '#ff9500', sparkles: '#c98a1f',
+  bell: '#ff3b30', truck: '#7b1e3a', calendar: '#ff9500', provider: '#c98a1f', star: '#ffcc00', taxi: '#34c759',
+  user: '#8e8e93', users: '#34c759', parcel: '#7b1e3a', tractor: '#ff9500', sparkles: '#c98a1f',
 };
 const HOME_WIDGETS = [
   { code: 'taxi', name: 'Taksi' },
@@ -43,6 +45,7 @@ const MenuItem = ({ icon, title, sub, onClick, badge }) => (
 );
 
 export default function Profile() {
+  const [theme, setThemeState] = useState(() => document.documentElement.dataset.theme || resolveTheme());
   const navigate = useNavigate();
   const { user, fetchMe, setUser } = useUserStore();
   const { catalog, loadCatalog, toast, unread } = useAppStore();
@@ -70,7 +73,7 @@ export default function Profile() {
       await api.put('/users/me', { company_name: form.company_name || null, bio: form.bio || null });
       const { data } = await api.put('/users/me/roles', { roles });
       setUser({ ...user, ...data });
-      toast('Profil saqlandi');
+      toast('Profil saqlandi', '', 'success');
     } catch (e) {
       toast('Xatolik', apiError(e), 'error');
     } finally {
@@ -119,7 +122,7 @@ export default function Profile() {
             <div className="l">Ijrochi ({user?.provider_reviews || 0})</div>
           </div>
           <div className="stat-pill">
-            <div className="v" style={{ color: 'var(--primary)' }}>{(stats.requests || 0) + (stats.bookings || 0) + (user?.total_rides || 0)}</div>
+            <div className="v" style={{ color: 'var(--primary-ink)' }}>{(stats.requests || 0) + (stats.bookings || 0) + (user?.total_rides || 0)}</div>
             <div className="l">Buyurtmalar</div>
           </div>
         </div>
@@ -137,6 +140,16 @@ export default function Profile() {
           <MenuItem icon="taxi" title="Taksi tarixi" onClick={() => navigate('/history')} />
         </div>
 
+        <div className="section-title">Mavzu</div>
+        <div className="tabs" role="radiogroup" aria-label="Mavzu">
+          {[['light', 'sun', 'Kunduzgi'], ['dark', 'moon', 'Tungi']].map(([code, icon, label]) => (
+            <button key={code} role="radio" aria-checked={theme === code} className={`tab${theme === code ? ' active' : ''}`}
+              onClick={() => { if (theme !== code) selectionChanged(); setThemeState(setTheme(code)); }}>
+              <I n={icon} size={15} /> {label}
+            </button>
+          ))}
+        </div>
+
         <div className="section-title">Asosiy sahifa vidjetlari</div>
         <div className="group">
           {HOME_WIDGETS.map((w) => (
@@ -147,12 +160,12 @@ export default function Profile() {
                   <div>{w.name}</div>
                   <div className="faint">{hidden.includes(w.code) ? 'Yashirilgan' : "Ko'rinadi"}</div>
                 </div>
-                <Toggle on={!hidden.includes(w.code)} onChange={(v) => toggleWidget(w.code, v)} />
+                <Toggle label={w.name} on={!hidden.includes(w.code)} onChange={(v) => toggleWidget(w.code, v)} />
               </div>
             </div>
           ))}
         </div>
-        <div className="hint" style={{ margin: '-4px 16px 0' }}>Kerak bo'lmagan xizmatlarni asosiy sahifadan yashiring. Ular Qidiruv orqali baribir ochiladi.</div>
+        <div className="hint" style={{ margin: '-4px 16px 0' }}>Kerak bo'lmagan xizmatlarni asosiy sahifadan yashiring. Ular bosh sahifadagi qidiruv orqali baribir ochiladi.</div>
 
         <div className="section-title">Rollarim</div>
         <div className="group">
@@ -169,7 +182,7 @@ export default function Profile() {
                   </div>
                 </div>
                 {eligible.includes(r.code)
-                  ? <Toggle on={roles.includes(r.code)} disabled={r.code === 'client'} onChange={() => toggleRole(r.code)} />
+                  ? <Toggle label={r.name} on={roles.includes(r.code)} disabled={r.code === 'client'} onChange={() => toggleRole(r.code)} />
                   : (r.code !== 'company' && <I n="next" size={18} className="chev" />)}
               </div>
             </div>
@@ -187,7 +200,7 @@ export default function Profile() {
               </div>
               {phoneShare.canShare && (
                 <button className="btn secondary" style={{ width: 'auto', padding: '0 14px' }} disabled={phoneShare.busy}
-                  onClick={async () => { if (await phoneShare.share()) toast('Raqam yangilandi'); }}>
+                  onClick={async () => { if (await phoneShare.share()) toast('Raqam yangilandi', '', 'success'); }}>
                   Yangilash
                 </button>
               )}

@@ -100,10 +100,10 @@ export default function LocationPicker({ label, value, onChange, placeholder = '
       {(items.length > 0 || showPresets) && (
         <div className="suggest">
           {showPresets && (
-            <div className="suggest-item" onMouseDown={useMyLocation}><I n="nav" size={16} color="var(--primary)" /> {locating ? 'Aniqlanmoqda...' : 'Joriy joylashuvim'}</div>
+            <div className="suggest-item" onMouseDown={useMyLocation}><I n="nav" size={16} color="var(--primary-ink)" /> {locating ? 'Aniqlanmoqda...' : 'Joriy joylashuvim'}</div>
           )}
           {showPresets && HAS_MAP_KEY && (
-            <div className="suggest-item" onMouseDown={() => { setMapPoint(value || null); setMapOpen(true); }}><I n="map" size={16} color="var(--primary)" /> Xaritadan tanlash</div>
+            <div className="suggest-item" onMouseDown={() => { setMapPoint(value || null); setMapOpen(true); }}><I n="map" size={16} color="var(--primary-ink)" /> Xaritadan tanlash</div>
           )}
           {(showPresets ? PRESET_PLACES.map((p) => ({ preset: p, title: p.address })) : items).map((it, i) => (
             <div key={i} className="suggest-item" onMouseDown={() => choose(it)}>

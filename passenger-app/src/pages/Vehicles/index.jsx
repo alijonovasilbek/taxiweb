@@ -19,7 +19,7 @@ function DocUpload({ vehicle, onDone, onClose }) {
     fd.append('file', file);
     try {
       await api.post(`/vehicles/${vehicle.id}/documents`, fd);
-      toast('Hujjat yuklandi', 'Admin tekshiradi');
+      toast('Hujjat yuklandi', 'Admin tekshiradi', 'success');
       onDone();
     } catch (e) { toast('Xatolik', apiError(e), 'error'); } finally { setBusy(false); }
   };
@@ -69,9 +69,10 @@ function VehicleCard({ v, reload }) {
   return (
     <div className="card">
       <div className="row">
-        {v.photo_url
-          ? <img className="photo" src={v.photo_url} alt="" onClick={() => photoRef.current?.click()} />
-          : <div onClick={() => photoRef.current?.click()} style={{ cursor: 'pointer' }}><CategoryIcon code={v.category} size={64} /></div>}
+        <button type="button" aria-label="Rasm yuklash" onClick={() => photoRef.current?.click()}
+          style={{ display: 'flex', flexShrink: 0, padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}>
+          {v.photo_url ? <img className="photo" src={v.photo_url} alt="" /> : <CategoryIcon code={v.category} size={64} />}
+        </button>
         <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => uploadPhoto(e.target.files?.[0])} />
         <div className="grow">
           <div className="bold">{v.model}</div>
@@ -97,7 +98,7 @@ function VehicleCard({ v, reload }) {
         {v.documents?.length > 0 && <span className="badge gray"><I n="doc" size={12} /> {v.documents.length} hujjat</span>}
       </div>
       <div className="between mt12" style={{ paddingTop: 12, borderTop: '.5px solid var(--line)' }}>
-        <div className="row"><Toggle on={v.is_available} onChange={toggle} /><span className="muted">{v.is_available ? 'Bo\'sh — buyurtma olaman' : 'Band'}</span></div>
+        <div className="row"><Toggle label="Bo'sh holati" on={v.is_available} onChange={toggle} /><span className="muted">{v.is_available ? 'Bo\'sh — buyurtma olaman' : 'Band'}</span></div>
         <div className="row" style={{ gap: 6 }}>
           <button className="btn ghost sm" onClick={() => setDocOpen(true)} aria-label="Hujjat"><I n="doc" size={16} /></button>
           <button className="btn ghost sm" onClick={() => navigate(`/vehicles/${v.id}/edit`)} aria-label="Tahrirlash"><I n="edit" size={16} /></button>

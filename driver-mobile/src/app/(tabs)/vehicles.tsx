@@ -27,7 +27,7 @@ export default function Vehicles() {
         return (
           <Card key={v.id} onPress={() => router.push({ pathname: '/vehicle/[id]', params: { id: String(v.id) } })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Icon n="vehicles" size={22} color={t.primary} />
+              <Icon n="vehicles" size={22} color={t.primaryInk} />
               <View style={{ flex: 1 }}>
                 <T kind="h2">{v.model}</T>
                 <T kind="small">{[CATEGORY_NAMES[v.category] ?? v.category, v.plate_number, v.color].filter(Boolean).join(' · ')}</T>

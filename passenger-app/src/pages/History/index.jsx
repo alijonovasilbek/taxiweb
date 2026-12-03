@@ -7,7 +7,7 @@ import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/ic
 const STATUS_MAP = {
   completed: { label: 'Tugadi', color: '#16A34A', bg: '#F0FDF4' },
   cancelled: { label: 'Bekor', color: '#DC2626', bg: '#FEF2F2' },
-  in_progress: { label: 'Davom etmoqda', color: 'var(--primary)', bg: 'var(--primary-soft)' },
+  in_progress: { label: 'Davom etmoqda', color: 'var(--primary-ink)', bg: 'var(--primary-soft)' },
 };
 
 export default function History() {
@@ -60,7 +60,7 @@ export default function History() {
                 </div>
               </div>
               {ride.final_price && (
-                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--primary)' }}>{formatPrice(ride.final_price)}</div>
+                <div className="num" style={{ fontSize: 16, fontWeight: 700, color: 'var(--primary-ink)' }}>{formatPrice(ride.final_price)}</div>
               )}
             </div>
           );

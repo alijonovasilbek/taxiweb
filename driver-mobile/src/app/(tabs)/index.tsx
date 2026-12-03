@@ -126,7 +126,7 @@ export default function Home() {
       ) : null}
 
       {data?.active_order ? (
-        <Card onPress={() => router.push('/taxi')} style={{ borderWidth: 2, borderColor: t.primary }}>
+        <Card onPress={() => router.push('/taxi')} style={{ borderWidth: 2, borderColor: t.primaryInk }}>
           <Badge text="Faol buyurtma" tone="brand" />
           <T kind="h2">{ORDER_STATUS[data.active_order.status] ?? data.active_order.status}</T>
           <T kind="muted" numberOfLines={1}>📍 {data.active_order.pickup_address}</T>
@@ -218,7 +218,7 @@ function EarningsCard({ e, cash }: { e: Earnings; cash: (v: number) => string })
             <View key={d.date} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
               <View style={{ width: '100%', height: Math.max(4, Math.round((d.total / max) * 88)), borderRadius: 8,
                 backgroundColor: today ? t.primary : t.scheme === 'dark' ? '#cfcfca' : '#3a3a38' }} />
-              <Text style={{ fontFamily: font.medium, fontSize: 12, color: today ? t.onInk : '#a8a8a3' }}>{DAYS[d.weekday]}</Text>
+              <Text style={{ fontFamily: font.medium, fontSize: 12, color: today ? t.onInk : t.scheme === 'dark' ? '#5f5f5f' : '#a8a8a3' }}>{DAYS[d.weekday]}</Text>
             </View>
           );
         })}
@@ -240,16 +240,16 @@ function MiniStat({ label, value }: { label: string; value: string }) {
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   greet: { fontFamily: font.medium, fontSize: 14 },
-  period: { height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  period: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   periodText: { fontFamily: font.semibold, fontSize: 14 },
   dark: { borderRadius: 24, padding: 20, gap: 18 },
   darkLabel: { fontFamily: font.medium, fontSize: 14, color: '#cfcfcf' },
-  darkValue: { fontFamily: font.heavy, fontSize: 38, letterSpacing: -1.2 },
+  darkValue: { fontFamily: font.heavy, fontSize: 38, letterSpacing: -1.2, fontVariant: ['tabular-nums'] },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, height: 110 },
   mini: { flex: 1, borderRadius: 18, padding: 14, gap: 4 },
   list: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6 },
   trip: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   tripTitle: { fontFamily: font.semibold, fontSize: 15 },
   tripSub: { fontFamily: font.medium, fontSize: 13 },
-  tripPrice: { fontFamily: font.bold, fontSize: 15 },
+  tripPrice: { fontFamily: font.bold, fontSize: 15, fontVariant: ['tabular-nums'] },
 });

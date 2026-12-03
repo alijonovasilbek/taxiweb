@@ -8,6 +8,7 @@ import { qk, useTrip } from '../../api/hooks';
 import { Field, Input, Stepper } from '../../components/form';
 import { BackHeader, Badge, Button, Card, ErrorNote, money, Row, Screen, T } from '../../components/ui';
 import { BOOKING_STATUS, fmtDateTime, TRIP_STATUS } from '../../lib/format';
+import { haptic } from '../../lib/haptics';
 import { font, useTheme } from '../../theme';
 
 export default function TripDetail() {
@@ -28,9 +29,11 @@ export default function TripDetail() {
     setError(null);
     try {
       await fn();
+      haptic.confirm();
       await q.refetch();
       void qc.invalidateQueries({ queryKey: qk.bookings });
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setBusy(false);
@@ -41,7 +44,7 @@ export default function TripDetail() {
     return (
       <Screen>
         <BackHeader title="Qatnov" onBack={() => router.back()} />
-        {q.isError ? <ErrorNote error={q.error} /> : <ActivityIndicator color={t.primary} />}
+        {q.isError ? <ErrorNote error={q.error} /> : <ActivityIndicator color={t.primaryInk} />}
       </Screen>
     );
   }
@@ -58,7 +61,7 @@ export default function TripDetail() {
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Badge text={TRIP_STATUS[trip.status]?.text ?? trip.status} tone={TRIP_STATUS[trip.status]?.tone ?? 'neutral'} />
-          <T style={{ fontFamily: font.heavy, color: t.primary, fontSize: 20 }}>{money(trip.price_per_seat)} <T kind="small">/ o'rin</T></T>
+          <T style={{ fontFamily: font.heavy, color: t.primaryInk, fontSize: 20 }}>{money(trip.price_per_seat)} <T kind="small">/ o'rin</T></T>
         </View>
         <T>{trip.from_address}</T>
         <T kind="muted">→ {trip.to_address}</T>
@@ -109,7 +112,7 @@ export default function TripDetail() {
             <>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <T kind="muted">Jami</T>
-                <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(total)}</T>
+                <T style={{ fontFamily: font.heavy, color: t.primaryInk }}>{money(total)}</T>
               </View>
               <Button title="Bron qilish" icon="check" loading={busy}
                 onPress={() => act(() => api(`/carpool/trips/${trip.id}/book`, { method: 'POST', body: { seats, pickup_note: note || null } }))} />

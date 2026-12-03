@@ -101,45 +101,45 @@ export default function ActiveRide() {
       </div>
 
       <div style={{ background: '#E8F5E9', borderRadius: 16, padding: 16, marginBottom: 16, textAlign: 'center' }}>
-        <div style={{ fontSize: 16, fontWeight: 600, color: '#388E3C' }}>{currentStep.label}</div>
+        <div style={{ fontSize: 16, fontWeight: 600, color: '#1e7a38' }}>{currentStep.label}</div>
       </div>
 
       <div style={{ background: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', flex: 1 }}>
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, color: '#888' }}>Chiqish joyi</div>
+          <div style={{ fontSize: 12, color: '#5f5f66' }}>Chiqish joyi</div>
           <div style={{ fontWeight: 500 }}>{activeRide.pickup?.address}</div>
         </div>
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, color: '#888' }}>Borish joyi</div>
+          <div style={{ fontSize: 12, color: '#5f5f66' }}>Borish joyi</div>
           <div style={{ fontWeight: 500 }}>{activeRide.dropoff?.address}</div>
         </div>
         {route?.distance_km > 0 && (
           <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
             <div style={{ flex: 1, background: '#f5f5f5', borderRadius: 10, padding: 10, textAlign: 'center' }}>
-              <div style={{ fontSize: 12, color: '#888' }}>Masofa</div>
-              <div style={{ fontWeight: 600 }}>{route.distance_km.toFixed(1)} km</div>
+              <div style={{ fontSize: 12, color: '#5f5f66' }}>Masofa</div>
+              <div style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{route.distance_km.toFixed(1)} km</div>
             </div>
             <div style={{ flex: 1, background: '#f5f5f5', borderRadius: 10, padding: 10, textAlign: 'center' }}>
-              <div style={{ fontSize: 12, color: '#888' }}>Vaqt</div>
-              <div style={{ fontWeight: 600 }}>{route.duration_min} min</div>
+              <div style={{ fontSize: 12, color: '#5f5f66' }}>Vaqt</div>
+              <div style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{route.duration_min} min</div>
             </div>
           </div>
         )}
-        <div style={{ fontSize: 18, fontWeight: 700, color: '#1976D2', marginTop: 8 }}>
+        <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 18, fontWeight: 700, color: '#7b1e3a', marginTop: 8 }}>
           {new Intl.NumberFormat('uz-UZ').format(activeRide.price)} so'm
         </div>
       </div>
 
       <button onClick={openNavigation} style={{
         marginTop: 12, width: '100%', padding: 13, fontSize: 15, fontWeight: 500,
-        background: '#fff', border: '1.5px solid #2196F3', color: '#2196F3', borderRadius: 12, cursor: 'pointer',
+        background: '#fff', border: '1.5px solid #7b1e3a', color: '#7b1e3a', borderRadius: 12, cursor: 'pointer',
       }}>
         🗺️ Navigatsiyani ochish
       </button>
 
       <button disabled={loading} onClick={handleAction} style={{
         marginTop: 10, width: '100%', padding: 15, fontSize: 16, fontWeight: 600,
-        background: rideStatus === 'in_progress' ? '#4CAF50' : '#2196F3',
+        background: rideStatus === 'in_progress' ? '#1e7a38' : '#7b1e3a',
         color: '#fff', border: 'none', borderRadius: 12, cursor: 'pointer',
       }}>
         {loading ? 'Yuklanmoqda...' : currentStep.btnLabel}

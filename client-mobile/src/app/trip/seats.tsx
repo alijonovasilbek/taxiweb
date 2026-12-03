@@ -14,6 +14,7 @@ import { qk, type Trip } from '../../api/hooks';
 import { SeatLegend, SeatMap } from '../../components/SeatMap';
 import { Button, ErrorNote, Icon, money } from '../../components/ui';
 import { fmtDateTime } from '../../lib/format';
+import { haptic } from '../../lib/haptics';
 import { font, useTheme } from '../../theme';
 
 const short = (a: string) => (a || '').split(',')[0];
@@ -46,10 +47,12 @@ export default function ChooseSeats() {
     setError(null);
     try {
       await api(`/carpool/trips/${tripId}/book`, { method: 'POST', body: { seat_codes: chosen, pickup_note: note || null } });
+      haptic.confirm();
       void qc.invalidateQueries({ queryKey: qk.trip(tripId) });
       void qc.invalidateQueries({ queryKey: qk.bookings });
       router.back();
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : 'Xatolik');
       void q.refetch();
     } finally {
@@ -60,7 +63,7 @@ export default function ChooseSeats() {
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={12} style={[s.backBtn, { backgroundColor: t.card, borderColor: t.line }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Orqaga" onPress={() => router.back()} hitSlop={12} style={[s.backBtn, { backgroundColor: t.card, borderColor: t.line }]}>
           <Icon n="back" size={22} />
         </Pressable>
         <View style={{ flex: 1 }}>
@@ -74,7 +77,7 @@ export default function ChooseSeats() {
       </View>
 
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 16, gap: 18, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false}>
-        {!trip ? (q.isError ? <ErrorNote error={q.error} /> : <ActivityIndicator color={t.primary} style={{ marginTop: 40 }} />) : !map ? (
+        {!trip ? (q.isError ? <ErrorNote error={q.error} /> : <ActivityIndicator color={t.primaryInk} style={{ marginTop: 40 }} />) : !map ? (
           <ErrorNote error="Bu qatnovda o'rindiq sxemasi yo'q" />
         ) : (
           <>
@@ -115,5 +118,5 @@ const s = StyleSheet.create({
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   pTitle: { fontFamily: font.bold, fontSize: 15 },
   pSub: { fontFamily: font.medium, fontSize: 12 },
-  price: { fontFamily: font.heavy, fontSize: 20 },
+  price: { fontFamily: font.heavy, fontSize: 20, fontVariant: ['tabular-nums'] },
 });

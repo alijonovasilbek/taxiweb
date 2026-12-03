@@ -8,7 +8,6 @@ import { I, ServiceIcon } from '../../components/icons';
 import api from '../../services/api';
 import { SERVICE_ROUTES } from '../../utils/constants';
 import { formatDateTime } from '../../utils/formatters';
-import { resolveTheme, setTheme } from '../../utils/theme';
 
 /** Asosiy sahifa — dizayn maketi bo'yicha (kunduzgi va tungi mavzu: styles.css → .home-*) */
 export default function Home() {
@@ -18,7 +17,6 @@ export default function Home() {
   const { catalog, unread, loadCatalog } = useAppStore();
   const [requests, setRequests] = useState([]);
   const [bookings, setBookings] = useState([]);
-  const [theme, setThemeState] = useState(() => document.documentElement.dataset.theme || resolveTheme());
 
   // Ijrochi rejimida ilova ochilganda — ijrochi paneli
   const { mode } = useMode();
@@ -47,19 +45,13 @@ export default function Home() {
             <span className="home-logo"><svg viewBox="0 0 69 69" width="20" height="20" aria-hidden="true"><path d="M0 32A32 32 0 0 1 32 0V32Z" fill="#b02a52"/><path d="M37 0H53A16 16 0 0 1 53 32H37Z" fill="#b02a52"/><path d="M0 37H32V69A32 32 0 0 1 0 37Z" fill="#b02a52"/><circle cx="53.5" cy="53.5" r="9.5" fill="#fff"/></svg></span>
             <span className="home-brand">Chortoq Services</span>
           </div>
-          <div className="row" style={{ gap: 8 }}>
-            <button className="home-bell" onClick={() => setThemeState(setTheme(theme === 'dark' ? 'light' : 'dark'))}
-              aria-label={theme === 'dark' ? 'Kunduzgi rejim' : 'Tungi rejim'}>
-              <I n={theme === 'dark' ? 'sun' : 'moon'} size={19} />
-            </button>
-            <button className="home-bell" onClick={() => navigate('/notifications')} aria-label="Bildirishnomalar">
+          <button className="home-bell" onClick={() => navigate('/notifications')} aria-label="Bildirishnomalar">
               <I n="bell" size={19} />
               {unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}
-            </button>
-          </div>
+          </button>
         </div>
         <h1>Salom, {user?.first_name || 'mehmon'}</h1>
-        <button className="home-search" onClick={() => navigate('/search')}>
+        <button className="home-search" aria-label="Qidiruv" onClick={() => navigate('/search')}>
           <I n="search" size={18} />
           <span>Labo, ekskavator, Namangan…</span>
         </button>
@@ -81,7 +73,7 @@ export default function Home() {
           <button className="home-taxi" onClick={() => go('taxi')}>
             <span className="t">Taksi</span>
             <span className="s">Qayerga boramiz?</span>
-            <span className="go"><I n="arrow-ur" size={20} stroke={2.6} /></span>
+            <span className="go"><I n="next" size={22} stroke={2.6} /></span>
             <span className="art"><I n="taxi" size={150} stroke={1.6} /></span>
           </button>
         )}
@@ -90,6 +82,7 @@ export default function Home() {
           {on('carpool') && (
             <button className="home-tile green" onClick={() => go('carpool')}>
               <span className="ic"><I n="users" size={19} stroke={2.2} /></span>
+              <I n="next" size={18} className="next" />
               <span className="t">Po'puti</span>
               <span className="d">Doimiy qatnov, bo'sh o'rinlarni baham ko'rish</span>
             </button>
@@ -97,8 +90,9 @@ export default function Home() {
           {on('cargo') && (
             <button className="home-tile blue" onClick={() => go('cargo')}>
               <span className="ic"><I n="truck" size={19} stroke={2.2} /></span>
+              <I n="next" size={18} className="next" />
               <span className="t">Yuk tashish</span>
-              <span className="d">Labo, Gazel, Isuzu va boshqalar bilan yuk tashish</span>
+              <span className="d">Labo, Gazel, Isuzu va boshqalar</span>
             </button>
           )}
         </div>
@@ -110,14 +104,14 @@ export default function Home() {
               <span className="t">Maxsus texnika</span>
               <span className="d">Ekskavator va boshqa texnikalar</span>
             </span>
-            <I n="arrow-ur" size={20} stroke={2.4} />
+            <I n="next" size={20} stroke={2.4} />
           </button>
         )}
 
         {allHidden && (
           <button className="card clickable row" style={{ border: 'none', textAlign: 'left', width: '100%', fontFamily: 'inherit', color: 'var(--text)' }}
             onClick={() => navigate('/profile')}>
-            <I n="sparkles" size={22} color="var(--primary)" />
+            <I n="sparkles" size={22} color="var(--primary-ink)" />
             <span className="grow">
               <b>Barcha vidjetlar yashirilgan</b>
               <span className="faint" style={{ display: 'block', fontSize: 13 }}>Profil → Asosiy sahifa vidjetlari</span>

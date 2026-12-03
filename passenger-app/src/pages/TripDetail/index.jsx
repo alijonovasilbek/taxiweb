@@ -10,12 +10,12 @@ import SeatMap, { SeatLegend } from '../../components/SeatMap';
 
 function ReviewModal({ bookingId, title, onClose, onDone }) {
   const { toast } = useAppStore();
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const send = async () => {
     try {
       await api.post('/reviews', { service_type: 'carpool', ref_id: bookingId, rating, comment: comment || null });
-      toast('Rahmat!', 'Bahoyingiz saqlandi');
+      toast('Rahmat!', 'Bahoyingiz saqlandi', 'success');
       onDone();
     } catch (e) { toast('Xatolik', apiError(e), 'error'); }
   };
@@ -23,7 +23,7 @@ function ReviewModal({ bookingId, title, onClose, onDone }) {
     <Modal title={title} onClose={onClose}>
       <Stars value={rating} onChange={setRating} />
       <textarea className="textarea mt12" placeholder="Izoh (ixtiyoriy)" value={comment} onChange={(e) => setComment(e.target.value)} />
-      <button className="btn block mt12" onClick={send}>Yuborish</button>
+      <button className="btn block mt12" disabled={!rating} onClick={send}>Yuborish</button>
     </Modal>
   );
 }
@@ -51,7 +51,7 @@ export default function TripDetail() {
 
   const act = async (fn, okMsg) => {
     setBusy(true);
-    try { await fn(); if (okMsg) toast(okMsg); await load(); } catch (e) { toast('Xatolik', apiError(e), 'error'); } finally { setBusy(false); }
+    try { await fn(); if (okMsg) toast(okMsg, '', 'success'); await load(); } catch (e) { toast('Xatolik', apiError(e), 'error'); } finally { setBusy(false); }
   };
 
   if (!trip) return <Page title="Qatnov"><Spinner /></Page>;
@@ -91,7 +91,7 @@ export default function TripDetail() {
               <Rating value={trip.driver_rating} count={trip.driver_reviews} />
               {trip.vehicle_model && <span className="faint">· {trip.vehicle_model} {trip.vehicle_color || ''} {trip.vehicle_plate || ''}</span>}
             </div>
-            {trip.driver_phone && <a className="bold" href={`tel:${trip.driver_phone}`} style={{ color: 'var(--primary)' }}><I n="phone" size={14} /> {trip.driver_phone}</a>}
+            {trip.driver_phone && <a className="bold" href={`tel:${trip.driver_phone}`} style={{ color: 'var(--primary-ink)' }}><I n="phone" size={14} /> {trip.driver_phone}</a>}
           </div>
           <span>›</span>
         </div>
@@ -101,7 +101,7 @@ export default function TripDetail() {
       {myB && (
         <div className="card">
           <div className="between">
-            <div className="bold">Mening bronim · {seatsTxt(myB)}{myB.amount ? ` · ${formatPrice(myB.amount)}` : ''}</div>
+            <div className="bold num">Mening bronim · {seatsTxt(myB)}{myB.amount ? ` · ${formatPrice(myB.amount)}` : ''}</div>
             <StatusBadge status={myB.status} />
           </div>
           {['pending', 'confirmed'].includes(myB.status) && (
@@ -168,9 +168,9 @@ export default function TripDetail() {
             <div key={b.id} className="card">
               <div className="between">
                 <div>
-                  <div className="bold">{b.first_name} {b.last_name || ''} · {seatsTxt(b)}{b.amount ? ` · ${formatPrice(b.amount)}` : ''}</div>
+                  <div className="bold num">{b.first_name} {b.last_name || ''} · {seatsTxt(b)}{b.amount ? ` · ${formatPrice(b.amount)}` : ''}</div>
                   <div className="row" style={{ gap: 6 }}><Rating value={b.passenger_rating} />{b.pickup_note && <span className="faint"><I n="pin" size={12} /> {b.pickup_note}</span>}</div>
-                  {b.contact_phone && <a href={`tel:${b.contact_phone}`} className="faint" style={{ color: 'var(--primary)' }}><I n="phone" size={12} /> {b.contact_phone}</a>}
+                  {b.contact_phone && <a href={`tel:${b.contact_phone}`} className="faint" style={{ color: 'var(--primary-ink)' }}><I n="phone" size={12} /> {b.contact_phone}</a>}
                 </div>
                 <StatusBadge status={b.status} />
               </div>

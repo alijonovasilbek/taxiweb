@@ -14,10 +14,11 @@ import { api } from '../../api/client';
 import { qk, useDriverActive, useProviderHome, type TaxiOrder } from '../../api/hooks';
 import { CancelSheet } from '../../components/CancelSheet';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../../components/MapView';
-import { Avatar, Button, Card, Empty, ErrorNote, Icon, IconTile, MapFab, RouteCard, Screen, T, TAB_SPACE, money } from '../../components/ui';
+import { Avatar, Button, Card, Empty, ErrorNote, GREEN_FILL, Icon, IconTile, MapFab, RouteCard, Screen, SwipeButton, T, TAB_SPACE, money, useReducedMotion } from '../../components/ui';
 import { BOT_URL } from '../../config';
 import { startup } from '../../lib/startup';
 import { balanceKey, useBalance } from '../../lib/balance';
+import { haptic } from '../../lib/haptics';
 import { useChatUnread } from '../../lib/chat';
 import { callPhone, openNavigator } from '../../lib/navigator';
 import { goOffline, goOnline, MOCK_MESSAGE, onMockLocation, syncTracking } from '../../lib/taxi';
@@ -138,7 +139,9 @@ export default function Taxi() {
     try {
       if (v) await goOnline();
       else await goOffline();
+      haptic.toggle(v);
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setToggling(false);
@@ -163,8 +166,9 @@ export default function Taxi() {
       <MapView ref={map} initial={here} markers={markers} route={route} />
 
       <SafeAreaView edges={['top']} style={s.topBar} pointerEvents="box-none">
-        <Pressable onPress={() => !toggling && !order && toggle(!online)} style={[s.pill, { backgroundColor: t.card }]}>
-          {toggling ? <ActivityIndicator size="small" color={t.primary} /> : (
+        <Pressable accessibilityRole="switch" accessibilityLabel="Liniyada" accessibilityState={{ checked: online, disabled: !!order, busy: toggling }}
+          onPress={() => !toggling && !order && toggle(!online)} style={[s.pill, { backgroundColor: t.card }]}>
+          {toggling ? <ActivityIndicator size="small" color={t.primaryInk} /> : (
             <View style={[s.switch, { backgroundColor: online ? t.green : t.grabber }]}>
               <View style={[s.knob, online ? { right: 3 } : { left: 3 }]} />
             </View>
@@ -174,7 +178,7 @@ export default function Taxi() {
         {/* Daromad bu yerda ko'rsatilmaydi — ekran yo'lovchiga ko'rinadi; faqat reyting */}
         {taxi ? (
           <View style={[s.pill, { backgroundColor: t.card, paddingLeft: 14 }]}>
-            <Icon n="star" filled size={16} color={t.primary} />
+            <Icon n="star" filled size={16} color={t.primaryInk} />
             <Text style={[s.pillText, { color: t.text }]}>{Number(taxi.rating || 5).toFixed(1).replace('.', ',')}</Text>
           </View>
         ) : null}
@@ -236,13 +240,14 @@ export default function Taxi() {
 
 /** Onlayn holat belgisi: aylanuvchi spinner o'rniga — mashina atrofida tarqaluvchi to'lqinlar (radar) */
 function Radar() {
-  const t = useTheme();
+  const reduced = useReducedMotion();
   const [a] = useState(() => new Animated.Value(0));
   useEffect(() => {
+    if (reduced) return;
     const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 2000, easing: Easing.out(Easing.ease), useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
-  }, [a]);
+  }, [a, reduced]);
   const waves = useMemo(() => [0, 0.5].map((shift) => {
     const v = Animated.modulo(Animated.add(a, shift), 1);
     return {
@@ -252,8 +257,8 @@ function Radar() {
   }), [a]);
   return (
     <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-      {waves.map((w, i) => <Animated.View key={i} style={[s.wave, { backgroundColor: t.green }, w]} />)}
-      <View style={[s.radarCore, { backgroundColor: t.green }]}><Icon n="taxi" size={22} color="#fff" /></View>
+      {reduced ? null : waves.map((w, i) => <Animated.View key={i} style={[s.wave, { backgroundColor: GREEN_FILL }, w]} />)}
+      <View style={[s.radarCore, { backgroundColor: GREEN_FILL }]}><Icon n="taxi" size={22} color="#fff" /></View>
     </View>
   );
 }
@@ -276,8 +281,11 @@ function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o
     setError(null);
     try {
       await api(`/orders/${order.id}/${step.next.path}`, { method: 'PUT' });
+      // surib tasdiqlashda tebranish surish paytida bo'lgan
+      if (step.next.path !== 'complete') haptic.confirm();
       if (step.next.path === 'complete') onDone(order);
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setBusy(false);
@@ -308,13 +316,13 @@ function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o
             {order.passenger_rating ? `★ ${Number(order.passenger_rating).toFixed(1)} · ` : ''}{PAYMENT[order.payment_method] ?? order.payment_method}
           </Text>
         </View>
-        <Pressable hitSlop={8} style={[s.call, { backgroundColor: t.card }]}
+        <Pressable accessibilityRole="button" accessibilityLabel="Xabar yozish" hitSlop={8} style={[s.call, { backgroundColor: t.card }]}
           onPress={() => router.push({ pathname: '/chat/[id]', params: { id: String(order.id), name: order.passenger_name || "Yo'lovchi" } })}>
           <Icon n="chat" size={20} color={t.text} />
           {unread > 0 ? <View style={[s.badge, { backgroundColor: t.primary, borderColor: t.fill }]}><Text style={s.badgeText}>{unread > 9 ? '9+' : unread}</Text></View> : null}
         </Pressable>
         {order.passenger_phone ? (
-          <Pressable onPress={() => callPhone(order.passenger_phone!)} hitSlop={8} style={[s.call, { backgroundColor: t.green }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Qo‘ng‘iroq qilish" onPress={() => callPhone(order.passenger_phone!)} hitSlop={8} style={[s.call, { backgroundColor: GREEN_FILL }]}>
             <Icon n="call" size={20} color="#fff" />
           </Pressable>
         ) : null}
@@ -324,11 +332,13 @@ function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o
         toSub={order.distance_km ? `Safar ${Number(order.distance_km).toFixed(1).replace('.', ',')} km${order.duration_min ? ` · ${order.duration_min} daq` : ''}` : undefined} />
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button title="Navigator" kind="secondary" icon="nav" onPress={() => openNavigator(target.lat, target.lng)} style={{ width: 140 }} />
-        {step?.next ? <Button title={step.next.label} loading={busy} onPress={next} style={{ flex: 1 }} /> : null}
+        <Button title="Navigator" kind="secondary" icon="nav" onPress={() => openNavigator(target.lat, target.lng)} style={step?.next?.path === 'complete' ? { flex: 1 } : { width: 140 }} />
+        {step?.next && step.next.path !== 'complete' ? <Button title={step.next.label} loading={busy} onPress={next} style={{ flex: 1 }} /> : null}
       </View>
+      {/* Yakunlash qaytarib bo'lmaydi — qabul qilishdagidek surib tasdiqlanadi */}
+      {step?.next?.path === 'complete' ? <SwipeButton title={step.next.label} loading={busy} onSwipe={next} /> : null}
       <ErrorNote error={error} />
-      {order.status !== 'in_progress' ? <Button title="Bekor qilish" kind="ghost" onPress={() => setCancelling(true)} style={{ height: 44 }} /> : null}
+      {order.status !== 'in_progress' ? <Button title="Bekor qilish" kind="ghost" onPress={() => setCancelling(true)} style={{ minHeight: 44 }} /> : null}
       <CancelSheet role="driver" visible={cancelling} onClose={() => setCancelling(false)} onConfirm={cancel}
         note="Yo'lovchiga xabar boradi. Tez-tez bekor qilish reytingga ta'sir qiladi." />
     </View>
@@ -338,12 +348,17 @@ function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o
 function RatePassenger({ order, onClose }: { order: TaxiOrder; onClose: () => void }) {
   const t = useTheme();
   const [sent, setSent] = useState(false);
-  const rate = async (n: number) => {
+  // Avval tanlanadi, keyin yuboriladi — noto'g'ri bosilgan yulduzni o'zgartirish mumkin
+  const [stars, setStars] = useState(0);
+  const [sending, setSending] = useState(false);
+  const rate = async () => {
+    setSending(true);
     try {
-      await api('/ratings', { method: 'POST', body: { order_id: order.id, rating: n, target_role: 'passenger' } });
+      await api('/ratings', { method: 'POST', body: { order_id: order.id, rating: stars, target_role: 'passenger' } });
     } catch {
       // takroriy baho (409) — e'tiborsiz
     }
+    haptic.confirm();
     setSent(true);
     setTimeout(onClose, 1200);
   };
@@ -360,12 +375,14 @@ function RatePassenger({ order, onClose }: { order: TaxiOrder; onClose: () => vo
           <T>Yo'lovchini baholang</T>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable key={n} onPress={() => rate(n)} hitSlop={4} style={{ padding: 4 }}>
-                <Icon n="star" filled size={36} color={t.primary} />
+              <Pressable key={n} onPress={() => { if (n !== stars) haptic.tick(); setStars(n); }} hitSlop={4} style={{ padding: 4 }}
+                accessibilityRole="radio" accessibilityState={{ checked: n === stars }} accessibilityLabel={`${n} yulduz`}>
+                <Icon n="star" filled={n <= stars} size={36} color={n <= stars ? t.primaryInk : t.faint} />
               </Pressable>
             ))}
           </View>
-          <Button title="O'tkazib yuborish" kind="ghost" onPress={onClose} style={{ alignSelf: 'stretch', height: 44 }} />
+          <Button title="Yuborish" disabled={!stars} loading={sending} onPress={rate} style={{ alignSelf: 'stretch' }} />
+          <Button title="O'tkazib yuborish" kind="ghost" onPress={onClose} style={{ alignSelf: 'stretch', minHeight: 44 }} />
         </>
       )}
     </View>
@@ -387,13 +404,13 @@ const s = StyleSheet.create({
   sub: { fontFamily: font.medium, fontSize: 13 },
   chip: { height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center' },
   chipText: { fontFamily: font.heavy, fontSize: 12, letterSpacing: 0.5 },
-  price: { fontFamily: font.heavy, fontSize: 26, letterSpacing: -0.8 },
+  price: { fontFamily: font.heavy, fontSize: 26, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
   passenger: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18 },
   block: { borderRadius: 14, padding: 12, gap: 4 },
   blockText: { fontFamily: font.semibold, fontSize: 13 },
   balRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, borderRadius: 14, paddingHorizontal: 14 },
   balText: { flex: 1, fontFamily: font.semibold, fontSize: 15 },
-  balValue: { fontFamily: font.bold, fontSize: 15 },
+  balValue: { fontFamily: font.bold, fontSize: 15, fontVariant: ['tabular-nums'] },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#fff', fontFamily: font.heavy, fontSize: 11 },
   wave: { position: 'absolute', width: 48, height: 48, borderRadius: 24 },

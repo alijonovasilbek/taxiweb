@@ -18,7 +18,7 @@ export function applyTheme() {
   document.documentElement.dataset.theme = theme;
   const tg = window.Telegram?.WebApp;
   try {
-    tg?.setHeaderColor?.(theme === 'dark' ? '#3d0816' : '#7d1531');
+    tg?.setHeaderColor?.(theme === 'dark' ? '#5a1229' : '#7b1e3a');
     tg?.setBackgroundColor?.(theme === 'dark' ? '#121014' : '#f4f1ee');
   } catch {}
   return theme;

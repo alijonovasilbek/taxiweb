@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { haptic } from '../lib/haptics';
 import { Icon, money } from './ui';
 import { font, useTheme } from '../theme';
 
@@ -133,9 +134,11 @@ export function SeatMap({ rows, mode, selected = [], onToggle, maxWidth = 300 }:
     else if (st === 'taken') { bg = seatOff; fg = t.faint; main = '—'; sub = 'Band'; }
     else if (st === 'blocked') { bg = seatOff; fg = t.faint; main = '✕'; sub = 'Yopiq'; }
     if (mode === 'view' && c.passenger) { sub = c.passenger.split(' ')[0]; main = c.code; }
-    const ring = mode === 'view' && c.passenger ? { borderWidth: 2, borderColor: t.primary } : null;
+    const ring = mode === 'view' && c.passenger ? { borderWidth: 2, borderColor: t.primaryInk } : null;
     return (
-      <Pressable key={c.code} disabled={!canPress} onPress={() => onToggle?.(c.code)}
+      <Pressable key={c.code} disabled={!canPress}
+        // tanlashda: belgilandi — yoqildi; yopishda (haydovchi): yopiq o'rindiq ochilsa — yoqildi
+        onPress={() => { haptic.toggle(mode === 'block' ? st === 'blocked' : !sel); onToggle?.(c.code); }}
         style={[s.seatWrap, { left, top, width: seatW, height: seatH }]}
         accessibilityRole="button" accessibilityLabel={`${c.code}-o'rindiq${places[c.code] ? `, ${places[c.code]}` : ''}${sub && sub !== places[c.code] ? `, ${sub}` : ''}`}
         accessibilityState={{ selected: sel, disabled: !canPress }}>

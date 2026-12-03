@@ -15,9 +15,10 @@ import { getSocket } from '../../api/socket';
 import { CancelSheet } from '../../components/CancelSheet';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../../components/MapView';
 import { dial, SafetySheet } from '../../components/SafetySheet';
-import { Avatar, Button, ErrorNote, Grabber, Icon, IconTile, MapFab, money, Plate, RouteCard, T } from '../../components/ui';
+import { Avatar, Button, ErrorNote, Icon, IconTile, MapFab, money, Plate, RouteCard, T } from '../../components/ui';
 import { useChatUnread } from '../../lib/chat';
 import { PAYMENT } from '../../lib/format';
+import { haptic } from '../../lib/haptics';
 import { font, useTheme } from '../../theme';
 
 const TOP: Record<string, string> = {
@@ -139,9 +140,11 @@ export default function Ride() {
           tariff_id: (o as TaxiOrder & { tariff_id?: number | null }).tariff_id ?? null,
         },
       });
+      haptic.confirm();
       void qc.invalidateQueries({ queryKey: qk.activeOrder });
       router.replace({ pathname: '/ride/[id]', params: { id: String(n.id) } });
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : 'Buyurtma yuborilmadi');
     } finally {
       setBusy(false);
@@ -189,13 +192,12 @@ export default function Ride() {
           <Text style={[s.statusText, { color: bad ? '#fff' : t.onInk }]} numberOfLines={1}>{TOP[status] ?? TOP.searching}</Text>
         </View>
         {driverLoc && active && status !== 'searching' ? (
-          <MapFab icon="taxi" color={t.primary} onPress={() => map.current?.center(driverLoc, 16)} />
+          <MapFab icon="taxi" color={t.primaryInk} onPress={() => map.current?.center(driverLoc, 16)} />
         ) : null}
       </SafeAreaView>
 
       <View onLayout={(e) => setSheetH(Math.round(e.nativeEvent.layout.height))}
         style={[s.sheet, { backgroundColor: t.sheet, paddingBottom: 20 + insets.bottom }]}>
-        <Grabber />
         <ScrollView contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false} bounces={false}>
           {/* Sarlavha: kelish vaqti / holat + davlat raqami */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
@@ -291,7 +293,8 @@ function Action({ icon, label, onPress, disabled, badge = 0 }: {
 function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
   const t = useTheme();
   const qc = useQueryClient();
-  const [rating, setRating] = useState(5);
+  // Boshida hech narsa tanlanmagan — tasodifiy 5 yulduz yuborilmasin
+  const [rating, setRating] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -317,9 +320,11 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
     setError(null);
     try {
       await api('/ratings', { method: 'POST', body: { order_id: order.id, rating, comment: tags.join(', ') || null, target_role: 'driver' } });
+      haptic.confirm();
       setRated(true);
       void qc.invalidateQueries({ queryKey: qk.order(order.id) });
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setBusy(false);
@@ -330,7 +335,7 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.card }}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 24, gap: 20, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'flex-end' }}>
-          <Pressable onPress={onDone} hitSlop={8} style={[s.close, { backgroundColor: t.fill }]}><Icon n="close" size={20} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={onDone} hitSlop={8} style={[s.close, { backgroundColor: t.fill }]}><Icon n="close" size={20} /></Pressable>
         </View>
 
         <View style={{ alignItems: 'center', gap: 10 }}>
@@ -364,8 +369,9 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
               </View>
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <Pressable key={n} onPress={() => setRating(n)} hitSlop={4} style={s.star} accessibilityLabel={`${n} yulduz`}>
-                    <Icon n="star" filled={n <= rating} size={38} color={n <= rating ? t.primary : t.faint} />
+                  <Pressable key={n} onPress={() => { if (n !== rating) haptic.tick(); setRating(n); }} hitSlop={4} style={s.star}
+                    accessibilityRole="radio" accessibilityState={{ checked: n === rating }} accessibilityLabel={`${n} yulduz`}>
+                    <Icon n="star" filled={n <= rating} size={38} color={n <= rating ? t.primaryInk : t.faint} />
                   </Pressable>
                 ))}
               </View>
@@ -374,8 +380,9 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
               {TAGS.map((tag) => {
                 const on = tags.includes(tag);
                 return (
-                  <Pressable key={tag} onPress={() => setTags(on ? tags.filter((x) => x !== tag) : [...tags, tag])}
-                    style={[s.tag, { borderColor: on ? t.primary : t.line, backgroundColor: on ? t.primarySoft : t.card }]}>
+                  <Pressable key={tag} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                    onPress={() => { haptic.tick(); setTags(on ? tags.filter((x) => x !== tag) : [...tags, tag]); }}
+                    style={[s.tag, { borderColor: on ? t.primaryInk : t.line, backgroundColor: on ? t.primarySoft : t.card }]}>
                     <Text style={[s.tagText, { color: t.text }]}>{tag}</Text>
                   </Pressable>
                 );
@@ -386,7 +393,7 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
 
         <View style={{ flex: 1 }} />
         <ErrorNote error={error} />
-        {rated ? <Button title="Yopish" onPress={onDone} /> : <Button title="Baholash" loading={busy} onPress={rate} />}
+        {rated ? <Button title="Yopish" onPress={onDone} /> : <Button title="Baholash" loading={busy} disabled={!rating} onPress={rate} />}
       </ScrollView>
     </SafeAreaView>
   );
@@ -411,21 +418,21 @@ const s = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   sheet: {
     position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '62%', borderTopLeftRadius: 28, borderTopRightRadius: 28,
-    paddingHorizontal: 20, paddingTop: 12, elevation: 16, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 24,
+    paddingHorizontal: 20, paddingTop: 20, elevation: 16, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 24,
   },
   kicker: { fontFamily: font.medium, fontSize: 14 },
-  big: { fontFamily: font.heavy, fontSize: 32, letterSpacing: -1 },
+  big: { fontFamily: font.heavy, fontSize: 32, letterSpacing: -1, fontVariant: ['tabular-nums'] },
   driver: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18 },
   driverName: { fontFamily: font.bold, fontSize: 16 },
   driverCar: { fontFamily: font.medium, fontSize: 13 },
   ratingPill: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 10, borderRadius: 16 },
   ratingText: { fontFamily: font.bold, fontSize: 14 },
-  action: { flex: 1, height: 64, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  action: { flex: 1, minHeight: 64, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
   actionText: { fontFamily: font.semibold, fontSize: 13 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 2 },
   footSub: { fontFamily: font.medium, fontSize: 13 },
-  footMain: { fontFamily: font.bold, fontSize: 17 },
-  cancel: { height: 44, paddingHorizontal: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  footMain: { fontFamily: font.bold, fontSize: 17, fontVariant: ['tabular-nums'] },
+  cancel: { minHeight: 44, paddingHorizontal: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   cancelText: { fontFamily: font.bold, fontSize: 14 },
   close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   doneTitle: { fontFamily: font.heavy, fontSize: 24, letterSpacing: -0.5, textAlign: 'center' },
@@ -436,6 +443,6 @@ const s = StyleSheet.create({
   statValue: { fontFamily: font.bold, fontSize: 16 },
   ask: { fontFamily: font.semibold, fontSize: 16, flexShrink: 1 },
   star: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  tag: { height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, justifyContent: 'center' },
+  tag: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, justifyContent: 'center' },
   tagText: { fontFamily: font.semibold, fontSize: 14 },
 });

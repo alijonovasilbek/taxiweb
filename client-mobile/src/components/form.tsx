@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
+import { haptic } from '../lib/haptics';
 import { font, radius, useTheme } from '../theme';
 import { T } from './ui';
 
@@ -54,8 +55,10 @@ export function Chips<V extends string | number>({ items, value, onChange }: {
         return (
           <Pressable
             key={String(it.value)}
-            onPress={() => onChange(it.value)}
-            style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.line }}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => { if (!on) haptic.tick(); onChange(it.value); }}
+            style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primaryInk : t.line }}
           >
             <T style={{ fontFamily: font.semibold, color: on ? t.onPrimary : t.text }}>{it.label}</T>
           </Pressable>
@@ -69,16 +72,19 @@ export function Stepper({ value, onChange, min = 1, max = 50 }: { value: number;
   const t = useTheme();
   const btn = (label: string, next: number, off: boolean) => (
     <Pressable
-      onPress={() => !off && onChange(next)}
+      accessibilityRole="button"
+      accessibilityLabel={label === '+' ? 'Ko‘paytirish' : 'Kamaytirish'}
+      accessibilityState={{ disabled: off }}
+      onPress={() => { if (off) return; haptic.tick(); onChange(next); }}
       style={{ width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: off ? t.fill : t.primarySoft }}
     >
-      <T style={{ fontFamily: font.heavy, fontSize: 22, color: off ? t.faint : t.primary }}>{label}</T>
+      <T style={{ fontFamily: font.heavy, fontSize: 22, color: off ? t.faint : t.primaryInk }}>{label}</T>
     </Pressable>
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       {btn('−', value - 1, value <= min)}
-      <T style={{ fontFamily: font.heavy, fontSize: 22, minWidth: 30, textAlign: 'center' }}>{value}</T>
+      <T style={{ fontFamily: font.heavy, fontSize: 22, minWidth: 30, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{value}</T>
       {btn('+', value + 1, value >= max)}
     </View>
   );

@@ -11,6 +11,7 @@ import { useBookings, useMyRequests, useRides, type TaxiOrder } from '../../api/
 import { PayTile, type Pay } from '../../components/PaySheet';
 import { Badge, Empty, Icon, money, PointMark, Screen, T } from '../../components/ui';
 import { BOOKING_STATUS, fmtDateTime, ORDER_STATUS, REQUEST_STATUS } from '../../lib/format';
+import { haptic } from '../../lib/haptics';
 import { font, useTheme } from '../../theme';
 
 type Tab = 'taxi' | 'requests' | 'carpool';
@@ -61,7 +62,8 @@ export default function Orders() {
       <T kind="title">Buyurtmalarim</T>
       <View style={{ flexDirection: 'row', backgroundColor: t.fill, borderRadius: 12, padding: 3 }}>
         {TABS.map(([k, label]) => (
-          <Pressable key={k} onPress={() => setTab(k)}
+          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}
+            onPress={() => { if (tab !== k) haptic.tick(); setTab(k); }}
             style={{ flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center', backgroundColor: tab === k ? t.card : 'transparent' }}>
             <T style={{ fontFamily: tab === k ? font.bold : font.medium }}>{label}</T>
           </Pressable>
@@ -135,7 +137,7 @@ function OrderCard({ title, subtitle, from, to, price, pay, badge, actions, onPr
             {subtitle ? <Text style={[s.sub, { color: t.muted }]} numberOfLines={1}>{subtitle}</Text> : null}
           </View>
           {onMore ? (
-            <Pressable onPress={onMore} hitSlop={8} style={[s.more, { backgroundColor: t.fill }]}><Icon n="dots" size={18} color={t.text} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Boshqa amallar" onPress={onMore} hitSlop={8} style={[s.more, { backgroundColor: t.fill }]}><Icon n="dots" size={18} color={t.text} /></Pressable>
           ) : null}
         </View>
 
@@ -185,7 +187,7 @@ const s = StyleSheet.create({
   route: { flexDirection: 'row', gap: 12 },
   addr: { fontFamily: font.medium, fontSize: 15, lineHeight: 20 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  price: { fontFamily: font.heavy, fontSize: 22, letterSpacing: -0.5 },
+  price: { fontFamily: font.heavy, fontSize: 22, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', borderTopWidth: 1 },
   action: { flex: 1, height: 50, alignItems: 'center', justifyContent: 'center' },
   actionText: { fontFamily: font.bold, fontSize: 15 },

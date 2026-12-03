@@ -37,7 +37,7 @@ export default function Notifications() {
       {list.isError ? <Button title="Qayta yuklash" kind="secondary" onPress={() => list.refetch()} /> : null}
       {!items.length && !list.isLoading ? <Empty icon="bell" title="Bildirishnomalar yo'q" /> : null}
       {items.map((n) => (
-        <Card key={n.id} onPress={() => open(n)} style={!n.is_read ? { borderLeftWidth: 4, borderLeftColor: t.primary } : undefined}>
+        <Card key={n.id} onPress={() => open(n)} style={!n.is_read ? { borderLeftWidth: 4, borderLeftColor: t.primaryInk } : undefined}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <T kind="h2" style={{ flex: 1, fontSize: 16 }}>{n.title}</T>
             <T kind="small">{fmtDateTime(n.created_at)}</T>

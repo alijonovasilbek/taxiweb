@@ -121,12 +121,12 @@ export default function Login() {
           </View>
         ) : stage === 'pwdone' ? (
           <View style={{ gap: 14, alignItems: 'center', paddingVertical: 24 }}>
-            <ActivityIndicator size="large" color={t.primary} />
+            <ActivityIndicator size="large" color={t.primaryInk} />
             <T kind="h2">Kirilmoqda…</T>
           </View>
         ) : stage === 'waiting' || stage === 'done' ? (
           <View style={{ gap: 14, alignItems: 'center' }}>
-            <ActivityIndicator size="large" color={t.primary} />
+            <ActivityIndicator size="large" color={t.primaryInk} />
             <T kind="h2" style={{ textAlign: 'center' }}>Telegram'da tasdiqlang</T>
             <T kind="muted" style={{ textAlign: 'center' }}>
               Botda «✅ Ha, kirish» tugmasini bosing va shu ilovaga qayting. Kirish avtomatik bo'ladi.

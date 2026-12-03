@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import api from '../services/api';
+import { notificationOccurred } from '../utils/haptics';
 
 let toastId = 0;
 
@@ -36,6 +37,8 @@ export const useAppStore = create((set, get) => ({
 
   toast: (title, message = '', type = 'info', link = null) => {
     const id = ++toastId;
+    // 'info' jim: kiruvchi bildirishnomalar App.jsx'da o'zi titraydi
+    if (type === 'success' || type === 'error') notificationOccurred(type);
     set((s) => ({ toasts: [...s.toasts.slice(-2), { id, title, message, type, link }] }));
     setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 4500);
   },

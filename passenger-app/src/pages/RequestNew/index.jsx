@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../services/api';
 import LocationPicker from '../../components/LocationPicker';
 import { Page, Field } from '../../components/ui';
+import { selectionChanged } from '../../utils/haptics';
 import { useAppStore } from '../../store/appStore';
 import { useUserStore } from '../../store/userStore';
 import { DURATION_UNITS } from '../../utils/constants';
@@ -33,6 +34,7 @@ export default function RequestNew() {
   const [estimate, setEstimate] = useState(null);
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const choose = (k, v) => { if (form[k] !== v) selectionChanged(); set(k, v); };
 
   useEffect(() => { loadCatalog(); }, []);
   const categories = catalog ? categoriesFor(service) : [];
@@ -72,7 +74,7 @@ export default function RequestNew() {
         budget: num(form.budget),
         phone: form.phone || null,
       });
-      toast('So\'rov yuborildi', `${data.matched_providers} ta mos ijrochiga xabar berildi`);
+      toast('So\'rov yuborildi', `${data.matched_providers} ta mos ijrochiga xabar berildi`, 'success');
       navigate(`/requests/${data.id}`, { replace: true });
     } catch (e) {
       toast('Xatolik', apiError(e), 'error');
@@ -86,9 +88,9 @@ export default function RequestNew() {
       <div className="card">
         <Field label={isCargo ? 'Qanday transport kerak?' : 'Qanday texnika kerak?'}>
           <div className="chips">
-            {isCargo && <button className={`chip${!form.vehicle_category ? ' active' : ''}`} onClick={() => set('vehicle_category', '')}>Farqi yo'q</button>}
+            {isCargo && <button className={`chip${!form.vehicle_category ? ' active' : ''}`} aria-pressed={!form.vehicle_category} onClick={() => choose('vehicle_category', '')}>Farqi yo'q</button>}
             {categories.map((c) => (
-              <button key={c.code} className={`chip${form.vehicle_category === c.code ? ' active' : ''}`} onClick={() => set('vehicle_category', c.code)}>
+              <button key={c.code} className={`chip${form.vehicle_category === c.code ? ' active' : ''}`} aria-pressed={form.vehicle_category === c.code} onClick={() => choose('vehicle_category', c.code)}>
                 <CategoryGlyph code={c.code} /> {c.name}
               </button>
             ))}
@@ -129,9 +131,9 @@ export default function RequestNew() {
         <LocationPicker label={isCargo ? 'Qayerdan olinadi' : 'Ish joyi'} value={from} onChange={setFrom} />
         {isCargo && <LocationPicker label="Qayerga yetkaziladi" value={to} onChange={setTo} dot="red" />}
         <Field label="Qachon?">
-          <div className="tabs" style={{ marginBottom: 8 }}>
-            <button className={`tab${form.when === 'now' ? ' active' : ''}`} onClick={() => set('when', 'now')}>Hozir</button>
-            <button className={`tab${form.when === 'later' ? ' active' : ''}`} onClick={() => set('when', 'later')}>Belgilangan vaqtda</button>
+          <div className="tabs" role="tablist" style={{ marginBottom: 8 }}>
+            <button role="tab" aria-selected={form.when === 'now'} className={`tab${form.when === 'now' ? ' active' : ''}`} onClick={() => choose('when', 'now')}>Hozir</button>
+            <button role="tab" aria-selected={form.when === 'later'} className={`tab${form.when === 'later' ? ' active' : ''}`} onClick={() => choose('when', 'later')}>Belgilangan vaqtda</button>
           </div>
           {form.when === 'later' && <input type="datetime-local" className="input" value={form.scheduled_at} onChange={(e) => set('scheduled_at', e.target.value)} />}
         </Field>

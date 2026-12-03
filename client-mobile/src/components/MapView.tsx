@@ -108,7 +108,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
       />
       {!loaded ? (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg, gap: 10 }]} pointerEvents="none">
-          {failed ? <T kind="muted">Xarita yuklanmadi. Manzilni qidiruv orqali tanlang.</T> : <ActivityIndicator color={t.primary} />}
+          {failed ? <T kind="muted">Xarita yuklanmadi. Manzilni qidiruv orqali tanlang.</T> : <ActivityIndicator color={t.primaryInk} />}
         </View>
       ) : null}
     </View>

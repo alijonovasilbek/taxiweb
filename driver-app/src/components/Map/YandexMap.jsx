@@ -77,7 +77,7 @@ export default function YandexMap({ center, zoom = 14, markers = [], polyline = 
       routeRef.current = new ymaps.Polyline(
         polyline.map((point) => [point.lat, point.lng]),
         {},
-        { strokeColor: '#2563EB', strokeWidth: 5, strokeOpacity: 0.8 }
+        { strokeColor: '#7b1e3a', strokeWidth: 5, strokeOpacity: 0.8 }
       );
       mapRef.current.geoObjects.add(routeRef.current);
       fitMapToContent(mapRef.current, ymaps, [...markers, ...polyline]);

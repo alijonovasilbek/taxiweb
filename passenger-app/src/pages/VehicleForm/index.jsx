@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../services/api';
 import { Page, Field, Spinner } from '../../components/ui';
+import { selectionChanged } from '../../utils/haptics';
 import { useAppStore } from '../../store/appStore';
 import { apiError } from '../../utils/formatters';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
@@ -56,7 +57,7 @@ export default function VehicleForm() {
     try {
       if (vehicleId) await api.put(`/vehicles/${vehicleId}`, body);
       else await api.post('/vehicles', body);
-      toast(vehicleId ? 'Saqlandi' : 'Transport qo\'shildi', vehicleId ? '' : 'Admin tasdiqlagach buyurtmalar ola boshlaysiz');
+      toast(vehicleId ? 'Saqlandi' : 'Transport qo\'shildi', vehicleId ? '' : 'Admin tasdiqlagach buyurtmalar ola boshlaysiz', 'success');
       navigate('/vehicles', { replace: true });
     } catch (e) {
       toast('Xatolik', apiError(e), 'error');
@@ -78,7 +79,7 @@ export default function VehicleForm() {
               {g.codes.map((code) => {
                 const c = category(code);
                 if (!c) return null;
-                return <button key={code} className={`chip${form.category === code ? ' active' : ''}`} onClick={() => set('category', code)}><CategoryGlyph code={code} /> {c.name}</button>;
+                return <button key={code} className={`chip${form.category === code ? ' active' : ''}`} aria-pressed={form.category === code} onClick={() => { if (form.category !== code) selectionChanged(); set('category', code); }}><CategoryGlyph code={code} /> {c.name}</button>;
               })}
             </div>
           </div>

@@ -67,13 +67,13 @@ export default function Carpool() {
       <Field label="Necha kishi"><Stepper value={seats} onChange={setSeats} min={1} max={6} /></Field>
       <Button title="Qatnov qidirish" icon="search" loading={busy} onPress={search} />
       <ErrorNote error={error} />
-      {busy && !trips ? <ActivityIndicator color={t.primary} /> : null}
+      {busy && !trips ? <ActivityIndicator color={t.primaryInk} /> : null}
       {trips && !trips.length ? <Empty icon="carpool" title="Mos qatnov topilmadi" text="Boshqa sana yoki yaqinroq manzilni tanlang" /> : null}
       {(trips ?? []).map((tr) => (
         <Card key={tr.id} onPress={() => router.push({ pathname: '/trip/[id]', params: { id: String(tr.id) } })}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <T kind="h2">{fmtDateTime(tr.departure_at)}</T>
-            <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(tr.price_per_seat)}</T>
+            <T style={{ fontFamily: font.heavy, color: t.primaryInk }}>{money(tr.price_per_seat)}</T>
           </View>
           <T numberOfLines={1}>{tr.from_address}</T>
           <T kind="muted" numberOfLines={1}>→ {tr.to_address}</T>

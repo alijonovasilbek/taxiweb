@@ -15,7 +15,7 @@ export default function Reports() {
     api.get('/reports/cancellations', { params: { days: 30 } }).then(({ data }) => setCancels(data)).catch(() => {});
   }, []);
 
-  const revenue = (v) => <b style={{ color: 'var(--primary)' }}>{fmtMoney(v)}</b>;
+  const revenue = (v) => <b style={{ color: 'var(--primary-ink)' }}>{fmtMoney(v)}</b>;
   const done = (v) => <span style={{ color: 'var(--green-ink)', fontWeight: 600 }}>{v}</span>;
 
   return (

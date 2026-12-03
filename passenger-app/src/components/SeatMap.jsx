@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatPrice } from '../utils/formatters';
+import { selectionChanged } from '../utils/haptics';
 
 /**
  * Po'puti o'rindiq sxemasi (Web App). Rejimlar: pick — mijoz tanlaydi, block — haydovchi o'rindiqni yopadi,
@@ -27,7 +28,7 @@ export default function SeatMap({ rows, mode, selected = [], onToggle }) {
             const can = mode === 'block' || (mode === 'pick' && st === 'free');
             const name = mode === 'view' && c.passenger ? c.passenger.split(' ')[0] : null;
             return (
-              <button key={c.code} type="button" disabled={!can} onClick={() => onToggle?.(c.code)}
+              <button key={c.code} type="button" disabled={!can} onClick={() => { selectionChanged(); onToggle?.(c.code); }}
                 className={`seat ${sel ? 'sel' : st}`} aria-pressed={sel} aria-label={`${c.code}-o'rindiq${c.front ? ' (old)' : ''}`}>
                 <b>{st === 'blocked' ? '✕' : c.code}</b>
                 {name ? <small>{name}</small>

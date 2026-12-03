@@ -8,6 +8,7 @@ import { qk, useRequest } from '../../api/hooks';
 import { Input } from '../../components/form';
 import { BackHeader, Badge, Button, Card, Empty, ErrorNote, Icon, money, Screen, T } from '../../components/ui';
 import { fmtDateTime, REQUEST_STATUS } from '../../lib/format';
+import { haptic } from '../../lib/haptics';
 import { font, useTheme } from '../../theme';
 
 export default function RequestDetail() {
@@ -19,7 +20,7 @@ export default function RequestDetail() {
   const r = q.data;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [reviewed, setReviewed] = useState(false);
 
@@ -28,9 +29,11 @@ export default function RequestDetail() {
     setError(null);
     try {
       await fn();
+      haptic.confirm();
       await q.refetch();
       void qc.invalidateQueries({ queryKey: qk.requests });
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setBusy(false);
@@ -44,7 +47,7 @@ export default function RequestDetail() {
     return (
       <Screen>
         <BackHeader title="So'rov" onBack={() => router.back()} />
-        {q.isError ? <ErrorNote error={q.error} /> : <ActivityIndicator color={t.primary} />}
+        {q.isError ? <ErrorNote error={q.error} /> : <ActivityIndicator color={t.primaryInk} />}
       </Screen>
     );
   }
@@ -77,7 +80,7 @@ export default function RequestDetail() {
               <T style={{ fontFamily: font.bold }}>{o.first_name} {o.last_name || ''}</T>
               <T kind="small">{[o.provider_rating ? `★ ${Number(o.provider_rating).toFixed(1)}` : null, o.vehicle_model, o.vehicle_plate].filter(Boolean).join(' · ')}</T>
             </View>
-            <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(o.price)}</T>
+            <T style={{ fontFamily: font.heavy, color: t.primaryInk }}>{money(o.price)}</T>
           </View>
           {o.provider_phone ? <Button title={o.provider_phone} icon="call" kind="secondary" onPress={() => Linking.openURL(`tel:${o.provider_phone}`)} /> : null}
         </Card>
@@ -100,7 +103,7 @@ export default function RequestDetail() {
                   {o.available_at ? <T kind="small">Kelish vaqti: {fmtDateTime(o.available_at)}</T> : null}
                   {o.message ? <T kind="muted">{o.message}</T> : null}
                 </View>
-                <T style={{ fontFamily: font.heavy, color: t.primary, fontSize: 17 }}>{money(o.price)}</T>
+                <T style={{ fontFamily: font.heavy, color: t.primaryInk, fontSize: 17 }}>{money(o.price)}</T>
               </View>
               <Button title="Tanlash" icon="check" loading={busy}
                 onPress={() => confirm(`${o.first_name} taklifini ${money(o.price)} ga qabul qilasizmi?`,
@@ -120,13 +123,14 @@ export default function RequestDetail() {
           <T kind="label">Ijrochini baholang</T>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 }}>
             {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable key={n} onPress={() => setRating(n)} hitSlop={6}>
-                <Icon n="star" size={34} color={n <= rating ? '#ff9f0a' : t.faint} />
+              <Pressable key={n} onPress={() => { if (n !== rating) haptic.tick(); setRating(n); }} hitSlop={6}
+                accessibilityRole="radio" accessibilityState={{ checked: n === rating }} accessibilityLabel={`${n} yulduz`}>
+                <Icon n="star" filled={n <= rating} size={34} color={n <= rating ? '#ff9f0a' : t.faint} />
               </Pressable>
             ))}
           </View>
           <Input value={comment} onChangeText={setComment} placeholder="Izoh (ixtiyoriy)" multiline maxLength={300} />
-          <Button title="Baholash" icon="star" loading={busy} onPress={() => act(async () => {
+          <Button title="Baholash" icon="star" loading={busy} disabled={!rating} onPress={() => act(async () => {
             await api('/reviews', { method: 'POST', body: { service_type: r.service_type, ref_id: r.id, rating, comment: comment || null } });
             setReviewed(true);
           })} />

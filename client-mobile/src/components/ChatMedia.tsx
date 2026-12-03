@@ -97,7 +97,7 @@ export function AudioBubble({ url, duration, mine }: { url: string; duration?: n
 
   return (
     <View style={s.audio}>
-      <Pressable onPress={toggle} hitSlop={8} style={[s.play, { backgroundColor: mine ? 'rgba(255,255,255,0.22)' : t.primary }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={st.playing ? 'Pauza' : 'Tinglash'} onPress={toggle} hitSlop={8} style={[s.play, { backgroundColor: mine ? 'rgba(255,255,255,0.22)' : t.primary }]}>
         <Icon n={st.playing ? 'pause' : 'play'} size={18} color="#fff" />
       </Pressable>
       <View style={{ flex: 1, gap: 4 }}>
@@ -113,7 +113,7 @@ export function AudioBubble({ url, duration, mine }: { url: string; duration?: n
 /** Video xabar: chatda — o'ynatish belgili kvadrat; bosilganda to'liq ekranda */
 export function VideoTile({ duration, mine, onPress }: { duration?: number | null; mine: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[s.video, { backgroundColor: mine ? 'rgba(0,0,0,0.25)' : '#1b1b1a' }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Videoni ko‘rish" onPress={onPress} style={[s.video, { backgroundColor: mine ? 'rgba(0,0,0,0.25)' : '#1b1b1a' }]}>
       <View style={s.bigPlay}><Icon n="play" size={28} color="#fff" /></View>
       <Text style={s.videoDur}>🎬 {duration ? mmss(duration) : 'Video'}</Text>
     </Pressable>
@@ -125,7 +125,7 @@ export function VideoViewer({ url, onClose }: { url: string | null; onClose: () 
     <Modal visible={!!url} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={s.viewer}>
         {url ? <Player url={url} /> : null}
-        <Pressable onPress={onClose} style={s.close} hitSlop={10}><Icon n="close" size={22} color="#fff" /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={onClose} style={s.close} hitSlop={10}><Icon n="close" size={22} color="#fff" /></Pressable>
       </View>
     </Modal>
   );
@@ -141,7 +141,7 @@ const s = StyleSheet.create({
   play: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   track: { height: 4, borderRadius: 2, overflow: 'hidden' },
   fill: { height: 4, borderRadius: 2 },
-  dur: { fontFamily: font.medium, fontSize: 12 },
+  dur: { fontFamily: font.medium, fontSize: 12, fontVariant: ['tabular-nums'] },
   video: { width: 220, height: 160, borderRadius: 12, marginBottom: 4, alignItems: 'center', justifyContent: 'center' },
   bigPlay: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
   videoDur: { position: 'absolute', left: 10, bottom: 8, color: '#fff', fontFamily: font.semibold, fontSize: 12 },

@@ -32,7 +32,7 @@ function Details({ r, category }) {
       <div className="mt12">
         {rows.map(([k, v]) => (
           <div key={k} className="between" style={{ padding: '6px 0', borderBottom: '1px solid #f1f5f9' }}>
-            <span className="muted">{k}</span><span className="bold" style={{ fontSize: 14, textAlign: 'right' }}>{v}</span>
+            <span className="muted">{k}</span><span className="bold num" style={{ fontSize: 14, textAlign: 'right' }}>{v}</span>
           </div>
         ))}
       </div>
@@ -66,7 +66,7 @@ function OfferForm({ request, myOffer, onDone }) {
         vehicle_id: Number(form.vehicle_id), price: Number(form.price), message: form.message || null,
         available_at: form.available_at || null,
       });
-      toast('Taklif yuborildi', 'Mijoz tanlasa darhol xabar olasiz');
+      toast('Taklif yuborildi', 'Mijoz tanlasa darhol xabar olasiz', 'success');
       onDone();
     } catch (e) { toast('Xatolik', apiError(e), 'error'); }
   };
@@ -98,7 +98,7 @@ export default function RequestDetail() {
   const [r, setR] = useState(null);
   const [busy, setBusy] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
 
   const load = useCallback(() => api.get(`/requests/${requestId}`).then(({ data }) => setR(data)).catch(() => navigate('/orders')), [requestId]);
@@ -111,7 +111,7 @@ export default function RequestDetail() {
 
   const act = async (fn, okMsg) => {
     setBusy(true);
-    try { await fn(); if (okMsg) toast(okMsg); await load(); } catch (e) { toast('Xatolik', apiError(e), 'error'); } finally { setBusy(false); }
+    try { await fn(); if (okMsg) toast(okMsg, '', 'success'); await load(); } catch (e) { toast('Xatolik', apiError(e), 'error'); } finally { setBusy(false); }
   };
 
   if (!r) return <Page title="So'rov"><Spinner /></Page>;
@@ -240,7 +240,7 @@ export default function RequestDetail() {
         <Modal title={r.is_client ? 'Ijrochini baholang' : 'Mijozni baholang'} onClose={() => setReviewOpen(false)}>
           <Stars value={rating} onChange={setRating} />
           <textarea className="textarea mt12" placeholder="Izoh (ixtiyoriy)" value={comment} onChange={(e) => setComment(e.target.value)} />
-          <button className="btn block mt12" disabled={busy} onClick={sendReview}>Yuborish</button>
+          <button className="btn block mt12" disabled={busy || !rating} onClick={sendReview}>Yuborish</button>
         </Modal>
       )}
     </Page>

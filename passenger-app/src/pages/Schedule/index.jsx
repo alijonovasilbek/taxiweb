@@ -24,7 +24,7 @@ export default function Schedule() {
     setSaving(true);
     try {
       await api.put('/schedules/me', { slots });
-      toast('Jadval saqlandi', 'Smart matching shu vaqtlarda sizni birinchi taklif qiladi');
+      toast('Jadval saqlandi', 'Smart matching shu vaqtlarda sizni birinchi taklif qiladi', 'success');
     } catch (e) {
       toast('Xatolik', apiError(e), 'error');
     } finally {

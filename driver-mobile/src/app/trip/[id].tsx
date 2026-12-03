@@ -9,6 +9,7 @@ import { SeatLegend, SeatMap } from '../../components/SeatMap';
 import { BackHeader, Badge, Button, Card, ErrorNote, Icon, Row, Screen, T, money } from '../../components/ui';
 import { BOOKING_STATUS, TRIP_STATUS, fmtDateTime } from '../../lib/format';
 import { callPhone } from '../../lib/navigator';
+import { haptic } from '../../lib/haptics';
 import { useTheme } from '../../theme';
 
 /** Qatnov: bron so'rovlarini tasdiqlash/rad etish, yo'lovchilarga qo'ng'iroq, holatni o'zgartirish */
@@ -26,7 +27,9 @@ export default function TripDetail() {
     setErr(null);
     try {
       await fn();
+      haptic.confirm();
     } catch (e) {
+      haptic.reject();
       setErr(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setBusy(null);
@@ -122,7 +125,7 @@ function BookingRow({ b, children }: { b: Booking; children?: ReactNode }) {
         subtitle={[b.passenger_rating ? `★ ${Number(b.passenger_rating).toFixed(1)}` : null, b.amount ? money(b.amount) : null, b.pickup_note].filter(Boolean).join(' · ') || undefined}
         right={
           b.contact_phone && b.status !== 'rejected' ? (
-            <Pressable onPress={() => callPhone(b.contact_phone!)} hitSlop={10} style={{ backgroundColor: t.greenSoft, borderRadius: 12, padding: 10 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Qo‘ng‘iroq qilish" onPress={() => callPhone(b.contact_phone!)} hitSlop={10} style={{ backgroundColor: t.greenSoft, borderRadius: 12, padding: 10 }}>
               <Icon n="phone" size={18} color={t.greenInk} />
             </Pressable>
           ) : st ? <Badge text={st.text} tone={st.tone} /> : undefined

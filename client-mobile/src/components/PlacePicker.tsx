@@ -12,7 +12,7 @@ import { recentPlaces, useMe, useRides } from '../api/hooks';
 import { DEFAULT_CENTER } from '../config';
 import { font, radius, useTheme } from '../theme';
 import { MapView, type LatLng, type MapHandle } from './MapView';
-import { Icon, T } from './ui';
+import { Icon, Lift, T, useReducedMotion } from './ui';
 
 export type Place = { address: string; lat: number; lng: number };
 type Suggest = { title: string; subtitle?: string; address?: string; lat?: number; lng?: number; uri?: string; popular?: boolean; distance_km?: number | null };
@@ -54,7 +54,7 @@ export function PlacePicker({ label, value, onChange }: { label: string; value: 
         onPress={() => setOpen(true)}
         style={{ backgroundColor: t.card, borderRadius: radius.md, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: t.line }}
       >
-        <Icon n="pin" size={20} color={t.primary} />
+        <Icon n="pin" size={20} color={t.primaryInk} />
         <View style={{ flex: 1 }}>
           <T kind="small">{label}</T>
           <T numberOfLines={1} color={value ? t.text : t.faint}>{value?.address ?? 'Tanlang'}</T>
@@ -73,6 +73,7 @@ export function PlaceSearch({ title, initial, onClose, onPick, onMap }: {
   title?: string; initial?: LatLng | null; onClose: () => void; onPick: (p: Place) => void; onMap?: () => void;
 }) {
   const t = useTheme();
+  const reduced = useReducedMotion();
   const me = useMe();
   const rides = useRides();
   const [text, setText] = useState('');
@@ -144,10 +145,10 @@ export function PlaceSearch({ title, initial, onClose, onPick, onMap }: {
   ];
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal visible animationType={reduced ? 'fade' : 'slide'} onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: t.sheet }}>
         <View style={s.head}>
-          <Pressable onPress={onClose} hitSlop={10} style={s.headBtn}><Icon n="back" size={22} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={onClose} hitSlop={10} style={s.headBtn}><Icon n="close" size={22} /></Pressable>
           <View style={[s.input, { backgroundColor: t.fill }]}>
             <Icon n="search" size={18} color={t.muted} />
             <TextInput
@@ -158,10 +159,10 @@ export function PlaceSearch({ title, initial, onClose, onPick, onMap }: {
               placeholderTextColor={t.faint}
               style={{ flex: 1, height: 48, color: t.text, fontFamily: font.medium, fontSize: 16 }}
             />
-            {text ? <Pressable onPress={() => setText('')} hitSlop={8}><Icon n="close" size={18} color={t.muted} /></Pressable> : null}
+            {text ? <Pressable accessibilityRole="button" accessibilityLabel="Tozalash" onPress={() => setText('')} hitSlop={8}><Icon n="close" size={18} color={t.muted} /></Pressable> : null}
           </View>
         </View>
-        {busy ? <ActivityIndicator color={t.primary} style={{ marginVertical: 6 }} /> : null}
+        {busy ? <ActivityIndicator color={t.primaryInk} style={{ marginVertical: 6 }} /> : null}
         {error ? <View style={{ paddingHorizontal: 16 }}><T color={t.redInk}>{error}</T></View> : null}
         <FlatList
           data={q.length >= 2 ? items : []}
@@ -193,9 +194,9 @@ function Row({ icon, title, subtitle, right, onPress }: { icon: string; title: s
   const t = useTheme();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [s.row, { borderBottomColor: t.line }, pressed && { opacity: 0.6 }]}>
-      <View style={[s.rowIc, { backgroundColor: t.fill }]}><Icon n={icon} size={18} color={icon === 'map' ? t.primary : t.text} /></View>
+      <View style={[s.rowIc, { backgroundColor: t.fill }]}><Icon n={icon} size={18} color={icon === 'map' ? t.primaryInk : t.text} /></View>
       <View style={{ flex: 1, gap: 1 }}>
-        <Text numberOfLines={1} style={[s.rowTitle, { color: icon === 'map' ? t.primary : t.text }]}>{title}</Text>
+        <Text numberOfLines={1} style={[s.rowTitle, { color: icon === 'map' ? t.primaryInk : t.text }]}>{title}</Text>
         {subtitle ? <Text numberOfLines={1} style={[s.rowSub, { color: t.muted }]}>{subtitle}</Text> : null}
       </View>
       {right ? <Text style={[s.rowSub, { color: t.muted }]}>{right}</Text> : null}
@@ -207,6 +208,7 @@ function Row({ icon, title, subtitle, right, onPress }: { icon: string; title: s
 export function MapPick({ title, initial, onClose, onPick }: { title?: string; initial: LatLng; onClose: () => void; onPick: (p: Place) => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
   const map = useRef<MapHandle>(null);
   const [pin, setPin] = useState<{ p: LatLng; address: string | null } | null>(null);
   const [moving, setMoving] = useState(false);
@@ -226,26 +228,26 @@ export function MapPick({ title, initial, onClose, onPick }: { title?: string; i
   };
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal visible animationType={reduced ? 'fade' : 'slide'} onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         <MapView ref={map} initial={initial} onCenter={onCenter} onMoveStart={() => setMoving(true)} />
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-          <View style={{ alignItems: 'center', transform: [{ translateY: moving ? -32 : -24 }] }}>
+          <Lift up={moving} rest={-24} raised={-32}>
             <View style={[s.pinHead, { backgroundColor: t.primary }]}><View style={s.pinDot} /></View>
             <View style={[s.pinLeg, { backgroundColor: t.primary }]} />
-          </View>
+          </Lift>
         </View>
         <SafeAreaView edges={['top']} style={s.mapTop} pointerEvents="box-none">
-          <Pressable onPress={onClose} style={[s.fab, { backgroundColor: t.card }]}><Icon n="back" size={22} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={onClose} style={[s.fab, { backgroundColor: t.card }]}><Icon n="close" size={22} /></Pressable>
           <View style={[s.mapTitle, { backgroundColor: t.card }]}><Text style={[s.rowTitle, { color: t.text }]}>{title || 'Manzil'}: xaritani suring</Text></View>
         </SafeAreaView>
-        <Pressable onPress={() => void locate()} style={[s.fab, { position: 'absolute', right: 14, bottom: 170 + insets.bottom, backgroundColor: t.card }]}>
-          <Icon n="nav" size={20} color={t.primary} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Joylashuvimni ko‘rsatish" onPress={() => void locate()} style={[s.fab, { position: 'absolute', right: 14, bottom: 170 + insets.bottom, backgroundColor: t.card }]}>
+          <Icon n="nav" size={20} color={t.primaryInk} />
         </Pressable>
         <View style={[s.mapSheet, { backgroundColor: t.sheet, paddingBottom: 16 + insets.bottom }]}>
           <View style={[s.addr, { backgroundColor: t.fill }]}>
-            <Icon n="pin" size={19} color={t.primary} />
-            {!pin?.address || moving ? <ActivityIndicator size="small" color={t.primary} /> : (
+            <Icon n="pin" size={19} color={t.primaryInk} />
+            {!pin?.address || moving ? <ActivityIndicator size="small" color={t.primaryInk} /> : (
               <Text numberOfLines={2} style={[s.rowTitle, { color: t.text, flex: 1 }]}>{pin.address}</Text>
             )}
           </View>
@@ -278,6 +280,6 @@ const s = StyleSheet.create({
   mapTitle: { flex: 1, height: 46, borderRadius: 23, justifyContent: 'center', paddingHorizontal: 16, elevation: 5 },
   mapSheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 16, gap: 12, elevation: 16 },
   addr: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 14, minHeight: 56 },
-  big: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  big: { minHeight: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   bigText: { fontFamily: font.heavy, fontSize: 17 },
 });

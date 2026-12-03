@@ -9,7 +9,8 @@ import { api, ApiError } from '../api/client';
 import { qk } from '../api/hooks';
 import { useOffer, type Offer } from '../store/offer';
 import { font, useTheme } from '../theme';
-import { Button, Icon, RouteCard, SwipeButton, T, money } from './ui';
+import { Button, Icon, RouteCard, SwipeButton, T, money, useReducedMotion } from './ui';
+import { haptic } from '../lib/haptics';
 
 const PAYMENT: Record<string, string> = { cash: 'Naqd pul', click: 'Click', payme: 'Payme', telegram: 'Telegram' };
 const R = 28;
@@ -27,6 +28,7 @@ export function OfferOverlay() {
 
 function OfferBody({ offer }: { offer: Offer & { expiresAt: number } }) {
   const t = useTheme();
+  const reduced = useReducedMotion();
   const router = useRouter();
   const qc = useQueryClient();
   const close = useOffer((s) => s.close);
@@ -58,6 +60,7 @@ function OfferBody({ offer }: { offer: Offer & { expiresAt: number } }) {
       void qc.invalidateQueries({ queryKey: qk.home });
       router.navigate('/taxi');
     } catch (e) {
+      haptic.reject();
       setNote(e instanceof ApiError && e.status === 409 ? "Buyurtma boshqa haydovchiga o'tdi yoki bekor qilindi" : e instanceof Error ? e.message : 'Xatolik');
       setTimeout(() => close(offer.order_id), 2500);
     } finally {
@@ -80,7 +83,7 @@ function OfferBody({ offer }: { offer: Offer & { expiresAt: number } }) {
   const total = offer.timeout || 15;
   const toPickup = offer.distance_to_pickup_km;
   return (
-    <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={reject}>
+    <Modal visible transparent animationType={reduced ? 'fade' : 'slide'} statusBarTranslucent onRequestClose={reject}>
       <View style={s.backdrop}>
         <SafeAreaView edges={['bottom']} style={{ padding: 12 }}>
           <View style={[s.card, { backgroundColor: t.card }]}>
@@ -119,7 +122,7 @@ function OfferBody({ offer }: { offer: Offer & { expiresAt: number } }) {
             {/* Qabul — chapdan o'ngga surib (cho'ntakda tasodifan bosilib ketmasin) */}
             <SwipeButton title="Qabul qilish uchun suring" loading={busy === 'accept'} disabled={!!busy || !!note} onSwipe={accept} />
             <Button title="O‘tkazib yuborish" kind="ghost" loading={busy === 'reject'} disabled={!!busy} onPress={reject}
-              style={{ height: 44 }} />
+              style={{ minHeight: 44 }} />
           </View>
         </SafeAreaView>
       </View>
@@ -132,8 +135,8 @@ const s = StyleSheet.create({
   card: { borderRadius: 28, padding: 20, gap: 16, elevation: 16, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 32 },
   chip: { alignSelf: 'flex-start', height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center' },
   chipText: { fontFamily: font.heavy, fontSize: 12, letterSpacing: 0.5 },
-  price: { fontFamily: font.heavy, fontSize: 36, letterSpacing: -1.1 },
+  price: { fontFamily: font.heavy, fontSize: 36, letterSpacing: -1.1, fontVariant: ['tabular-nums'] },
   meta: { fontFamily: font.medium, fontSize: 14 },
   ring: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
-  left: { fontFamily: font.heavy, fontSize: 20 },
+  left: { fontFamily: font.heavy, fontSize: 20, fontVariant: ['tabular-nums'] },
 });

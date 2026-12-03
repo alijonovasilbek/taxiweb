@@ -264,7 +264,7 @@ export function OrderDrawer({ id, onClose, onChanged, tariffs = [] }) {
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', gap: 10 }}><I n="dot" size={16} color="var(--primary)" /><div><div className="faint" style={{ fontSize: 11.5 }}>Qayerdan</div>{o.pickup_address}</div></div>
+          <div style={{ display: 'flex', gap: 10 }}><I n="dot" size={16} color="var(--primary-ink)" /><div><div className="faint" style={{ fontSize: 11.5 }}>Qayerdan</div>{o.pickup_address}</div></div>
           <div style={{ display: 'flex', gap: 10 }}><I n="flag" size={16} /><div><div className="faint" style={{ fontSize: 11.5 }}>Qayerga</div>{o.dropoff_address}</div></div>
         </div>
         <a href={`https://yandex.uz/maps/?rtext=${o.pickup_lat},${o.pickup_lng}~${o.dropoff_lat},${o.dropoff_lng}&rtt=auto`} target="_blank" rel="noreferrer"

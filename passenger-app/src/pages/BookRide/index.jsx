@@ -9,6 +9,7 @@ import { formatPrice, formatDistance, formatDuration, apiError } from '../../uti
 import { useAppStore } from '../../store/appStore';
 import { useUserStore } from '../../store/userStore';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
+import { selectionChanged, notificationOccurred } from '../../utils/haptics';
 
 const RECENT_KEY = 'cs_recent_places';
 const loadRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch { return []; } };
@@ -193,7 +194,7 @@ export default function BookRide() {
     try {
       const { data } = await api.put(`/users/me/places/${kind}`, { address: base.address, lat: base.lat, lng: base.lng });
       setUser({ ...useUserStore.getState().user, saved_places: data });
-      toast(`${PLACE_LABEL[kind]} manzili saqlandi`, base.address);
+      toast(`${PLACE_LABEL[kind]} manzili saqlandi`, base.address, 'success');
     } catch (e) { toast('Saqlanmadi', apiError(e), 'error'); }
   };
   const choosePlace = (kind) => {
@@ -226,6 +227,7 @@ export default function BookRide() {
         dropoff: { ...dropoff, address: dropoffAddress },
         paymentMethod,
       });
+      notificationOccurred('success');
       navigate(`/tracking/${order.id}`);
     } catch (err) {
       toast('Buyurtma yuborilmadi', apiError(err), 'error');
@@ -298,7 +300,7 @@ export default function BookRide() {
         <div style={{ background: 'var(--fill)', borderRadius: 14, marginBottom: 10 }}>
           {[
             { type: 'pickup', value: pickupAddress, ph: 'Qayerdan?', dot: 'var(--green)', round: '50%' },
-            { type: 'dropoff', value: dropoffAddress, ph: 'Qayerga?', dot: 'var(--primary)', round: 3 },
+            { type: 'dropoff', value: dropoffAddress, ph: 'Qayerga?', dot: 'var(--primary-ink)', round: 3 },
           ].map((f, idx) => (
             <div key={f.type} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px 0 14px',
               borderTop: idx ? '.5px solid var(--line)' : 'none' }}>
@@ -331,7 +333,7 @@ export default function BookRide() {
             {['home', 'work'].map((kind) => (
               <button key={kind} className="chip" onClick={() => choosePlace(kind)}
                 style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0, boxShadow: '0 0 0 .5px var(--line)' }}>
-                <I n={kind === 'home' ? 'home' : 'provider'} size={15} color="var(--primary)" />
+                <I n={kind === 'home' ? 'home' : 'provider'} size={15} color="var(--primary-ink)" />
                 <span className="ellipsis" style={{ minWidth: 0 }}>
                   <b>{PLACE_LABEL[kind]}</b>
                   <span className="faint" style={{ fontSize: 13 }}> · {places[kind] ? places[kind].address : 'saqlash'}</span>
@@ -350,7 +352,7 @@ export default function BookRide() {
               return (
                 <button key={i} className="group-item" onClick={() => handleSelectSuggest(isRecent ? { ...s, title: s.address } : s)}>
                   <span style={{ width: 30, height: 30, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: isRecent ? 'var(--fill)' : 'var(--primary-soft)', color: isRecent ? 'var(--muted)' : 'var(--primary)' }}>
+                    background: isRecent ? 'var(--fill)' : 'var(--primary-soft)', color: isRecent ? 'var(--muted)' : 'var(--primary-ink)' }}>
                     <I n={isRecent ? 'clock' : 'pin'} size={15} />
                   </span>
                   <div className="body">
@@ -388,10 +390,10 @@ export default function BookRide() {
         {/* Route info */}
         {route && route.distance_km > 0 && (
           <div style={{ background: 'var(--primary-soft)', borderRadius: 12, padding: '10px 14px', marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ fontSize: 13, color: 'var(--muted)' }}>
+            <div className="num" style={{ fontSize: 13, color: 'var(--muted)' }}>
               {formatDistance(route.distance_km)} · {formatDuration(route.duration_min)}
             </div>
-            {route.price && <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--primary)' }}>{formatPrice(route.price)}</div>}
+            {route.price && <div className="num" style={{ fontSize: 18, fontWeight: 700, color: 'var(--primary-ink)' }}>{formatPrice(route.price)}</div>}
           </div>
         )}
 
@@ -400,12 +402,13 @@ export default function BookRide() {
           <div style={{ display: 'flex', gap: 8, marginBottom: 12, overflow: 'auto', paddingBottom: 2 }}>
             {PAYMENT_METHODS.map((m) => (
               <button key={m.id}
-                onClick={() => setPaymentMethod(m.id)}
+                aria-pressed={paymentMethod === m.id}
+                onClick={() => { if (paymentMethod !== m.id) selectionChanged(); setPaymentMethod(m.id); }}
                 style={{
                   padding: '7px 14px', borderRadius: 20, border: '1.5px solid',
-                  borderColor: paymentMethod === m.id ? 'var(--primary)' : 'var(--line)',
+                  borderColor: paymentMethod === m.id ? 'var(--primary-ink)' : 'var(--line)',
                   background: paymentMethod === m.id ? 'var(--primary-soft)' : 'var(--sheet)',
-                  color: paymentMethod === m.id ? 'var(--primary)' : 'var(--muted)',
+                  color: paymentMethod === m.id ? 'var(--primary-ink)' : 'var(--muted)',
                   fontSize: 13, fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
                 }}>
                 <I n={m.icon} size={14} /> {m.label}
@@ -422,7 +425,7 @@ export default function BookRide() {
             background: pickup && dropoff ? 'var(--grad)' : 'var(--fill)',
             color: pickup && dropoff ? '#fff' : 'var(--faint)', border: 'none', borderRadius: 12,
             cursor: pickup && dropoff ? 'pointer' : 'default',
-            boxShadow: pickup && dropoff ? '0 4px 16px rgba(140,28,58,0.35)' : 'none',
+            boxShadow: pickup && dropoff ? '0 4px 16px rgba(123,30,58,0.35)' : 'none',
           }}>
           {loading ? 'Buyurtma yuborilmoqda...' : 'Taksi buyurtma qilish'}
         </button>

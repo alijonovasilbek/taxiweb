@@ -5,6 +5,7 @@ import { useUserStore } from '../../store/userStore';
 import { usePhoneShare } from '../../hooks/usePhoneShare';
 import { I, ServiceIcon } from '../../components/icons';
 import { apiError } from '../../utils/formatters';
+import { selectionChanged } from '../../utils/haptics';
 
 function Shell({ step, children }) {
   return (
@@ -12,7 +13,7 @@ function Shell({ step, children }) {
       <div className="row" style={{ justifyContent: 'center', gap: 6, padding: '18px 0 8px' }}>
         {[1, 2].map((n) => (
           <span key={n} style={{ width: n === step ? 22 : 7, height: 7, borderRadius: 4, transition: 'width .2s',
-            background: n <= step ? 'var(--primary)' : 'rgba(60,60,67,.18)' }} />
+            background: n <= step ? 'var(--primary-ink)' : 'rgba(60,60,67,.18)' }} />
         ))}
       </div>
       {children}
@@ -41,7 +42,7 @@ function PhoneStep() {
         <div className="group" style={{ marginTop: 28, textAlign: 'left' }}>
           {[
             ['phone', '#34c759', 'Haydovchi va mijoz bir-biriga qo\'ng\'iroq qila oladi'],
-            ['lock', '#8c1c3a', 'Raqam Telegram orqali tasdiqlanadi, SMS kerak emas'],
+            ['lock', '#7b1e3a', 'Raqam Telegram orqali tasdiqlanadi, SMS kerak emas'],
             ['users', '#ff9500', 'Raqamingizni faqat buyurtma ishtirokchilari ko\'radi'],
           ].map(([icon, bg, text]) => (
             <div key={icon} className="group-item" style={{ cursor: 'default' }}>
@@ -115,9 +116,9 @@ function IntentStep() {
           {CHOICES.map((c) => {
             const on = choice === c.intent;
             return (
-              <button key={c.intent} onClick={() => setChoice(c.intent)} className="card row"
+              <button key={c.intent} aria-pressed={on} onClick={() => { if (!on) selectionChanged(); setChoice(c.intent); }} className="card row"
                 style={{ textAlign: 'left', gap: 14, padding: 16, margin: 0, cursor: 'pointer', width: '100%',
-                  border: `2px solid ${on ? 'var(--primary)' : 'transparent'}`, transition: 'border-color .15s' }}>
+                  border: `2px solid ${on ? 'var(--primary-ink)' : 'transparent'}`, transition: 'border-color .15s' }}>
                 <span className="app-icon" style={{ width: 46, height: 46, borderRadius: 11, background: c.bg, flexShrink: 0 }}>
                   <I n={c.icon} size={24} color="#fff" />
                 </span>

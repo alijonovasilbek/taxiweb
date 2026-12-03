@@ -181,7 +181,7 @@ export default function Tariffs() {
           <Card key={t.id} style={{ padding: 0, overflow: 'hidden', opacity: t.is_active ? 1 : 0.7 }}>
             <div style={{ background: 'linear-gradient(180deg, var(--fill), var(--card))', padding: '16px 18px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <CarArt kind={kindOf(t)} />
-              <Switch on={t.is_active} disabled={busy === t.id} onChange={() => toggle(t)} title={t.is_active ? "O'chirish" : 'Yoqish'} />
+              <Switch label={`${t.name} tarifi faol`} on={t.is_active} disabled={busy === t.id} onChange={() => toggle(t)} title={t.is_active ? "O'chirish" : 'Yoqish'} />
             </div>
             <div style={{ padding: '8px 18px 18px' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>

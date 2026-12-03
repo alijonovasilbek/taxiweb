@@ -5,6 +5,7 @@ import { useUserStore } from './store/userStore';
 import { useAppStore } from './store/appStore';
 import { getSocket } from './services/socket';
 import { applyTheme } from './utils/theme';
+import { notificationOccurred } from './utils/haptics';
 import { Toasts, Spinner } from './components/ui';
 import Home from './pages/Home';
 const BookRide = lazy(() => import('./pages/BookRide'));
@@ -48,7 +49,7 @@ function RealtimeBridge() {
       incUnread();
       toast(n.title, n.message, 'info', NOTIFY_LINK(n));
       window.dispatchEvent(new CustomEvent('cs:notification', { detail: n }));
-      try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success'); } catch {}
+      notificationOccurred('success');
     };
     socket.on('notification', onNotification);
     return () => socket.off('notification', onNotification);

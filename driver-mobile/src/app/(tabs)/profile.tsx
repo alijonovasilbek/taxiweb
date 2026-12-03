@@ -10,6 +10,7 @@ import { Button, Card, ErrorNote, Icon, Row, Screen, T } from '../../components/
 import { SUPPORT } from '../../config';
 import { appVersion } from '../../lib/device';
 import { useAuth } from '../../store/auth';
+import { haptic } from '../../lib/haptics';
 import { font, useTheme, useThemePref, type ThemePref } from '../../theme';
 
 const ROLE_NAMES: Record<string, string> = {
@@ -57,7 +58,9 @@ export default function Profile() {
           {(['system', 'light', 'dark'] as ThemePref[]).map((p) => (
             <Pressable
               key={p}
-              onPress={() => setPref(p)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: pref === p }}
+              onPress={() => { if (pref !== p) haptic.tick(); setPref(p); }}
               style={{ flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center', backgroundColor: pref === p ? t.card : 'transparent' }}
             >
               <T style={{ fontFamily: pref === p ? font.bold : font.medium }}>{{ system: 'Tizim', light: 'Kunduzgi', dark: 'Tungi' }[p]}</T>
@@ -114,12 +117,14 @@ function LoginCard() {
     setBusy(true);
     try {
       await api('/auth/app/password', { method: 'PUT', body: { old_password: oldPw, new_password: newPw } });
+      haptic.confirm();
       setOpen(false);
       setOldPw('');
       setNewPw('');
       void refetch();
       Alert.alert('Parol almashtirildi', 'Keyingi kirishda yangi parolni ishlating.');
     } catch (e) {
+      haptic.reject();
       setErr(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setBusy(false);

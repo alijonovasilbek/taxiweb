@@ -11,7 +11,7 @@ const StatusScreen = ({ icon, title, subtitle }) => (
   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', padding: 24, textAlign: 'center', background: '#F1F5F9' }}>
     <div style={{ fontSize: 64, marginBottom: 16 }}>{icon}</div>
     <div style={{ fontSize: 20, fontWeight: 700, color: '#1E293B', marginBottom: 8 }}>{title}</div>
-    <div style={{ fontSize: 14, color: '#94A3B8' }}>{subtitle}</div>
+    <div style={{ fontSize: 14, color: '#64748B' }}>{subtitle}</div>
   </div>
 );
 
@@ -60,7 +60,7 @@ export default function Dashboard() {
     <div style={{ minHeight: '100vh', background: '#F1F5F9' }}>
 
       {/* Header */}
-      <div style={{ background: '#2563EB', padding: '24px 20px 60px', borderRadius: '0 0 28px 28px' }}>
+      <div style={{ background: '#7b1e3a', padding: '24px 20px 60px', borderRadius: '0 0 28px 28px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', fontWeight: 500, marginBottom: 2 }}>Xush kelibsiz 👋</div>
@@ -76,11 +76,11 @@ export default function Dashboard() {
         <div style={{ display: 'flex', gap: 12, marginTop: 14 }}>
           <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: 10, padding: '7px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ fontSize: 13 }}>⭐</span>
-            <span style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>{driver?.rating || '5.0'}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums', color: '#fff', fontSize: 14, fontWeight: 600 }}>{driver?.rating || '5.0'}</span>
           </div>
           <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: 10, padding: '7px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ fontSize: 13 }}>🚕</span>
-            <span style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>{driver?.total_rides || 0} sayohat</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums', color: '#fff', fontSize: 14, fontWeight: 600 }}>{driver?.total_rides || 0} sayohat</span>
           </div>
         </div>
       </div>
@@ -96,7 +96,7 @@ export default function Dashboard() {
           <div style={{ width: 56, height: 56, borderRadius: '50%', background: isOnline ? '#F0FDF4' : '#F1F5F9', margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26 }}>
             {isOnline ? '🟢' : '⚫'}
           </div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: isOnline ? '#16A34A' : '#94A3B8', marginBottom: 14 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: isOnline ? '#16A34A' : '#64748B', marginBottom: 14 }}>
             {isOnline ? 'Onlinesiz — buyurtma kutmoqdasiz' : 'Offlinesiz'}
           </div>
           <button onClick={toggleOnline} style={{
@@ -111,16 +111,16 @@ export default function Dashboard() {
         {/* Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
           <div style={{ background: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 1px 8px rgba(0,0,0,0.07)' }}>
-            <div style={{ fontSize: 12, color: '#94A3B8', marginBottom: 4 }}>Jami daromad</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#1E293B' }}>
+            <div style={{ fontSize: 12, color: '#64748B', marginBottom: 4 }}>Jami daromad</div>
+            <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 16, fontWeight: 700, color: '#1E293B' }}>
               {new Intl.NumberFormat('uz-UZ').format(driver?.total_earnings || 0)}
             </div>
-            <div style={{ fontSize: 11, color: '#94A3B8' }}>so'm</div>
+            <div style={{ fontSize: 11, color: '#64748B' }}>so'm</div>
           </div>
           <div style={{ background: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 1px 8px rgba(0,0,0,0.07)' }}>
-            <div style={{ fontSize: 12, color: '#94A3B8', marginBottom: 4 }}>Jami sayohat</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#2563EB' }}>{driver?.total_rides || 0}</div>
-            <div style={{ fontSize: 11, color: '#94A3B8' }}>ta</div>
+            <div style={{ fontSize: 12, color: '#64748B', marginBottom: 4 }}>Jami sayohat</div>
+            <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 22, fontWeight: 700, color: '#7b1e3a' }}>{driver?.total_rides || 0}</div>
+            <div style={{ fontSize: 11, color: '#64748B' }}>ta</div>
           </div>
         </div>
 
@@ -130,9 +130,9 @@ export default function Dashboard() {
             background: '#fff', borderRadius: 16, padding: '18px 16px', cursor: 'pointer',
             border: 'none', textAlign: 'left', boxShadow: '0 1px 8px rgba(0,0,0,0.07)',
           }}>
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, marginBottom: 10 }}>📊</div>
+            <div style={{ width: 44, height: 44, borderRadius: 12, background: '#efe4e7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, marginBottom: 10 }}>📊</div>
             <div style={{ fontSize: 15, fontWeight: 600, color: '#1E293B' }}>Daromadlar</div>
-            <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>Kunlik hisobot</div>
+            <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Kunlik hisobot</div>
           </button>
           <button onClick={() => navigate('/profile')} style={{
             background: '#fff', borderRadius: 16, padding: '18px 16px', cursor: 'pointer',
@@ -140,7 +140,7 @@ export default function Dashboard() {
           }}>
             <div style={{ width: 44, height: 44, borderRadius: 12, background: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, marginBottom: 10 }}>👤</div>
             <div style={{ fontSize: 15, fontWeight: 600, color: '#1E293B' }}>Profil</div>
-            <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>Ma'lumotlarim</div>
+            <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Ma'lumotlarim</div>
           </button>
         </div>
       </div>

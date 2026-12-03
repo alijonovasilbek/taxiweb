@@ -6,7 +6,7 @@ const STEPS = ['Shaxsiy ma\'lumotlar', 'Mashina ma\'lumotlari', 'Hujjatlar'];
 
 const inputStyle = {
   width: '100%', padding: '12px 14px', borderRadius: 10,
-  border: '1.5px solid #E2E8F0', fontSize: 15, marginBottom: 12,
+  border: '1.5px solid #E2E8F0', fontSize: 16, marginBottom: 12,
   color: '#1E293B', outline: 'none', boxSizing: 'border-box',
 };
 
@@ -58,7 +58,7 @@ export default function Register() {
     <div style={{ minHeight: '100vh', background: '#F1F5F9' }}>
 
       {/* Header */}
-      <div style={{ background: '#2563EB', padding: '24px 20px 60px', borderRadius: '0 0 28px 28px' }}>
+      <div style={{ background: '#7b1e3a', padding: '24px 20px 60px', borderRadius: '0 0 28px 28px' }}>
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: 36, marginBottom: 8 }}>🚗</div>
           <div style={{ fontSize: 20, fontWeight: 700, color: '#fff' }}>Haydovchi ro'yxati</div>
@@ -89,7 +89,7 @@ export default function Register() {
               <button
                 disabled={!form.firstName || !form.lastName || !form.phone}
                 onClick={() => setStep(1)}
-                style={{ width: '100%', padding: 14, fontSize: 16, fontWeight: 600, background: form.firstName && form.lastName && form.phone ? '#2563EB' : '#CBD5E1', color: '#fff', border: 'none', borderRadius: 12, cursor: 'pointer' }}>
+                style={{ width: '100%', padding: 14, fontSize: 16, fontWeight: 600, background: form.firstName && form.lastName && form.phone ? '#7b1e3a' : '#CBD5E1', color: '#fff', border: 'none', borderRadius: 12, cursor: 'pointer' }}>
                 Keyingi →
               </button>
             </>
@@ -104,7 +104,7 @@ export default function Register() {
               <div style={{ display: 'flex', gap: 10 }}>
                 <button onClick={() => setStep(0)} style={{ flex: 1, padding: 14, fontSize: 15, background: '#F1F5F9', border: 'none', borderRadius: 12, cursor: 'pointer', color: '#64748B', fontWeight: 500 }}>← Orqaga</button>
                 <button disabled={!form.carModel || !form.carColor || !form.carNumber} onClick={() => setStep(2)}
-                  style={{ flex: 2, padding: 14, fontSize: 15, fontWeight: 600, background: form.carModel && form.carColor && form.carNumber ? '#2563EB' : '#CBD5E1', color: '#fff', border: 'none', borderRadius: 12, cursor: 'pointer' }}>
+                  style={{ flex: 2, padding: 14, fontSize: 15, fontWeight: 600, background: form.carModel && form.carColor && form.carNumber ? '#7b1e3a' : '#CBD5E1', color: '#fff', border: 'none', borderRadius: 12, cursor: 'pointer' }}>
                   Keyingi →
                 </button>
               </div>
@@ -117,7 +117,7 @@ export default function Register() {
                 <label style={{ fontSize: 14, color: '#64748B', display: 'block', marginBottom: 8, fontWeight: 500 }}>Haydovchilik guvohnomasi rasmi</label>
                 <div style={{ border: '1.5px dashed #CBD5E1', borderRadius: 10, padding: '14px', textAlign: 'center', cursor: 'pointer', background: files.license ? '#F0FDF4' : '#F8FAFC' }}>
                   <input type="file" accept="image/*" onChange={(e) => setFiles((f) => ({ ...f, license: e.target.files[0] }))} style={{ display: 'none' }} id="license-upload" />
-                  <label htmlFor="license-upload" style={{ cursor: 'pointer', fontSize: 14, color: files.license ? '#16A34A' : '#94A3B8' }}>
+                  <label htmlFor="license-upload" style={{ cursor: 'pointer', fontSize: 14, color: files.license ? '#16A34A' : '#64748B' }}>
                     {files.license ? `✓ ${files.license.name}` : '📷 Rasm tanlang'}
                   </label>
                 </div>
@@ -126,7 +126,7 @@ export default function Register() {
                 <label style={{ fontSize: 14, color: '#64748B', display: 'block', marginBottom: 8, fontWeight: 500 }}>Mashina texnik pasporti rasmi</label>
                 <div style={{ border: '1.5px dashed #CBD5E1', borderRadius: 10, padding: '14px', textAlign: 'center', cursor: 'pointer', background: files.carDoc ? '#F0FDF4' : '#F8FAFC' }}>
                   <input type="file" accept="image/*" onChange={(e) => setFiles((f) => ({ ...f, carDoc: e.target.files[0] }))} style={{ display: 'none' }} id="cardoc-upload" />
-                  <label htmlFor="cardoc-upload" style={{ cursor: 'pointer', fontSize: 14, color: files.carDoc ? '#16A34A' : '#94A3B8' }}>
+                  <label htmlFor="cardoc-upload" style={{ cursor: 'pointer', fontSize: 14, color: files.carDoc ? '#16A34A' : '#64748B' }}>
                     {files.carDoc ? `✓ ${files.carDoc.name}` : '📷 Rasm tanlang'}
                   </label>
                 </div>

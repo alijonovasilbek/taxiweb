@@ -49,7 +49,7 @@ export default function Search() {
           style={{ flex: 1, height: 50, color: t.text, fontFamily: font.medium, fontSize: 16 }} />
       </View>
       <Chips items={SERVICES} value={service} onChange={setService} />
-      {res.isLoading ? <ActivityIndicator color={t.primary} /> : null}
+      {res.isLoading ? <ActivityIndicator color={t.primaryInk} /> : null}
 
       {r?.taxi_nearby !== undefined ? (
         <Card onPress={() => router.push('/taxi')}>
@@ -80,7 +80,7 @@ export default function Search() {
               {p.distance_km !== null && p.distance_km !== undefined ? ` · ${Number(p.distance_km).toFixed(1)} km` : ''}
             </T>
           </View>
-          {p.expected_price ? <T style={{ fontFamily: font.bold, color: t.primary }}>{money(p.expected_price)}</T> : null}
+          {p.expected_price ? <T style={{ fontFamily: font.bold, color: t.primaryInk }}>{money(p.expected_price)}</T> : null}
         </Pressable>
       ))}
 
@@ -89,7 +89,7 @@ export default function Search() {
         <Card key={`t${tr.id}`} onPress={() => router.push({ pathname: '/trip/[id]', params: { id: String(tr.id) } })}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <T style={{ fontFamily: font.bold }}>{fmtDateTime(tr.departure_at)}</T>
-            <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(tr.price_per_seat)}</T>
+            <T style={{ fontFamily: font.heavy, color: t.primaryInk }}>{money(tr.price_per_seat)}</T>
           </View>
           <T kind="small" numberOfLines={1}>{tr.from_address} → {tr.to_address}</T>
         </Card>

@@ -3,7 +3,8 @@ import SeatMap, { SeatLegend, layoutRows } from '../../components/SeatMap';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import LocationPicker from '../../components/LocationPicker';
-import { Page, Field } from '../../components/ui';
+import { Page, Field, Toggle } from '../../components/ui';
+import { selectionChanged } from '../../utils/haptics';
 import { useAppStore } from '../../store/appStore';
 import { toInputDateTime, apiError, WEEKDAYS_SHORT, formatPrice } from '../../utils/formatters';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
@@ -67,7 +68,7 @@ export default function CarpoolNew() {
         allow_parcels: form.allow_parcels,
         note: form.note || null,
       });
-      toast('Qatnov e\'lon qilindi', 'Yo\'lovchilar bron qilganda xabar olasiz');
+      toast('Qatnov e\'lon qilindi', 'Yo\'lovchilar bron qilganda xabar olasiz', 'success');
       navigate(`/carpool/trips/${data.id}`, { replace: true });
     } catch (e) {
       toast('Xatolik', apiError(e), 'error');
@@ -87,7 +88,7 @@ export default function CarpoolNew() {
       <div className="card">
         <LocationPicker label="Qayerdan" value={from} onChange={setFrom} />
         <LocationPicker label="Qayerga" value={to} onChange={setTo} dot="red" />
-        {suggested && <div className="hint mb12"><I n="ruler" size={13} /> {suggested.distance_km} km · ~{suggested.duration_min} daqiqa · tavsiya: {formatPrice(suggested.suggested_price_per_seat)} / o'rin</div>}
+        {suggested && <div className="hint mb12 num"><I n="ruler" size={13} /> {suggested.distance_km} km · ~{suggested.duration_min} daqiqa · tavsiya: {formatPrice(suggested.suggested_price_per_seat)} / o'rin</div>}
       </div>
 
       <div className="card">
@@ -104,7 +105,7 @@ export default function CarpoolNew() {
         <Field label="Takrorlanadi (ixtiyoriy)" hint="Har hafta shu kunlarda qatnaysiz">
           <div className="chips">
             {WEEKDAYS_SHORT.map((d, i) => (
-              <button key={i} type="button" className={`chip${form.recurring_days.includes(i) ? ' active' : ''}`} onClick={() => toggleDay(i)}>{d}</button>
+              <button key={i} type="button" className={`chip${form.recurring_days.includes(i) ? ' active' : ''}`} aria-pressed={form.recurring_days.includes(i)} onClick={() => { selectionChanged(); toggleDay(i); }}>{d}</button>
             ))}
           </div>
         </Field>
@@ -135,7 +136,7 @@ export default function CarpoolNew() {
         </div>
         <div className="between mb12">
           <span className="muted"><I n="parcel" size={15} /> Pochta / kichik yuk olaman</span>
-          <button type="button" className={`switch${form.allow_parcels ? ' on' : ''}`} onClick={() => set('allow_parcels', !form.allow_parcels)} />
+          <Toggle label="Pochta / kichik yuk olaman" on={form.allow_parcels} onChange={(v) => set('allow_parcels', v)} />
         </div>
         <Field label="Izoh">
           <textarea className="textarea" placeholder="Masalan: Bozor oldidan olaman, konditsioner bor" value={form.note} onChange={(e) => set('note', e.target.value)} />

@@ -17,8 +17,9 @@ import { MapView, type LatLng, type MapHandle, type MapMarker } from '../compone
 import { loadPay, PaySheet, PayTile, payTitle, type Pay } from '../components/PaySheet';
 import { PlaceSearch, type Place } from '../components/PlacePicker';
 import { carKind, TariffCar } from '../components/TariffCar';
-import { ErrorNote, Grabber, Icon, IconTile, MapFab, money, PointMark, RouteCard } from '../components/ui';
+import { ErrorNote, Icon, IconTile, Lift, MapFab, money, PointMark, RouteCard } from '../components/ui';
 import { greeting } from '../lib/format';
+import { haptic } from '../lib/haptics';
 import { font, useTheme } from '../theme';
 
 type Stage = 'pickup' | 'dropoff' | 'confirm';
@@ -79,6 +80,9 @@ export default function TaxiBook() {
   const saved = me.data?.saved_places ?? {};
   const recent = recentPlaces(rides.data, 15);
 
+  // "Takrorlash"da xarita marshrutni ko'rsatadi — joriy joylashuv aniqlangach uni tortib ketmasin
+  const repeatRide = useRef(!!(params.to_lat && params.from_lat));
+
   // Joriy joylashuv: avval oxirgi ma'lum (tez), keyin aniq
   useEffect(() => {
     (async () => {
@@ -89,12 +93,12 @@ export default function TaxiBook() {
         if (last) {
           const p = { lat: last.coords.latitude, lng: last.coords.longitude };
           setHere(p);
-          map.current?.center(p, 17, false);
+          if (!repeatRide.current) map.current?.center(p, 17, false);
         }
         const cur = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         const p = { lat: cur.coords.latitude, lng: cur.coords.longitude };
         setHere(p);
-        if (!last) map.current?.center(p, 17);
+        if (!last && !repeatRide.current) map.current?.center(p, 17);
       } catch {
         // GPS o'chiq — xaritani surib yoki qidirib tanlanadi
       }
@@ -203,7 +207,8 @@ export default function TaxiBook() {
     if (presetDone.current || !preset || !params.from_lat || !params.from_lng) return;
     presetDone.current = true;
     const from = { lat: Number(params.from_lat), lng: Number(params.from_lng), address: params.from_address || 'Olib ketish joyi' };
-    setTimeout(() => goConfirm(preset, from), 600);
+    // Xarita hali tayyor bo'lmasa — buyruqlar MapView navbatida turadi, shuning uchun kutish shart emas
+    setTimeout(() => goConfirm(preset, from), 0);
   });
 
   // Pin va xarita "markazi" — pastki varaq ustidagi ko'rinadigan qismning o'rtasi.
@@ -251,9 +256,11 @@ export default function TaxiBook() {
           road_distance_km: est?.distance_km ?? null, road_duration_min: est?.duration_min ?? null,
         },
       });
+      haptic.confirm();
       void qc.invalidateQueries({ queryKey: qk.activeOrder });
       router.replace({ pathname: '/ride/[id]', params: { id: String(o.id) } });
     } catch (e) {
+      haptic.reject();
       setError(e instanceof Error ? e.message : 'Buyurtma yuborilmadi');
     } finally {
       setSending(false);
@@ -261,7 +268,7 @@ export default function TaxiBook() {
   };
 
   const pinMode = stage === 'pickup' || stage === 'dropoff';
-  const pinColor = stage === 'pickup' ? t.green : t.primary;
+  const pinColor = stage === 'pickup' ? t.green : t.primaryInk;
   const eta = cars?.eta_min;
   const nCars = cars?.cars.length ?? 0;
   const bubble = stage === 'pickup'
@@ -275,7 +282,7 @@ export default function TaxiBook() {
 
       {pinMode ? (
         <View pointerEvents="none" style={[s.pinWrap, { bottom: Math.max(0, sheetH - 24) }]}>
-          <View style={{ alignItems: 'center', transform: [{ translateY: moving ? -34 : -26 }] }}>
+          <Lift up={moving} rest={-26} raised={-34}>
             {bubble ? (
               <View style={[s.bubble, { backgroundColor: t.ink }]}>
                 <Text style={[s.bubbleText, { color: t.onInk }]}>{bubble}</Text>
@@ -283,7 +290,7 @@ export default function TaxiBook() {
             ) : null}
             <View style={[s.pinHead, { borderColor: pinColor, backgroundColor: t.card }]}><View style={[s.pinDot, { backgroundColor: pinColor }]} /></View>
             <View style={[s.pinLeg, { backgroundColor: pinColor }]} />
-          </View>
+          </Lift>
           <View style={[s.pinShadow, moving && { opacity: 0.25, transform: [{ scale: 0.7 }] }]} />
         </View>
       ) : null}
@@ -313,8 +320,6 @@ export default function TaxiBook() {
 
       <View onLayout={(e) => setSheetH(Math.round(e.nativeEvent.layout.height))}
         style={[s.sheet, { backgroundColor: t.sheet, paddingBottom: 20 + insets.bottom, maxHeight: Math.round(winH * (stage === 'confirm' ? 0.56 : 0.5)) }]}>
-        <Grabber />
-
         {stage === 'pickup' ? (
           <View style={{ gap: 16, flexShrink: 1 }}>
             <View style={{ gap: 4 }}>
@@ -334,7 +339,7 @@ export default function TaxiBook() {
             {dropoff ? (
               <>
                 <RouteCard from={pinAddress || 'Olib ketish joyi'} to={dropoff.address}
-                  right={<Pressable onPress={() => setSearch('dropoff')} style={[s.roundBtn, { backgroundColor: t.card }]}><Icon n="search" size={18} /></Pressable>} />
+                  right={<Pressable accessibilityRole="button" accessibilityLabel="Manzilni o‘zgartirish" onPress={() => setSearch('dropoff')} style={[s.roundBtn, { backgroundColor: t.card }]}><Icon n="search" size={18} /></Pressable>} />
                 <BigButton title="Davom etish" disabled={!pin || pin.busy || moving} onPress={() => goConfirm(dropoff)} />
               </>
             ) : (
@@ -375,7 +380,7 @@ export default function TaxiBook() {
             <Pressable onPress={() => setSearch('dropoff')} style={[s.where, { backgroundColor: t.fill }]}>
               <PointMark kind="to" size={22} />
               <View style={[s.addrRow, { flex: 1 }]}>
-                {pin?.busy || moving ? <ActivityIndicator size="small" color={t.primary} /> : (
+                {pin?.busy || moving ? <ActivityIndicator size="small" color={t.primaryInk} /> : (
                   <Text numberOfLines={1} style={[s.whereText, { color: t.text }]}>{pinAddress || 'Xaritani suring'}</Text>
                 )}
               </View>
@@ -389,9 +394,9 @@ export default function TaxiBook() {
         {stage === 'confirm' && pickup && dropoff ? (
           <View style={{ gap: 14 }}>
             <RouteCard from={pickup.address} to={dropoff.address}
-              right={<Pressable onPress={() => setSearch('dropoff')} style={[s.roundBtn, { backgroundColor: t.card }]}><Icon n="search" size={18} /></Pressable>} />
+              right={<Pressable accessibilityRole="button" accessibilityLabel="Manzilni o‘zgartirish" onPress={() => setSearch('dropoff')} style={[s.roundBtn, { backgroundColor: t.card }]}><Icon n="search" size={18} /></Pressable>} />
 
-            {estBusy && !tariffs.length ? <ActivityIndicator color={t.primary} style={{ marginVertical: 24 }} /> : null}
+            {estBusy && !tariffs.length ? <ActivityIndicator color={t.primaryInk} style={{ marginVertical: 24 }} /> : null}
             {/* Tariflar yonma-yon: chapga-o'ngga suriladi */}
             <ScrollView horizontal contentContainerStyle={{ gap: 8, paddingRight: 4 }} showsHorizontalScrollIndicator={false}
               style={{ marginHorizontal: -20, flexGrow: 0 }}>
@@ -399,8 +404,9 @@ export default function TaxiBook() {
               {tariffs.map((x) => {
                 const on = x.id === chosen?.id;
                 return (
-                  <Pressable key={x.id} onPress={() => setTariffId(x.id)} accessibilityState={{ selected: on }}
-                    style={[s.tariff, { borderColor: on ? t.primary : t.line, backgroundColor: on ? t.primarySoft : t.card }]}>
+                  <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                    onPress={() => { if (!on) haptic.tick(); setTariffId(x.id); }}
+                    style={[s.tariff, { borderColor: on ? t.primaryInk : t.line, backgroundColor: on ? t.primarySoft : t.card }]}>
                     <TariffCar kind={carKind(x)} />
                     <Text style={[s.tariffName, { color: t.text }]} numberOfLines={1}>{x.name}</Text>
                     <Text style={[s.tariffPrice, { color: t.text }]}>{money(x.price)}</Text>
@@ -497,19 +503,19 @@ const s = StyleSheet.create({
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16 },
   topPill: { height: 40, paddingHorizontal: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 8, elevation: 4,
     shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10 },
-  topPillText: { fontFamily: font.semibold, fontSize: 14 },
+  topPillText: { fontFamily: font.semibold, fontSize: 14, fontVariant: ['tabular-nums'] },
   liveDot: { width: 8, height: 8, borderRadius: 4 },
   locate: { position: 'absolute', right: 16 },
   pinWrap: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   bubble: { borderRadius: 16, paddingHorizontal: 12, height: 32, justifyContent: 'center', marginBottom: 6 },
-  bubbleText: { fontFamily: font.semibold, fontSize: 13 },
+  bubbleText: { fontFamily: font.semibold, fontSize: 13, fontVariant: ['tabular-nums'] },
   pinHead: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 4 },
   pinDot: { width: 8, height: 8, borderRadius: 4 },
   pinLeg: { width: 3, height: 14, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },
   pinShadow: { width: 10, height: 4, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.3)', marginTop: -24 },
   sheet: {
     position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28,
-    paddingHorizontal: 20, paddingTop: 12, elevation: 16, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 24,
+    paddingHorizontal: 20, paddingTop: 20, elevation: 16, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 24,
   },
   hello: { fontFamily: font.medium, fontSize: 14 },
   h1: { fontFamily: font.heavy, fontSize: 26, letterSpacing: -0.5 },
@@ -530,10 +536,10 @@ const s = StyleSheet.create({
   tariff: { width: 124, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 10, borderRadius: 18, borderWidth: 2, gap: 1 },
   tariffName: { fontFamily: font.bold, fontSize: 16 },
   tariffMeta: { fontFamily: font.medium, fontSize: 13 },
-  tariffPrice: { fontFamily: font.bold, fontSize: 16 },
-  payRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
+  tariffPrice: { fontFamily: font.bold, fontSize: 16, fontVariant: ['tabular-nums'] },
+  payRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
   payText: { flex: 1, fontFamily: font.semibold, fontSize: 15 },
   payHint: { fontFamily: font.medium, fontSize: 13 },
-  big: { height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  big: { minHeight: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   bigText: { fontFamily: font.heavy, fontSize: 17 },
 });

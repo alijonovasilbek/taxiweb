@@ -69,12 +69,12 @@ export default function Home() {
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[s.hello, { color: t.muted }]}>{greeting()}{me.data?.first_name ? `, ${me.data.first_name}` : ''}</Text>
             <Pressable onPress={() => goTaxi()} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Icon n="pin" size={18} color={t.primary} />
+              <Icon n="pin" size={18} color={t.primaryInk} />
               <Text style={[s.place, { color: t.text }]} numberOfLines={1}>{here.data?.place || 'Chortoq'}</Text>
               <Icon n="chevDown" size={14} color={t.text} />
             </Pressable>
           </View>
-          <Pressable onPress={() => router.push('/notifications')} style={[s.round, { backgroundColor: t.card, borderColor: t.line }]} hitSlop={6}>
+          <Pressable accessibilityRole="button" accessibilityLabel={unread.data?.unread ? `Bildirishnomalar, ${unread.data.unread} ta o‘qilmagan` : 'Bildirishnomalar'} onPress={() => router.push('/notifications')} style={[s.round, { backgroundColor: t.card, borderColor: t.line }]} hitSlop={6}>
             <Icon n="bell" size={21} />
             {unread.data?.unread ? (
               <View style={[s.dot, { backgroundColor: t.primary, borderColor: t.bg }]}>
@@ -82,7 +82,7 @@ export default function Home() {
               </View>
             ) : null}
           </Pressable>
-          <Pressable onPress={() => router.push('/profile')} style={[s.round, { backgroundColor: t.card, borderColor: t.line }]} hitSlop={6}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Profil" onPress={() => router.push('/profile')} style={[s.round, { backgroundColor: t.card, borderColor: t.line }]} hitSlop={6}>
             <Icon n="profile" size={22} />
           </Pressable>
         </View>
@@ -167,7 +167,7 @@ export default function Home() {
               <Badge text={REQUEST_STATUS[r.status]?.text ?? r.status} tone={REQUEST_STATUS[r.status]?.tone ?? 'neutral'} />
             </View>
             <T kind="small" numberOfLines={1}>{r.from_address}{r.to_address ? ` → ${r.to_address}` : ''}</T>
-            {r.status === 'open' ? <T kind="small" color={t.primary}>{r.offers_count || 0} ta taklif</T> : null}
+            {r.status === 'open' ? <T kind="small" color={t.primaryInk}>{r.offers_count || 0} ta taklif</T> : null}
           </Pressable>
         ))}
         {openBookings.slice(0, 2).map((b) => (

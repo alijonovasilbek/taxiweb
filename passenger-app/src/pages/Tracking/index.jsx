@@ -9,6 +9,7 @@ import api from '../../services/api';
 import { I } from '../../components/icons';
 import { Route } from '../../components/ui';
 import { apiError, formatPrice } from '../../utils/formatters';
+import { notificationOccurred } from '../../utils/haptics';
 
 const STATUS_MAP = {
   searching: { text: 'Haydovchi qidirilmoqda…', icon: 'search', tone: 'orange', sub: 'Yaqin haydovchilarga yuborildi' },
@@ -20,7 +21,7 @@ const STATUS_MAP = {
   cancelled: { text: 'Buyurtma bekor qilindi', icon: 'close', tone: 'red' },
 };
 const TONE = {
-  orange: ['var(--orange-soft)', 'var(--orange)'], primary: ['var(--primary-soft)', 'var(--primary)'],
+  orange: ['var(--orange-soft)', 'var(--orange)'], primary: ['var(--primary-soft)', 'var(--primary-ink)'],
   green: ['var(--green-soft)', 'var(--green)'], red: ['var(--red-soft)', 'var(--red)'],
 };
 const CANCELLABLE = ['searching', 'accepted', 'driver_arrived'];
@@ -74,7 +75,7 @@ export default function Tracking() {
     try {
       await api.put(`/orders/${orderId}/cancel`, { reason: "Yo'lovchi bekor qildi" });
       clear();
-      toast('Buyurtma bekor qilindi');
+      toast('Buyurtma bekor qilindi', '', 'success');
       navigate('/', { replace: true });
     } catch (err) { toast("Bekor qilib bo'lmadi", apiError(err), 'error'); }
     setBusy(false);
@@ -89,6 +90,7 @@ export default function Tracking() {
         dropoff: { lat: order.dropoff_lat, lng: order.dropoff_lng, address: order.dropoff_address },
         paymentMethod: order.payment_method || 'cash',
       });
+      notificationOccurred('success');
       navigate(`/tracking/${o.id}`, { replace: true });
     } catch (err) { toast('Buyurtma yuborilmadi', apiError(err), 'error'); }
     setBusy(false);
@@ -119,7 +121,7 @@ export default function Tracking() {
             <div className="bold" style={{ fontSize: 17 }}>{info.text}</div>
             {info.sub && <div className="faint" style={{ fontSize: 13, marginTop: 2 }}>{info.sub}</div>}
           </div>
-          {order?.estimated_price && <span className="bold" style={{ color: 'var(--primary)' }}>{formatPrice(order.final_price || order.estimated_price)}</span>}
+          {order?.estimated_price && <span className="bold num" style={{ color: 'var(--primary-ink)' }}>{formatPrice(order.final_price || order.estimated_price)}</span>}
         </div>
 
         {order && <div className="mt12"><Route from={order.pickup_address} to={order.dropoff_address} /></div>}

@@ -2,11 +2,11 @@
  * Xavfsizlik menyusi (safar davomida): safarni ulashish, Chortoq qo'llab-quvvatlash chati, favqulodda raqamlar.
  */
 import { useRouter } from 'expo-router';
-import { Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { font, useTheme } from '../theme';
-import { Grabber, Icon, IconTile } from './ui';
+import { Icon, IconTile, Sheet } from './ui';
 
 /** Qo'ng'iroq: telefon ilovasi bo'lmasa (planshet, emulyator) — raqam ko'rsatiladi */
 export async function dial(phone: string) {
@@ -21,9 +21,15 @@ export function SafetySheet({ visible, onClose, onShare }: { visible: boolean; o
   const t = useTheme();
   const router = useRouter();
   const { height } = useWindowDimensions();
+  // Tanlangan amal varaq to'liq yopilgach bajariladi (sun'iy kutishsiz)
+  const [pending, setPending] = useState<(() => void) | null>(null);
   const go = (fn: () => void) => () => {
+    setPending(() => fn);
     onClose();
-    setTimeout(fn, 250);
+  };
+  const run = () => {
+    setPending(null);
+    if (pending) requestAnimationFrame(pending);
   };
   const rows: { icon: string; title: string; sub: string; tint?: 'red'; onPress: () => void }[] = [
     { icon: 'help', title: "Qo'llab-quvvatlash chati", sub: 'Chortoq administratorlariga yozing', onPress: go(() => router.push('/support')) },
@@ -32,17 +38,13 @@ export function SafetySheet({ visible, onClose, onShare }: { visible: boolean; o
     { icon: 'medkit', title: 'Tez yordam — 103', sub: 'Tibbiy yordam kerak bo‘lsa', tint: 'red', onPress: go(() => void dial('103')) },
   ];
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <View style={s.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <SafeAreaView edges={['bottom']} style={[s.sheet, { backgroundColor: t.sheet, maxHeight: height * 0.6 }]}>
-          <Grabber />
-          <Text style={[s.title, { color: t.text }]}>Xavfsizlik</Text>
+    <Sheet visible={visible} onClose={onClose} onClosed={run} style={[s.sheet, { backgroundColor: t.sheet, maxHeight: height * 0.6 }]}
+      header={<Text accessibilityRole="header" style={[s.title, { color: t.text }]}>Xavfsizlik</Text>}>
           <ScrollView contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false}>
             {rows.map((r) => (
-              <Pressable key={r.title} onPress={r.onPress}
+              <Pressable key={r.title} accessibilityRole="button" onPress={r.onPress}
                 style={({ pressed }) => [s.row, { borderColor: t.line, backgroundColor: t.card }, pressed && { opacity: 0.7 }]}>
-                <IconTile n={r.icon} bg={r.tint ? t.redSoft : t.primarySoft} color={r.tint ? t.redInk : t.primary} />
+                <IconTile n={r.icon} bg={r.tint ? t.redSoft : t.primarySoft} color={r.tint ? t.redInk : t.primaryInk} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[s.rowTitle, { color: r.tint ? t.redInk : t.text }]}>{r.title}</Text>
                   <Text style={[s.rowSub, { color: t.muted }]} numberOfLines={1}>{r.sub}</Text>
@@ -51,14 +53,11 @@ export function SafetySheet({ visible, onClose, onShare }: { visible: boolean; o
               </Pressable>
             ))}
           </ScrollView>
-        </SafeAreaView>
-      </View>
-    </Modal>
+    </Sheet>
   );
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, gap: 14 },
   title: { fontFamily: font.heavy, fontSize: 22 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1 },

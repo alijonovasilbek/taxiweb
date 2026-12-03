@@ -5,6 +5,7 @@ import LocationPicker from '../../components/LocationPicker';
 import { Page, Tabs, Empty, Spinner, StatusBadge, Route, Field, Rating } from '../../components/ui';
 import { formatDateTime, formatPrice, toInputDate, apiError, WEEKDAYS_SHORT } from '../../utils/formatters';
 import { I, ServiceIcon } from '../../components/icons';
+import { notificationOccurred } from '../../utils/haptics';
 
 export function TripCard({ trip, onClick, extra }) {
   return (
@@ -50,6 +51,7 @@ function SearchTab() {
       const { data } = await api.get('/carpool/trips/search', { params });
       setTrips(data);
     } catch (e) {
+      notificationOccurred('error');
       alert(apiError(e));
     } finally {
       setLoading(false);

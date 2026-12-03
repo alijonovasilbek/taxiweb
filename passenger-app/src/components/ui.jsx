@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAppStore } from '../store/appStore';
 import { useUserStore } from '../store/userStore';
 import { STATUS } from '../utils/constants';
+import { selectionChanged } from '../utils/haptics';
 import { I } from './icons';
 
 export function PageHeader({ title, sub, back = true, right, tall, children }) {
@@ -75,9 +76,10 @@ export function Field({ label, hint, children }) {
 
 export function Tabs({ value, onChange, items }) {
   return (
-    <div className="tabs">
+    <div className="tabs" role="tablist">
       {items.map((t) => (
-        <button key={t.value} className={`tab${value === t.value ? ' active' : ''}`} onClick={() => onChange(t.value)}>
+        <button key={t.value} role="tab" aria-selected={value === t.value} className={`tab${value === t.value ? ' active' : ''}`}
+          onClick={() => { if (value !== t.value) selectionChanged(); onChange(t.value); }}>
           {t.label}{t.count ? ` (${t.count})` : ''}
         </button>
       ))}
@@ -86,13 +88,14 @@ export function Tabs({ value, onChange, items }) {
 }
 
 export function Chips({ value, onChange, items, allLabel }) {
+  const pick = (v) => { if (v !== value) selectionChanged(); onChange(v); };
   return (
     <div className="chips">
       {allLabel && (
-        <button className={`chip${!value ? ' active' : ''}`} onClick={() => onChange(null)}>{allLabel}</button>
+        <button className={`chip${!value ? ' active' : ''}`} aria-pressed={!value} onClick={() => pick(null)}>{allLabel}</button>
       )}
       {items.map((c) => (
-        <button key={c.value} className={`chip${value === c.value ? ' active' : ''}`} onClick={() => onChange(c.value)}>
+        <button key={c.value} className={`chip${value === c.value ? ' active' : ''}`} aria-pressed={value === c.value} onClick={() => pick(c.value)}>
           {c.label}
         </button>
       ))}
@@ -127,7 +130,8 @@ export function Stars({ value, onChange }) {
   return (
     <div className="stars">
       {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" className={`star${n <= value ? ' on' : ''}`} onClick={() => onChange(n)}><I n="star" size={36} stroke={1.6} /></button>
+        <button key={n} type="button" className={`star${n <= value ? ' on' : ''}`} aria-label={`${n} yulduz`} aria-pressed={n === value}
+          onClick={() => { if (n !== value) selectionChanged(); onChange(n); }}><I n="star" size={36} stroke={1.6} /></button>
       ))}
     </div>
   );
@@ -156,7 +160,6 @@ export function Toasts() {
 
 const NAV_CLIENT = [
   { path: '/', icon: 'home', label: 'Asosiy' },
-  { path: '/search', icon: 'search', label: 'Qidiruv' },
   { path: '/orders', icon: 'orders', label: 'Buyurtmalar' },
   { path: '/provider', icon: 'provider', label: 'Ijrochi' },
   { path: '/profile', icon: 'profile', label: 'Profil' },
@@ -182,9 +185,9 @@ export function ModeSwitch() {
   if (!isProvider) return null;
   const go = (m) => { setMode(m); navigate(m === 'provider' ? '/provider' : '/'); };
   return (
-    <div className="tabs" style={{ marginBottom: 12 }}>
-      <button className={`tab${mode === 'client' ? ' active' : ''}`} onClick={() => go('client')}>Mijoz</button>
-      <button className={`tab${mode === 'provider' ? ' active' : ''}`} onClick={() => go('provider')}>Ijrochi</button>
+    <div className="tabs" role="tablist" style={{ marginBottom: 12 }}>
+      <button role="tab" aria-selected={mode === 'client'} className={`tab${mode === 'client' ? ' active' : ''}`} onClick={() => go('client')}>Mijoz</button>
+      <button role="tab" aria-selected={mode === 'provider'} className={`tab${mode === 'provider' ? ' active' : ''}`} onClick={() => go('provider')}>Ijrochi</button>
     </div>
   );
 }
@@ -201,7 +204,8 @@ export function NavBar() {
   return (
     <div className={`nav-bar${mode === 'provider' ? ' provider' : ''}`}>
       {NAV.map((n) => {
-        const active = n.path === '/' ? pathname === '/' : pathname.startsWith(n.path);
+        // qidiruvning o'z tab'i yo'q — u Asosiy sahifadan ochiladi
+        const active = n.path === '/' ? pathname === '/' || pathname === '/search' : pathname.startsWith(n.path);
         return (
           <button key={n.path} className={`nav-item${active ? ' active' : ''}`} onClick={() => navigate(n.path)}>
             <span className="ic"><I n={n.icon} size={21} stroke={active ? 2.2 : 1.8} /></span>
@@ -214,6 +218,7 @@ export function NavBar() {
   );
 }
 
-export function Toggle({ on, onChange, disabled }) {
-  return <button type="button" disabled={disabled} className={`switch${on ? ' on' : ''}`} onClick={() => onChange(!on)} />;
+export function Toggle({ on, onChange, disabled, label }) {
+  return <button type="button" role="switch" aria-checked={Boolean(on)} aria-label={label} disabled={disabled}
+    className={`switch${on ? ' on' : ''}`} onClick={() => { selectionChanged(); onChange(!on); }} />;
 }

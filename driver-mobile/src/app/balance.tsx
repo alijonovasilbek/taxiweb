@@ -13,6 +13,7 @@ import { Input } from '../components/form';
 import { BackHeader, Badge, Button, Card, ErrorNote, Icon, money, Screen, T } from '../components/ui';
 import { balanceKey, useBalance, type Plan } from '../lib/balance';
 import { fileForm, pickPhoto } from '../lib/photo';
+import { haptic } from '../lib/haptics';
 import { font, useTheme } from '../theme';
 
 const KIND: Record<string, string> = { topup: "To'ldirish", fee: 'Xizmat haqi', adjust: 'Admin tuzatishi', refund: 'Qaytarildi', package: 'Paket' };
@@ -63,9 +64,11 @@ export default function Balance() {
       setBusy(true);
       await upload('/balance/topups', fileForm({ amount: String(sum) }, file));
       setAmount('');
+      haptic.confirm();
       setSent(true);
       void refetch();
     } catch (e) {
+      haptic.reject();
       setErr(e instanceof Error ? e.message : 'Yuborilmadi');
     } finally {
       setBusy(false);
@@ -91,8 +94,10 @@ export default function Balance() {
             setBuying(p.id);
             try {
               await api(`/balance/packages/${p.id}/buy`, { method: 'POST' });
+              haptic.confirm();
               void refetch();
             } catch (e) {
+              haptic.reject();
               setPlanErr(e instanceof Error ? e.message : 'Xatolik');
             } finally {
               setBuying(null);
@@ -122,8 +127,8 @@ export default function Balance() {
         <Card>
           <T kind="title">To'lov turi</T>
           <T kind="muted">O'zingizga qulayini tanlang: har buyurtma uchun to'lash yoki muddatli paket.</T>
-          <View style={[s.mode, { borderColor: data.mode === 'per_order' ? t.primary : t.line, backgroundColor: t.fill }]}>
-            <Icon n="receipt" size={22} color={data.mode === 'per_order' ? t.primary : t.muted} />
+          <View style={[s.mode, { borderColor: data.mode === 'per_order' ? t.primaryInk : t.line, backgroundColor: t.fill }]}>
+            <Icon n="receipt" size={22} color={data.mode === 'per_order' ? t.primaryInk : t.muted} />
             <View style={{ flex: 1 }}>
               <Text style={[s.lineTitle, { color: t.text }]}>Har buyurtma uchun</Text>
               <Text style={[s.p, { color: t.muted }]}>
@@ -133,8 +138,8 @@ export default function Balance() {
             {data.mode === 'per_order' ? <Badge text="Hozir" tone="green" /> : null}
           </View>
           {data.package ? (
-            <View style={[s.mode, { borderColor: t.primary, backgroundColor: t.fill }]}>
-              <Icon n="calendar" size={22} color={t.primary} />
+            <View style={[s.mode, { borderColor: t.primaryInk, backgroundColor: t.fill }]}>
+              <Icon n="calendar" size={22} color={t.primaryInk} />
               <View style={{ flex: 1 }}>
                 <Text style={[s.lineTitle, { color: t.text }]}>Paket faol</Text>
                 <Text style={[s.p, { color: t.muted }]}>
@@ -176,7 +181,7 @@ export default function Balance() {
         <T kind="title">Balansni to'ldirish</T>
         {data?.card_number ? (
           <View style={[s.cardBox, { backgroundColor: t.fill }]}>
-            <Icon n="card" size={24} color={t.primary} />
+            <Icon n="card" size={24} color={t.primaryInk} />
             <View style={{ flex: 1 }}>
               {/* Bosib turilsa — nusxa olish mumkin */}
               <Text selectable style={[s.cardNum, { color: t.text }]}>{data.card_number}</Text>
@@ -241,7 +246,7 @@ export default function Balance() {
 const s = StyleSheet.create({
   hero: { borderRadius: 24, padding: 20, gap: 4 },
   heroLabel: { fontFamily: font.semibold, fontSize: 14, color: 'rgba(255,255,255,0.75)' },
-  heroValue: { fontFamily: font.heavy, fontSize: 34, color: '#fff', letterSpacing: -1 },
+  heroValue: { fontFamily: font.heavy, fontSize: 34, color: '#fff', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   heroSub: { fontFamily: font.medium, fontSize: 13, color: 'rgba(255,255,255,0.75)' },
   h: { fontFamily: font.bold, fontSize: 15 },
   p: { fontFamily: font.medium, fontSize: 13 },
@@ -249,10 +254,10 @@ const s = StyleSheet.create({
   cardNum: { fontFamily: font.heavy, fontSize: 19, letterSpacing: 1 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1 },
   lineTitle: { fontFamily: font.semibold, fontSize: 15 },
-  amount: { fontFamily: font.bold, fontSize: 15 },
+  amount: { fontFamily: font.bold, fontSize: 15, fontVariant: ['tabular-nums'] },
   mode: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1.5, padding: 14 },
   plans: { flexDirection: 'row', gap: 8 },
   plan: { flex: 1, borderRadius: 16, borderWidth: 1, padding: 10, gap: 4, alignItems: 'center' },
   planDays: { fontFamily: font.heavy, fontSize: 18 },
-  planPrice: { fontFamily: font.bold, fontSize: 14 },
+  planPrice: { fontFamily: font.bold, fontSize: 14, fontVariant: ['tabular-nums'] },
 });

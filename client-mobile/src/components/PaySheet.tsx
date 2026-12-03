@@ -3,12 +3,12 @@
  * Tanlov belgilanadi, "Tayyor" bosilganda qo'llanadi va keyingi buyurtmalar uchun eslab qolinadi.
  */
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { haptic } from '../lib/haptics';
 import { getItem, KEYS, setItem } from '../lib/storage';
 import { font, useTheme } from '../theme';
-import { Grabber, Icon } from './ui';
+import { Icon, Sheet } from './ui';
 
 export type Pay = 'cash' | 'payme' | 'click';
 
@@ -63,14 +63,15 @@ export function PaySheet({ visible, value, onPick, onClose }: {
         {PAY_OPTIONS.filter((o) => o.group === group).map((o, i) => {
           const on = o.id === cur;
           return (
-            <Pressable key={o.id} onPress={() => setDraft(o.id)} accessibilityState={{ selected: on }}
+            <Pressable key={o.id} accessibilityRole="radio" accessibilityState={{ checked: on }}
+              onPress={() => { if (!on) haptic.tick(); setDraft(o.id); }}
               style={({ pressed }) => [s.row, i > 0 && { borderTopWidth: 1, borderTopColor: t.lineSoft }, pressed && { backgroundColor: t.pressed }]}>
               <PayTile id={o.id} size={28} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[s.rowTitle, { color: t.text }]}>{o.title}</Text>
                 <Text style={[s.rowSub, { color: t.muted }]} numberOfLines={1}>{o.sub}</Text>
               </View>
-              <View style={[s.radio, on ? { backgroundColor: t.primary, borderColor: t.primary } : { borderColor: t.line, backgroundColor: t.fill }]}>
+              <View style={[s.radio, on ? { backgroundColor: t.primary, borderColor: t.primaryInk } : { borderColor: t.line, backgroundColor: t.fill }]}>
                 {on ? <Icon n="check" size={16} color="#fff" /> : null}
               </View>
             </Pressable>
@@ -81,27 +82,20 @@ export function PaySheet({ visible, value, onPick, onClose }: {
   );
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={close}>
-      <View style={s.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} />
-        <SafeAreaView edges={['bottom']} style={[s.sheet, { backgroundColor: t.bg, maxHeight: height * 0.75 }]}>
-          <Grabber />
-          <Text style={[s.title, { color: t.text }]}>To'lov usuli</Text>
+    <Sheet visible={visible} onClose={close} style={[s.sheet, { backgroundColor: t.bg, maxHeight: height * 0.75 }]}
+      header={<Text accessibilityRole="header" style={[s.title, { color: t.text }]}>To'lov usuli</Text>}>
           <ScrollView contentContainerStyle={{ gap: 18, paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
             {section("Onlayn to'lov", 'online')}
             {section('Boshqa usullar', 'other')}
           </ScrollView>
-          <Pressable onPress={done} style={({ pressed }) => [s.done, { backgroundColor: t.primary }, pressed && { opacity: 0.85 }]}>
+          <Pressable accessibilityRole="button" onPress={done} style={({ pressed }) => [s.done, { backgroundColor: t.primary }, pressed && { opacity: 0.85 }]}>
             <Text style={[s.doneText, { color: t.onPrimary }]}>Tayyor</Text>
           </Pressable>
-        </SafeAreaView>
-      </View>
-    </Modal>
+    </Sheet>
   );
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, gap: 14 },
   title: { fontFamily: font.bold, fontSize: 17, textAlign: 'center' },
   section: { fontFamily: font.heavy, fontSize: 20, paddingHorizontal: 4 },
@@ -110,6 +104,6 @@ const s = StyleSheet.create({
   rowTitle: { fontFamily: font.bold, fontSize: 16 },
   rowSub: { fontFamily: font.medium, fontSize: 13 },
   radio: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  done: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  done: { minHeight: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   doneText: { fontFamily: font.heavy, fontSize: 17 },
 });

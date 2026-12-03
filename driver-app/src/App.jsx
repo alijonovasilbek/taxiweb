@@ -33,9 +33,9 @@ function DriverLogin() {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F1F5F9' }}>
       <div style={{ background: '#fff', borderRadius: 20, padding: 32, width: 320, boxShadow: '0 4px 24px rgba(0,0,0,0.10)' }}>
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, margin: '0 auto 12px' }}>рџљ—</div>
+          <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#efe4e7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, margin: '0 auto 12px' }}>🚗</div>
           <div style={{ fontSize: 20, fontWeight: 700, color: '#1E293B' }}>Haydovchi kirish</div>
-          <div style={{ fontSize: 13, color: '#94A3B8', marginTop: 4 }}>Admin bergan login va parol bilan kiring</div>
+          <div style={{ fontSize: 13, color: '#64748B', marginTop: 4 }}>Admin bergan login va parol bilan kiring</div>
         </div>
         <form onSubmit={handleSubmit}>
           <label style={{ fontSize: 13, color: '#64748B', fontWeight: 500, display: 'block', marginBottom: 6 }}>Login</label>
@@ -45,7 +45,7 @@ function DriverLogin() {
             onChange={(e) => setDriverLogin(e.target.value)}
             placeholder="driver01"
             required
-            style={{ width: '100%', padding: '12px 14px', borderRadius: 10, border: '1.5px solid #E2E8F0', fontSize: 15, marginBottom: 14, boxSizing: 'border-box', color: '#1E293B', outline: 'none' }}
+            style={{ width: '100%', padding: '12px 14px', borderRadius: 10, border: '1.5px solid #E2E8F0', fontSize: 16, marginBottom: 14, boxSizing: 'border-box', color: '#1E293B', outline: 'none' }}
           />
           <label style={{ fontSize: 13, color: '#64748B', fontWeight: 500, display: 'block', marginBottom: 6 }}>Parol</label>
           <input
@@ -54,14 +54,14 @@ function DriverLogin() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
             required
-            style={{ width: '100%', padding: '12px 14px', borderRadius: 10, border: '1.5px solid #E2E8F0', fontSize: 15, marginBottom: 14, boxSizing: 'border-box', color: '#1E293B', outline: 'none' }}
+            style={{ width: '100%', padding: '12px 14px', borderRadius: 10, border: '1.5px solid #E2E8F0', fontSize: 16, marginBottom: 14, boxSizing: 'border-box', color: '#1E293B', outline: 'none' }}
           />
           {error && <div style={{ color: '#DC2626', fontSize: 13, marginBottom: 12, background: '#FEF2F2', borderRadius: 8, padding: '8px 12px' }}>{error}</div>}
           <button type="submit" disabled={loading || !driverLogin || !password} style={{
             width: '100%', padding: 14, borderRadius: 12, border: 'none',
-            background: loading || !driverLogin || !password ? '#CBD5E1' : '#2563EB',
+            background: loading || !driverLogin || !password ? '#CBD5E1' : '#7b1e3a',
             color: '#fff', fontSize: 16, fontWeight: 600, cursor: loading || !driverLogin || !password ? 'default' : 'pointer',
-            boxShadow: loading || !driverLogin || !password ? 'none' : '0 4px 14px rgba(37,99,235,0.35)',
+            boxShadow: loading || !driverLogin || !password ? 'none' : '0 4px 14px rgba(123,30,58,0.35)',
           }}>
             {loading ? 'Kirish...' : 'Kirish'}
           </button>

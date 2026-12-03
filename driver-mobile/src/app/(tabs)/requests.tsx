@@ -56,7 +56,7 @@ function RequestCard({ r, right }: { r: ServiceRequest; right?: ReactElement }) 
           r.budget ? `byudjet ${money(r.budget)}` : null,
           r.client_rating ? `mijoz ★ ${Number(r.client_rating).toFixed(1)}` : null].filter(Boolean).join(' · ')}
       </T>
-      {r.my_offer_status ? <T kind="small" color={t.primary}>Taklifingiz: {money(r.my_offer_price)} · {OFFER_STATUS[r.my_offer_status]?.text ?? r.my_offer_status}</T> : null}
+      {r.my_offer_status ? <T kind="small" color={t.primaryInk}>Taklifingiz: {money(r.my_offer_price)} · {OFFER_STATUS[r.my_offer_status]?.text ?? r.my_offer_status}</T> : null}
     </Card>
   );
 }

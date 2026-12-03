@@ -46,7 +46,7 @@ export default function Notifications() {
       {!items && <Spinner />}
       {items?.length === 0 && <Empty icon="bell" title="Bildirishnomalar yo'q" />}
       {items?.map((n) => (
-        <div key={n.id} className="card clickable" onClick={() => open(n)} style={{ borderLeft: n.is_read ? 'none' : '4px solid var(--primary)' }}>
+        <div key={n.id} className="card clickable" onClick={() => open(n)} style={{ borderLeft: n.is_read ? 'none' : '4px solid var(--primary-ink)' }}>
           <div className="between">
             <div className="bold">{n.title}</div>
             <span className="faint">{timeAgo(n.created_at)}</span>

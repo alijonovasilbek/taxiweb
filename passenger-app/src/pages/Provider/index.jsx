@@ -119,13 +119,13 @@ export default function Provider() {
         <ModeSwitch />
         <div className="grid3 mb12">
           <div className="card clickable" style={{ marginBottom: 0, padding: 12, textAlign: 'center' }} onClick={() => navigate('/vehicles')}>
-            <I n="truck" size={22} color="var(--primary)" /><div className="bold">{stats.approved_vehicles ?? 0}/{stats.vehicles ?? 0}</div><div className="faint">Transport</div>
+            <I n="truck" size={22} color="var(--primary-ink)" /><div className="bold num">{stats.approved_vehicles ?? 0}/{stats.vehicles ?? 0}</div><div className="faint">Transport</div>
           </div>
           <div className="card clickable" style={{ marginBottom: 0, padding: 12, textAlign: 'center' }} onClick={() => navigate('/schedule')}>
             <I n="calendar" size={22} color="var(--orange)" /><div className="bold">Jadval</div><div className="faint">Bo'sh vaqt</div>
           </div>
           <div className="card" style={{ marginBottom: 0, padding: 12, textAlign: 'center' }}>
-            <I n="done" size={22} color="var(--green)" /><div className="bold">{stats.jobs_done ?? 0}</div><div className="faint">Bajarilgan</div>
+            <I n="done" size={22} color="var(--green)" /><div className="bold num">{stats.jobs_done ?? 0}</div><div className="faint">Bajarilgan</div>
           </div>
         </div>
         <Tabs value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={[

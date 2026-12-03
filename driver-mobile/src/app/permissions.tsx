@@ -105,7 +105,7 @@ export default function Permissions() {
       {steps.map((st) => (
         <Card key={st.key}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Icon n={st.icon} size={22} color={t.primary} />
+            <Icon n={st.icon} size={22} color={t.primaryInk} />
             <T kind="h2" style={{ flex: 1 }}>{st.title}</T>
             {st.state === 'granted' ? <Badge text="Tayyor" tone="green" /> : st.state === 'denied' ? <Badge text="Rad etilgan" tone="red" /> : null}
           </View>

@@ -6,7 +6,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { api, upload } from '../api/client';
 import { getSocket } from '../api/socket';
 import { API_URL } from '../config';
 import { setOpenThread } from '../lib/chat';
+import { haptic } from '../lib/haptics';
 import { fileForm, pickPhoto, pickVideo } from '../lib/photo';
 import { font, useTheme } from '../theme';
 import { AudioBubble, mmss, useVoiceRecorder, VideoTile, VideoViewer, type MediaFile } from './ChatMedia';
@@ -164,10 +165,43 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
 
   const mine = (m: ChatMessage) => m.sender_role === me;
 
+  // Mikrofon: bosib turib gapirish; chapga surilsa — bekor (qo'yib yuborilganda yuborilmaydi)
+  const [cancelArmed, setCancelArmed] = useState(false);
+  const mic = useRef(voice);
+  useEffect(() => {
+    mic.current = voice;
+  });
+  // eslint-disable-next-line react-hooks/refs
+  const [micPan] = useState(() => {
+    let armed = false;
+    const end = (cancel: boolean) => {
+      armed = false;
+      setCancelArmed(false);
+      void mic.current.stop(cancel);
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        haptic.hold();
+        mic.current.start();
+      },
+      onPanResponderMove: (_e, g) => {
+        const next = g.dx < -CANCEL_AT;
+        if (next === armed) return;
+        armed = next;
+        haptic.tick();
+        setCancelArmed(next);
+      },
+      onPanResponderRelease: () => end(armed),
+      onPanResponderTerminate: () => end(true),
+    });
+  });
+
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={[s.head, { borderBottomColor: t.line, backgroundColor: t.card }]}>
-        <Pressable onPress={onBack} hitSlop={10} style={[s.back, { backgroundColor: t.fill }]}><Icon n="back" size={20} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Orqaga" onPress={onBack} hitSlop={10} style={[s.back, { backgroundColor: t.fill }]}><Icon n="back" size={20} /></Pressable>
         <View style={{ flex: 1 }}>
           <Text style={[s.title, { color: t.text }]} numberOfLines={1}>{title}</Text>
           {subtitle ? <Text style={[s.sub, { color: t.muted }]} numberOfLines={1}>{subtitle}</Text> : null}
@@ -175,7 +209,7 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        {loading ? <ActivityIndicator color={t.primary} style={{ marginTop: 40 }} /> : (
+        {loading ? <ActivityIndicator color={t.primaryInk} style={{ marginTop: 40 }} /> : (
           <FlatList
             ref={list}
             data={items}
@@ -192,11 +226,11 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
               <View style={[s.bubble, mine(m)
                 ? { alignSelf: 'flex-end', backgroundColor: t.primary, borderBottomRightRadius: 6 }
                 : { alignSelf: 'flex-start', backgroundColor: t.card, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: t.line }]}>
-                {!mine(m) && m.sender_role === 'admin' ? <Text style={[s.who, { color: t.primary }]}>Chortoq yordam</Text> : null}
+                {!mine(m) && m.sender_role === 'admin' ? <Text style={[s.who, { color: t.primaryInk }]}>Chortoq yordam</Text> : null}
                 {m.media_url && m.media_kind === 'audio' ? <AudioBubble url={m.media_url} duration={m.duration_sec} mine={mine(m)} /> : null}
                 {m.media_url && m.media_kind === 'video' ? <VideoTile duration={m.duration_sec} mine={mine(m)} onPress={() => setVideo(m.media_url!)} /> : null}
                 {(m.media_kind === 'image' || (!m.media_kind && m.image_url)) && (m.media_url || m.image_url) ? (
-                  <Pressable onPress={() => setViewer((m.media_url || m.image_url)!)}>
+                  <Pressable accessibilityRole="imagebutton" accessibilityLabel="Rasmni kattalashtirish" onPress={() => setViewer((m.media_url || m.image_url)!)}>
                     <Image source={imgSrc((m.media_url || m.image_url)!)} style={s.photo} resizeMode="cover" />
                   </Pressable>
                 ) : null}
@@ -213,7 +247,7 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
             {quick?.length && !items.length ? (
               <View style={s.quickRow}>
                 {quick.map((q) => (
-                  <Pressable key={q} onPress={() => send(q)} style={[s.quick, { borderColor: t.line, backgroundColor: t.fill }]}>
+                  <Pressable key={q} accessibilityRole="button" onPress={() => send(q)} style={[s.quick, { borderColor: t.line, backgroundColor: t.fill }]}>
                     <Text style={[s.quickText, { color: t.text }]}>{q}</Text>
                   </Pressable>
                 ))}
@@ -223,38 +257,43 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
               <View style={s.attachRow}>
                 {([['image', 'Rasm', 'photo', 'library'], ['camera', 'Kamera', 'photo', 'camera'],
                   ['video', 'Video', 'video', 'library'], ['videocam', 'Video yozish', 'video', 'camera']] as const).map(([icon, label, what, src]) => (
-                  <Pressable key={label} onPress={() => void pick(what, src)} style={[s.attachBtn, { backgroundColor: t.fill }]}>
-                    <Icon n={icon} size={22} color={t.primary} />
+                  <Pressable key={label} accessibilityRole="button" onPress={() => void pick(what, src)} style={[s.attachBtn, { backgroundColor: t.fill }]}>
+                    <Icon n={icon} size={22} color={t.primaryInk} />
                     <Text style={[s.attachText, { color: t.text }]}>{label}</Text>
                   </Pressable>
                 ))}
               </View>
             ) : null}
             <View style={s.inputRow}>
-              <Pressable onPress={() => setAttach(!attach)} disabled={sending || voice.recording} hitSlop={6}
+              <Pressable accessibilityRole="button" accessibilityLabel={attach ? 'Yopish' : 'Fayl biriktirish'} onPress={() => setAttach(!attach)} disabled={sending || voice.recording} hitSlop={6}
                 style={[s.send, { backgroundColor: attach ? t.primarySoft : t.fill }]}>
-                <Icon n={attach ? 'close' : 'plus'} size={20} color={attach ? t.primary : t.text} />
+                <Icon n={attach ? 'close' : 'plus'} size={20} color={attach ? t.primaryInk : t.text} />
               </Pressable>
               {voice.recording ? (
                 <View style={[s.input, s.recBar, { backgroundColor: t.redSoft }]}>
                   <View style={[s.recDot, { backgroundColor: t.red }]} />
-                  <Text style={[s.recText, { color: t.redInk }]}>{mmss(voice.seconds)} · qo'yib yuborsangiz yuboriladi</Text>
+                  <Text style={[s.recText, { color: t.redInk }]} numberOfLines={1}>
+                    {mmss(voice.seconds)} · {cancelArmed ? "qo'yib yuboring — bekor bo'ladi" : '‹ bekor qilish uchun suring'}
+                  </Text>
                 </View>
               ) : (
                 <TextInput value={text} onChangeText={setText} placeholder="Xabar yozing…" placeholderTextColor={t.faint}
                   multiline maxLength={2000} style={[s.input, { backgroundColor: t.fill, color: t.text }]} />
               )}
               {text.trim() || sending ? (
-                <Pressable onPress={() => send()} disabled={!text.trim() || sending}
+                <Pressable accessibilityRole="button" accessibilityLabel="Yuborish" onPress={() => send()} disabled={!text.trim() || sending}
                   style={[s.send, { backgroundColor: text.trim() ? t.primary : t.fill }]}>
-                  {sending ? <ActivityIndicator color={t.primary} size="small" /> : <Icon n="send" size={20} color={t.onPrimary} />}
+                  {sending ? <ActivityIndicator color={t.primaryInk} size="small" /> : <Icon n="send" size={20} color={t.onPrimary} />}
                 </Pressable>
               ) : (
-                // Ovozli xabar: bosib turib gapiring, qo'yib yuborsangiz yuboriladi
-                <Pressable onPressIn={voice.start} onPressOut={() => void voice.stop(false)} delayLongPress={0}
+                // Ovozli xabar: bosib turib gapiring, qo'yib yuborsangiz yuboriladi. TalkBack: bosish — boshlash/yuborish
+                <View {...micPan.panHandlers} accessible accessibilityRole="button"
+                  accessibilityLabel={voice.recording ? 'Ovozli xabarni yuborish' : 'Ovozli xabar yozish'}
+                  accessibilityActions={[{ name: 'activate' }]}
+                  onAccessibilityAction={() => (voice.recording ? void voice.stop(false) : voice.start())}
                   style={[s.send, voice.recording ? s.micOn : null, { backgroundColor: voice.recording ? t.red : t.primary }]}>
-                  <Icon n="mic" size={20} color="#fff" />
-                </Pressable>
+                  <Icon n={cancelArmed ? 'close' : 'mic'} size={20} color="#fff" />
+                </View>
               )}
             </View>
           </View>
@@ -274,6 +313,9 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
     </SafeAreaView>
   );
 }
+
+/** Shuncha chapga surilsa ovozli xabar bekor bo'ladi */
+const CANCEL_AT = 80;
 
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1 },

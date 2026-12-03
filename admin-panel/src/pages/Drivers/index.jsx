@@ -97,7 +97,7 @@ function VehiclePicker({ driver, onClose, onSaved }) {
                 <div className="muted" style={{ fontSize: 12 }}>
                   {CATEGORY[v.category] || v.category}{v.seats ? ` · ${v.seats} o'rin` : ''} · egasi: {v.owner_name}
                   {taken && <> · <b style={{ color: 'var(--orange-ink)' }}>{v.driver_name}da</b></>}
-                  {mine && <> · <b style={{ color: 'var(--primary)' }}>hozir shu haydovchida</b></>}
+                  {mine && <> · <b style={{ color: 'var(--primary-ink)' }}>hozir shu haydovchida</b></>}
                 </div>
               </div>
               <Plate>{v.plate_number}</Plate>
@@ -327,7 +327,7 @@ export default function Drivers() {
         { title: 'Mashina', render: (d) => (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{d.car_model} <span className="muted">· {d.car_color}</span>
-              {d.vehicle_id && <span title="Ro'yxatdagi transport biriktirilgan" style={{ color: 'var(--primary)', display: 'flex' }}><I n="link" size={13} /></span>}</div>
+              {d.vehicle_id && <span title="Ro'yxatdagi transport biriktirilgan" style={{ color: 'var(--primary-ink)', display: 'flex' }}><I n="link" size={13} /></span>}</div>
             <div style={{ marginTop: 3 }}><Plate>{d.car_number}</Plate></div>
           </div>
         ) },

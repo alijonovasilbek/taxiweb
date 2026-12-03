@@ -8,6 +8,8 @@ const light = {
   scheme: 'light' as 'light' | 'dark',
   // Dizayn tokenlari (Chortoq taksi dizayni): iliq neytral fon, oq kartalar, bordo aksent
   primary: '#7b1e3a',
+  /** primary — to'ldirish rangi (ustida oq matn); primaryInk — fon ustidagi matn, ikonka, chegara */
+  primaryInk: '#7b1e3a',
   primaryDark: '#5a1229',
   primarySoft: '#efe4e7',
   hero: '#7b1e3a',
@@ -16,7 +18,7 @@ const light = {
   onInk: '#ffffff',
   text: '#141414',
   muted: '#5f5f5f',
-  faint: '#9a9a94',
+  faint: '#6e6e68',
   line: '#e6e6e1',
   lineSoft: '#efefea',
   fill: '#f3f3f0',
@@ -40,8 +42,8 @@ const light = {
   grabber: '#d9d9d4',
   shadow: 'rgba(0,0,0,0.14)',
   sheet: '#ffffff',
-  // Liquid glass (pastki menyu): shaffof oq + yorug'lik gradienti + yorug' chekka
-  glass: 'rgba(255,255,255,0.82)',
+  // Pastki menyu: deyarli shaffofsiz (blur yo'q — ostidagi matn ko'rinib qolmasin) + yorug'lik gradienti
+  glass: 'rgba(255,255,255,0.97)',
   glassEdge: 'rgba(255,255,255,0.95)',
   glassSheen: ['rgba(255,255,255,0.95)', 'rgba(255,255,255,0.35)', 'rgba(255,255,255,0.6)'] as readonly [string, string, string],
 };
@@ -50,6 +52,7 @@ const dark: typeof light = {
   ...light,
   scheme: 'dark',
   primary: '#7b1e3a',
+  primaryInk: '#e87d9f',
   primaryDark: '#5a1229',
   primarySoft: '#2e1219',
   hero: '#5a1229',
@@ -57,7 +60,7 @@ const dark: typeof light = {
   onInk: '#141414',
   text: '#f2f2ee',
   muted: '#a3a39c',
-  faint: '#6e6e69',
+  faint: '#908f89',
   line: '#2e2e2b',
   lineSoft: '#262624',
   fill: '#242422',
@@ -81,7 +84,7 @@ const dark: typeof light = {
   grabber: '#3a3a37',
   shadow: 'rgba(0,0,0,0.5)',
   sheet: '#1b1b1a',
-  glass: 'rgba(32,32,30,0.82)',
+  glass: 'rgba(32,32,30,0.97)',
   glassEdge: 'rgba(255,255,255,0.14)',
   glassSheen: ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0.06)'] as readonly [string, string, string],
 };
