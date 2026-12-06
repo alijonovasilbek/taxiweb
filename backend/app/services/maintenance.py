@@ -44,6 +44,8 @@ async def run_once() -> dict:
     if stale or silent:
         log.info(f"[maintenance] eskirgan buyurtmalar: {len(stale)}, oflayn qilingan haydovchilar: {len(silent)}")
     await package_reminders()
+    from app.services.market import expire_orders
+    await expire_orders()
     return {"orders": len(stale), "drivers": len(silent)}
 
 

@@ -62,6 +62,16 @@ def create_bot() -> tuple[Bot, Dispatcher]:
                 "Ijrochi sifatida ishlash uchun telefon raqamingizni tasdiqlang — pastdagi tugmani bosing.",
                 reply_markup=kb), label="app_login_phone")
 
+    @dp.callback_query(F.data.startswith("mk:"))
+    async def on_market(query: CallbackQuery):
+        """Chortoq Market: do'kon xodimi bronni botdan tasdiqlaydi yoki rad etadi."""
+        from app.services.market import bot_answer
+        text = await bot_answer(query.from_user.id, query.data)
+        await query.answer(text[:190])
+        if query.message and (text.startswith("✅") or text.startswith("❌")):
+            body = (query.message.text or "").split("\n\n", 1)[-1]
+            await with_retry(lambda: query.message.edit_text(f"{text}\n\n{body}"), label="market_answer")
+
     @dp.message(Command("parol"))
     async def cmd_password(message: Message):
         """Ilova uchun yangi parol (eskisi bekor bo'ladi). Ochiq ilova sessiyalari yopilmaydi."""

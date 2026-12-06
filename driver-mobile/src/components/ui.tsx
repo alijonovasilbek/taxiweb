@@ -85,6 +85,10 @@ const ICONS: Record<string, Glyph> = {
   camera: ['ion', 'camera', 'camera-outline'],
   video: ['ion', 'film', 'film-outline'],
   videocam: ['ion', 'videocam', 'videocam-outline'],
+  // Chortoq Market — yetkazish
+  basket: ['ion', 'basket', 'basket-outline'],
+  package: ['ion', 'cube', 'cube-outline'],
+  shop: ['ion', 'storefront', 'storefront-outline'],
 };
 export type IconName = keyof typeof ICONS;
 

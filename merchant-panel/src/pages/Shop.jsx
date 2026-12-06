@@ -1,0 +1,151 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import api from '../services/api';
+import { I } from '../components/icons';
+import { Btn, Card, Field, Header, Input, Switch, errText, toast } from '../components/ui';
+
+const EMPTY = {
+  name: '', category_id: '', description: '', phone: '', address: '', lat: '', lng: '', work_from: '08:00', work_to: '21:00',
+  pickup: true, platform_delivery: true, own_delivery: false, own_delivery_fee: '0', min_order: '0',
+};
+
+/** Xarita havolasidan (Yandex/Google) yoki "41.06, 71.82" ko'rinishidagi matndan koordinata */
+function parseCoords(text) {
+  const s = decodeURIComponent(text || '');
+  let m = s.match(/[?&](?:ll|pt)=(-?\d+\.\d+),(-?\d+\.\d+)/); // Yandex: lng,lat
+  if (m) return { lat: m[2], lng: m[1] };
+  m = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || s.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/) || s.match(/^\s*(-?\d+\.\d+)\s*[,; ]\s*(-?\d+\.\d+)\s*$/);
+  if (m) return { lat: m[1], lng: m[2] };
+  return null;
+}
+
+function ShopForm({ initial, submitLabel, onSubmit }) {
+  const [f, setF] = useState(initial);
+  const [cats, setCats] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState('');
+  useEffect(() => { api.get('/market/categories').then(({ data }) => setCats(data)).catch(() => {}); }, []);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const flag = (k) => () => setF({ ...f, [k]: !f[k] });
+
+  const locate = () => {
+    if (!navigator.geolocation) return toast('Brauzer joylashuvni bermaydi', 'err');
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setF((x) => ({ ...x, lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) })); toast('Joylashuv olindi'); },
+      () => toast("Joylashuvga ruxsat berilmadi", 'err'), { enableHighAccuracy: true, timeout: 15000 });
+  };
+  const fromLink = (v) => {
+    setLink(v);
+    const c = parseCoords(v);
+    if (c) { setF((x) => ({ ...x, lat: c.lat, lng: c.lng })); toast('Koordinatalar olindi'); }
+  };
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!f.lat || !f.lng) return toast("Do'kon joylashuvini belgilang", 'err');
+    setBusy(true);
+    try {
+      await onSubmit({
+        ...f, category_id: f.category_id ? Number(f.category_id) : null, lat: Number(f.lat), lng: Number(f.lng),
+        phone: f.phone || null, description: f.description || null,
+        own_delivery_fee: Number(f.own_delivery_fee) || 0, min_order: Number(f.min_order) || 0,
+        work_from: String(f.work_from).slice(0, 5), work_to: String(f.work_to).slice(0, 5),
+      });
+    } catch (err) { toast(errText(err), 'err'); } finally { setBusy(false); }
+  };
+  const hasPoint = f.lat && f.lng;
+  return (
+    <form onSubmit={submit}>
+      <Card style={{ padding: 22, marginBottom: 14 }}>
+        <Field label="Do'kon nomi *"><Input value={f.name} onChange={set('name')} maxLength={120} required /></Field>
+        <Field label="Kategoriya">
+          <select className="field" value={f.category_id || ''} onChange={set('category_id')}>
+            <option value="">Tanlang</option>
+            {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </Field>
+        <Field label="Tavsif" hint="Nima sotasiz, qanday afzalliklaringiz bor"><textarea className="field" rows={3} value={f.description || ''} onChange={set('description')} maxLength={1000} /></Field>
+        <Field label="Do'kon telefoni"><Input value={f.phone || ''} onChange={set('phone')} placeholder="+998 90 123 45 67" maxLength={20} /></Field>
+      </Card>
+      <Card style={{ padding: 22, marginBottom: 14 }}>
+        <h3 style={{ marginTop: 0 }}>Manzil</h3>
+        <Field label="Manzil (matn) *"><Input value={f.address} onChange={set('address')} placeholder="Chortoq, Navoiy ko'chasi 12, bozor yonida" required /></Field>
+        <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
+          <Btn type="button" kind="ghost" onClick={locate}><I n="nav" /> Hozirgi joylashuvim (do'konda turgan bo'lsangiz)</Btn>
+          {hasPoint && <a className="btn plain" href={`https://yandex.uz/maps/?pt=${f.lng},${f.lat}&z=17&l=map`} target="_blank" rel="noreferrer"><I n="map" /> Xaritada tekshirish</a>}
+        </div>
+        <Field label="Yoki xarita havolasini qo'ying" hint="Yandex yoki Google xaritada do'koningizni topib, havolani nusxalang">
+          <Input value={link} onChange={(e) => fromLink(e.target.value)} placeholder="https://yandex.uz/maps/?ll=…" />
+        </Field>
+        <div className="row">
+          <div style={{ flex: 1 }}><Field label="Kenglik (lat)"><Input value={f.lat} onChange={set('lat')} inputMode="decimal" /></Field></div>
+          <div style={{ flex: 1 }}><Field label="Uzunlik (lng)"><Input value={f.lng} onChange={set('lng')} inputMode="decimal" /></Field></div>
+        </div>
+      </Card>
+      <Card style={{ padding: 22, marginBottom: 14 }}>
+        <h3 style={{ marginTop: 0 }}>Ish tartibi va topshirish</h3>
+        <div className="row">
+          <div style={{ flex: 1 }}><Field label="Ochiladi"><Input type="time" value={String(f.work_from).slice(0, 5)} onChange={set('work_from')} /></Field></div>
+          <div style={{ flex: 1 }}><Field label="Yopiladi"><Input type="time" value={String(f.work_to).slice(0, 5)} onChange={set('work_to')} /></Field></div>
+        </div>
+        <label className="row" style={{ marginBottom: 10 }}><Switch on={f.pickup} onChange={flag('pickup')} /> Mijoz o'zi olib ketadi</label>
+        <label className="row" style={{ marginBottom: 10 }}><Switch on={f.platform_delivery} onChange={flag('platform_delivery')} /> Platforma kuryeri yetkazadi (narxni tizim hisoblaydi, mijoz kuryerga to'laydi)</label>
+        <label className="row" style={{ marginBottom: 10 }}><Switch on={f.own_delivery} onChange={flag('own_delivery')} /> O'z kuryerimiz yetkazadi</label>
+        {f.own_delivery && <Field label="O'z kuryeringiz yetkazish narxi, so'm"><Input value={f.own_delivery_fee} inputMode="numeric" onChange={(e) => setF({ ...f, own_delivery_fee: e.target.value.replace(/\D/g, '') })} /></Field>}
+        <Field label="Minimal buyurtma, so'm" hint="0 — cheklov yo'q"><Input value={f.min_order} inputMode="numeric" onChange={(e) => setF({ ...f, min_order: e.target.value.replace(/\D/g, '') })} /></Field>
+      </Card>
+      <Btn disabled={busy}><I n="check" /> {submitLabel}</Btn>
+    </form>
+  );
+}
+
+export function Apply({ first, onDone }) {
+  const nav = useNavigate();
+  return (
+    <div>
+      <Header title={first ? "Do'koningizni Chortoq Market'ga qo'shing" : "Yangi do'kon"}
+        sub="Ariza administrator tomonidan tekshiriladi. Tasdiqlangach do'kon mijozlarga ko'rinadi." />
+      <ShopForm initial={EMPTY} submitLabel="Arizani yuborish" onSubmit={async (body) => {
+        const { data } = await api.post('/market/shops', body);
+        toast('Ariza yuborildi');
+        onDone(data);
+        nav("/products");
+      }} />
+    </div>
+  );
+}
+
+export function ShopSettings({ shop, onSaved }) {
+  const [logoBusy, setLogoBusy] = useState(false);
+  if (shop.my_role !== 'owner') return <div className="muted">Sozlamalarni faqat do'kon egasi o'zgartiradi.</div>;
+  const initial = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, shop[k] ?? EMPTY[k]]));
+  initial.lat = String(shop.lat); initial.lng = String(shop.lng);
+  initial.own_delivery_fee = String(Math.round(shop.own_delivery_fee || 0));
+  initial.min_order = String(Math.round(shop.min_order || 0));
+  const logo = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLogoBusy(true);
+    try { const fd = new FormData(); fd.append('file', file); await api.post(`/market/shops/${shop.id}/logo`, fd); toast('Logo yangilandi'); onSaved(); } catch (err) { toast(errText(err), 'err'); } finally { setLogoBusy(false); }
+  };
+  return (
+    <div>
+      <Header title="Do'kon sozlamalari" sub={shop.name} />
+      <Card style={{ padding: 22, marginBottom: 14 }}>
+        <div className="row">
+          {shop.logo_url ? <img src={shop.logo_url} alt="" style={{ width: 72, height: 72, borderRadius: 16, objectFit: 'cover' }} />
+            : <span className="prod-thumb" style={{ width: 72, height: 72 }}><I n="shop" size={28} /></span>}
+          <div>
+            <b>Logo yoki do'kon rasmi</b>
+            <div className="faint" style={{ fontSize: 12, marginBottom: 6 }}>Mijozlar ro'yxatda shu rasmni ko'radi</div>
+            <input type="file" accept="image/*" disabled={logoBusy} onChange={logo} />
+          </div>
+        </div>
+      </Card>
+      <ShopForm key={shop.id} initial={initial} submitLabel="Saqlash" onSubmit={async (body) => {
+        await api.put(`/market/shops/${shop.id}`, body);
+        toast('Saqlandi');
+        onSaved();
+      }} />
+    </div>
+  );
+}

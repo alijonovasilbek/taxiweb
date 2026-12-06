@@ -1,0 +1,285 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import api from '../../services/api';
+import { I } from '../../components/icons';
+import {
+  Badge, Btn, Card, Drawer, Field, Header, Input, KV, Pager, Person, SearchInput, Stat, Switch, Table, Tabs,
+  errText, fmtDate, fmtMoney, toast, useList,
+} from '../../components/ui';
+
+/**
+ * Chortoq Market — do'konlar marketplace'i: do'kon arizalarini tasdiqlash, mahsulotlarni yashirish,
+ * bronlarni kuzatish va bekor qilish, kategoriyalar va platforma sozlamalari (foiz, yetkazish narxi).
+ */
+export default function Market() {
+  const [tab, setTab] = useState('shops');
+  const [sum, setSum] = useState(null);
+  const loadSum = useCallback(() => api.get('/market/summary').then(({ data }) => setSum(data)).catch(() => {}), []);
+  useEffect(() => { loadSum(); }, [loadSum]);
+  return (
+    <div>
+      <Header title="Market" sub="Do'konlar, mahsulotlar va bronlar" />
+      {sum && (
+        <div className="grid4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, marginBottom: 18 }}>
+          <Stat icon="shop" label="Faol do'konlar" value={sum.shops_active} sub={sum.shops_pending ? `${sum.shops_pending} ta ariza kutmoqda` : 'Yangi ariza yo\'q'} />
+          <Stat icon="package" label="Mahsulotlar" value={sum.products} />
+          <Stat icon="orders" label="Faol bronlar" value={sum.orders_active} sub={`Bugun yakunlangan: ${sum.completed_today}`} />
+          <Stat icon="coins" label="30 kunlik savdo" value={fmtMoney(sum.gmv_30d)} sub={`Platforma daromadi: ${fmtMoney(sum.fees_30d)}`} />
+        </div>
+      )}
+      <div style={{ marginBottom: 16 }}>
+        <Tabs value={tab} onChange={setTab} items={[['shops', "Do'konlar", sum?.shops_pending], ['orders', 'Bronlar'],
+          ['categories', 'Kategoriyalar'], ['settings', 'Sozlamalar']]} />
+      </div>
+      {tab === 'shops' && <Shops onChange={loadSum} />}
+      {tab === 'orders' && <Orders />}
+      {tab === 'categories' && <Categories />}
+      {tab === 'settings' && <Settings />}
+    </div>
+  );
+}
+
+const SHOP = { pending: ['Ariza', 'orange'], approved: ['Faol', 'green'], rejected: ['Rad etilgan', 'red'], blocked: ['Bloklangan', 'red'] };
+const ORDER = {
+  pending: ['Do\'kon javobini kutmoqda', 'orange'], changed: ['Mijoz roziligi kutilmoqda', 'orange'],
+  confirmed: ['Tayyorlanmoqda', 'blue'], ready: ['Tayyor', 'blue'], delivering: ["Yo'lda", 'blue'],
+  completed: ['Yakunlandi', 'green'], cancelled: ['Bekor qilindi', 'red'],
+};
+const DELIVERY = { pickup: "O'zi olib ketadi", platform: 'Kuryer', own: "Do'kon kuryeri" };
+const ACTOR = { client: 'Mijoz', merchant: "Do'kon", courier: 'Kuryer', system: 'Tizim', admin: 'Admin' };
+const time = (t) => String(t || '').slice(0, 5);
+
+function Shops({ onChange }) {
+  const [status, setStatus] = useState('pending');
+  const [q, setQ] = useState('');
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(null);
+  const load = useCallback(() => {
+    setLoading(true);
+    api.get('/market/merchants', { params: { status: status === 'all' ? undefined : status, q: q || undefined } })
+      .then(({ data }) => setRows(data)).catch((e) => toast(errText(e), 'err')).finally(() => setLoading(false));
+  }, [status, q]);
+  useEffect(() => { load(); }, [load]);
+  return (
+    <>
+      <div style={{ display: 'flex', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
+        <Tabs value={status} onChange={setStatus} items={[['pending', 'Arizalar'], ['approved', 'Faol'], ['blocked', 'Bloklangan'], ['rejected', 'Rad etilgan'], ['all', 'Hammasi']]} />
+        <SearchInput value={q} onChange={setQ} placeholder="Nomi yoki telefon" />
+      </div>
+      <Table loading={loading} rows={rows} empty="Do'konlar yo'q" onRowClick={(m) => setOpen(m.id)}
+        columns={[
+          { title: "Do'kon", render: (m) => <div><b>{m.name}</b><div className="muted" style={{ fontSize: 12 }}>{m.category || '—'}</div></div> },
+          { title: 'Egasi', render: (m) => <Person id={m.owner_id} name={`${m.owner_name || ''} ${m.owner_last || ''}`.trim()} sub={m.owner_phone} /> },
+          { title: 'Manzil', render: (m) => <span className="muted">{m.address}</span> },
+          { title: 'Mahsulot', render: (m) => m.products },
+          { title: 'Bronlar', render: (m) => m.orders },
+          { title: 'Reyting', render: (m) => (m.rating_count ? `★ ${Number(m.rating).toFixed(1)} (${m.rating_count})` : '—') },
+          { title: 'Holat', render: (m) => { const [l, c] = SHOP[m.status] || [m.status, 'gray']; return <Badge color={c}>{l}</Badge>; } },
+          { title: 'Sana', render: (m) => <span className="muted">{fmtDate(m.created_at)}</span> },
+        ]} />
+      {open && <ShopDrawer id={open} onClose={() => setOpen(null)} onDone={() => { load(); onChange(); }} />}
+    </>
+  );
+}
+
+function ShopDrawer({ id, onClose, onDone }) {
+  const [m, setM] = useState(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => api.get(`/market/merchants/${id}`).then(({ data }) => { setM(data); setNote(data.admin_note || ''); })
+    .catch((e) => toast(errText(e), 'err')), [id]);
+  useEffect(() => { load(); }, [load]);
+  const setStatus = async (status) => {
+    if ((status === 'rejected' || status === 'blocked') && !note.trim()) return toast('Sababini yozing', 'err');
+    setBusy(true);
+    try {
+      await api.put(`/market/merchants/${id}/status`, { status, note: note.trim() || null });
+      toast('Saqlandi');
+      await load();
+      onDone();
+    } catch (e) { toast(errText(e), 'err'); } finally { setBusy(false); }
+  };
+  const toggleProduct = async (p) => {
+    try {
+      await api.put(`/market/products/${p.id}`, { is_active: !p.is_active });
+      load();
+    } catch (e) { toast(errText(e), 'err'); }
+  };
+  if (!m) return <Drawer title="Do'kon" onClose={onClose}><div className="muted">Yuklanmoqda…</div></Drawer>;
+  const [l, c] = SHOP[m.status] || [m.status, 'gray'];
+  return (
+    <Drawer title={m.name} onClose={onClose}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 14 }}>
+        {m.logo_url ? <img src={m.logo_url} alt="" style={{ width: 56, height: 56, borderRadius: 12, objectFit: 'cover' }} />
+          : <div className="app-icon" style={{ width: 56, height: 56, borderRadius: 12, background: 'var(--soft)' }}><I n="shop" size={24} /></div>}
+        <div><Badge color={c}>{l}</Badge><div className="muted" style={{ marginTop: 4 }}>{m.category || 'Kategoriya tanlanmagan'}</div></div>
+      </div>
+      <KV rows={[
+        ['Egasi', `${m.owner_name || ''} ${m.owner_last || ''} · ${m.owner_phone || '—'}`],
+        ["Do'kon telefoni", m.phone],
+        ['Manzil', <a key="a" href={`https://yandex.uz/maps/?pt=${m.lng},${m.lat}&z=17`} target="_blank" rel="noreferrer">{m.address}</a>],
+        ['Ish vaqti', `${time(m.work_from)} – ${time(m.work_to)}${m.is_open ? '' : ' (yopiq)'}`],
+        ['Topshirish', [m.pickup && "O'zi olib ketadi", m.platform_delivery && 'Platforma kuryeri', m.own_delivery && `O'z kuryeri (${fmtMoney(m.own_delivery_fee)})`].filter(Boolean).join(', ')],
+        ['Minimal buyurtma', fmtMoney(m.min_order)],
+        ['Tavsif', m.description],
+        ['Yakunlangan bronlar', m.orders_done],
+        ['Xodimlar', m.staff.map((s) => `${s.first_name} (${s.role === 'owner' ? 'egasi' : 'xodim'})`).join(', ')],
+      ]} />
+      <Field label="Izoh (rad etish yoki bloklash sababi — egasiga yuboriladi)">
+        <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Masalan: manzil noto'g'ri" />
+      </Field>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
+        {m.status !== 'approved' && <Btn disabled={busy} onClick={() => setStatus('approved')}><I n="check" /> Tasdiqlash</Btn>}
+        {m.status === 'pending' && <Btn kind="ghost" disabled={busy} onClick={() => setStatus('rejected')}><I n="close" /> Rad etish</Btn>}
+        {m.status !== 'blocked' && m.status !== 'pending' && <Btn kind="red" disabled={busy} onClick={() => setStatus('blocked')}><I n="ban" /> Bloklash</Btn>}
+      </div>
+      <h3 style={{ margin: '0 0 8px' }}>Mahsulotlar ({m.products.length})</h3>
+      {m.products.length === 0 && <div className="muted">Hali mahsulot qo'shilmagan</div>}
+      {m.products.map((p) => (
+        <div key={p.id} className="kv-row" style={{ alignItems: 'center', gap: 10 }}>
+          {p.image_url ? <img src={p.image_url} alt="" style={{ width: 36, height: 36, borderRadius: 8, objectFit: 'cover' }} /> : <span style={{ width: 36 }} />}
+          <span className="k" style={{ flex: 1 }}>{p.name}<div className="faint" style={{ fontSize: 11 }}>{p.section || ''}{p.in_stock ? '' : ' · yo\'q'}</div></span>
+          <span className="v">{fmtMoney(p.price)} / {p.unit}</span>
+          <Switch on={p.is_active} onChange={() => toggleProduct(p)} title={p.is_active ? 'Yashirish' : 'Ko\'rsatish'} />
+        </div>
+      ))}
+    </Drawer>
+  );
+}
+
+function Orders() {
+  const list = useList('/market/orders', { status: 'active' });
+  const [open, setOpen] = useState(null);
+  return (
+    <>
+      <div style={{ marginBottom: 12 }}>
+        <Tabs value={list.params.status} onChange={(v) => list.set({ status: v })}
+          items={[['active', 'Faol'], ['completed', 'Yakunlangan'], ['cancelled', 'Bekor qilingan'], ['', 'Hammasi']]} />
+      </div>
+      <Table loading={list.loading} rows={list.rows} empty="Bronlar yo'q" onRowClick={(o) => setOpen(o.id)}
+        columns={[
+          { title: '#', render: (o) => <b>#{o.id}</b> },
+          { title: "Do'kon", render: (o) => o.merchant_name },
+          { title: 'Mijoz', render: (o) => <Person name={o.client_name} sub={o.client_phone} /> },
+          { title: 'Summa', render: (o) => <b>{fmtMoney(o.total)}</b> },
+          { title: 'Topshirish', render: (o) => <span>{DELIVERY[o.delivery_type]}{o.courier_name ? ` · ${o.courier_name}` : ''}</span> },
+          { title: 'Holat', render: (o) => { const [l, c] = ORDER[o.status] || [o.status, 'gray']; return <Badge color={c}>{l}</Badge>; } },
+          { title: 'Sana', render: (o) => <span className="muted">{fmtDate(o.created_at)}</span> },
+        ]} />
+      <Pager page={list.params.page} total={list.total} limit={list.params.limit} onChange={list.setPage} onLimit={list.setLimit} />
+      {open && <OrderDrawer id={open} onClose={() => setOpen(null)} onDone={list.reload} />}
+    </>
+  );
+}
+
+function OrderDrawer({ id, onClose, onDone }) {
+  const [o, setO] = useState(null);
+  const [reason, setReason] = useState('');
+  const load = useCallback(() => api.get(`/market/orders/${id}`).then(({ data }) => setO(data)).catch((e) => toast(errText(e), 'err')), [id]);
+  useEffect(() => { load(); }, [load]);
+  const cancel = async () => {
+    if (reason.trim().length < 2) return toast('Sababini yozing', 'err');
+    try {
+      await api.post(`/market/orders/${id}/cancel`, { reason: reason.trim() });
+      toast('Bekor qilindi');
+      load();
+      onDone();
+    } catch (e) { toast(errText(e), 'err'); }
+  };
+  if (!o) return <Drawer title={`Bron #${id}`} onClose={onClose}><div className="muted">Yuklanmoqda…</div></Drawer>;
+  const [l, c] = ORDER[o.status] || [o.status, 'gray'];
+  const active = ['pending', 'changed', 'confirmed', 'ready', 'delivering'].includes(o.status);
+  return (
+    <Drawer title={`Bron #${o.id}`} onClose={onClose}>
+      <div style={{ marginBottom: 12 }}><Badge color={c}>{l}</Badge></div>
+      <KV rows={[
+        ["Do'kon", `${o.merchant?.name} · ${o.merchant?.phone || ''}`],
+        ['Mijoz', `${o.client?.first_name || ''} ${o.client?.last_name || ''} · ${o.client?.phone || '—'}`],
+        ['Topshirish', o.delivery_name],
+        o.address && ['Manzil', `${o.address}${o.distance_km ? ` (${o.distance_km} km)` : ''}`],
+        o.courier && ['Kuryer', `${o.courier.first_name} · ${o.courier.phone || ''} · ${o.courier.vehicle || ''} ${o.courier.plate || ''}`],
+        ['Mahsulotlar', fmtMoney(o.items_total)],
+        ['Yetkazish', fmtMoney(o.delivery_fee)],
+        ['Jami', <b key="t">{fmtMoney(o.total)}</b>],
+        o.comment && ['Izoh', o.comment],
+        o.cancel_reason && ['Bekor qilish sababi', o.cancel_reason],
+      ]} />
+      <h3 style={{ margin: '16px 0 8px' }}>Mahsulotlar</h3>
+      {o.items.map((it) => (
+        <div key={it.id} className="kv-row">
+          <span className="k">{it.name} × {Number(it.qty)} {it.unit}
+            {(Number(it.qty) !== Number(it.asked_qty) || Number(it.price) !== Number(it.asked_price)) && <span className="faint"> (so'ralgan: {Number(it.asked_qty)} × {fmtMoney(it.asked_price)})</span>}
+          </span>
+          <span className="v">{fmtMoney(it.price * it.qty)}</span>
+        </div>
+      ))}
+      <h3 style={{ margin: '16px 0 8px' }}>Tarix</h3>
+      {o.events.map((e, i) => (
+        <div key={i} className="kv-row"><span className="k">{ORDER[e.status]?.[0] || e.status} · {ACTOR[e.actor] || e.actor}{e.note ? ` — ${e.note}` : ''}</span><span className="v muted">{fmtDate(e.created_at)}</span></div>
+      ))}
+      {active && (
+        <div style={{ marginTop: 18 }}>
+          <Field label="Bekor qilish sababi"><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+          <Btn kind="red" onClick={cancel}><I n="ban" /> Bronni bekor qilish</Btn>
+        </div>
+      )}
+    </Drawer>
+  );
+}
+
+function Categories() {
+  const [rows, setRows] = useState([]);
+  const [name, setName] = useState('');
+  const load = useCallback(() => api.get('/market/categories').then(({ data }) => setRows(data)).catch((e) => toast(errText(e), 'err')), []);
+  useEffect(() => { load(); }, [load]);
+  const add = async () => {
+    if (name.trim().length < 2) return;
+    try { await api.post('/market/categories', { name: name.trim(), sort_order: rows.length + 1 }); setName(''); load(); } catch (e) { toast(errText(e), 'err'); }
+  };
+  const save = async (c, patch) => {
+    try { await api.put(`/market/categories/${c.id}`, { name: c.name, icon: c.icon, sort_order: c.sort_order, is_active: c.is_active, ...patch }); load(); } catch (e) { toast(errText(e), 'err'); }
+  };
+  return (
+    <Card style={{ padding: 18, maxWidth: 640 }}>
+      {rows.map((c) => (
+        <div key={c.id} className="kv-row" style={{ alignItems: 'center', gap: 10 }}>
+          <Input defaultValue={c.name} onBlur={(e) => e.target.value.trim() !== c.name && save(c, { name: e.target.value.trim() })} style={{ flex: 1 }} />
+          <span className="muted" style={{ width: 90 }}>{c.shops} do'kon</span>
+          <Switch on={c.is_active} onChange={() => save(c, { is_active: !c.is_active })} />
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Yangi kategoriya" />
+        <Btn onClick={add}><I n="plus" /> Qo'shish</Btn>
+      </div>
+    </Card>
+  );
+}
+
+function Settings() {
+  const [s, setS] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api.get('/market/settings').then(({ data }) => setS(data)).catch((e) => toast(errText(e), 'err')); }, []);
+  if (!s) return null;
+  const num = (k) => ({ value: s[k], onChange: (e) => setS({ ...s, [k]: e.target.value.replace(/[^\d.]/g, '') }) });
+  const save = async () => {
+    setBusy(true);
+    try {
+      const body = Object.fromEntries(Object.entries(s).map(([k, v]) => [k, Number(v)]));
+      const { data } = await api.put('/market/settings', body);
+      setS(data);
+      toast('Saqlandi');
+    } catch (e) { toast(errText(e), 'err'); } finally { setBusy(false); }
+  };
+  return (
+    <Card style={{ padding: 22, maxWidth: 560 }}>
+      <Field label="Do'kondan xizmat haqi, %" hint="Har yakunlangan bron mahsulot summasidan do'kon egasi balansidan yechiladi"><Input {...num('fee_percent')} /></Field>
+      <Field label="Kuryerdan xizmat haqi, so'm" hint="Har bir yetkazish uchun kuryer balansidan"><Input {...num('courier_fee')} /></Field>
+      <Field label="Yetkazish: boshlang'ich narx, so'm" hint="Birinchi 1 km shu narxga kiradi"><Input {...num('delivery_base')} /></Field>
+      <Field label="Yetkazish: har km uchun, so'm"><Input {...num('delivery_per_km')} /></Field>
+      <Field label="Do'kon/mijoz javob berish muddati, daqiqa" hint="Shu vaqtda javob bo'lmasa bron avtomatik bekor bo'ladi"><Input {...num('confirm_min')} /></Field>
+      <Field label="Qidiruv radiusi, km"><Input {...num('radius_km')} /></Field>
+      <Btn disabled={busy} onClick={save}><I n="check" /> Saqlash</Btn>
+    </Card>
+  );
+}

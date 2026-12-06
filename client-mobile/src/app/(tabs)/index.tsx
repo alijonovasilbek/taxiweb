@@ -148,6 +148,16 @@ export default function Home() {
           </Pressable>
         ) : null}
 
+        <Pressable onPress={() => router.push('/market')}
+          style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
+          <IconTile n="shop" size={48} iconSize={24} bg={t.primarySoft} color={t.primary} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[s.tileTitle, { color: t.text }]}>Market</Text>
+            <Text style={[s.tileText, { color: t.muted }]}>Yaqin do'konlardan bron qiling — olib keting yoki yetkazib berishsin</Text>
+          </View>
+          <Icon n="next" size={18} color={t.muted} />
+        </Pressable>
+
         <Pressable onPress={() => router.push('/search')}
           style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
           <IconTile n="search" size={48} iconSize={22} />

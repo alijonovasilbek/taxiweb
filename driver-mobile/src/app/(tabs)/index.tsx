@@ -175,6 +175,13 @@ export default function Home() {
         </Card>
       ) : null}
 
+      {data?.active_deliveries ? (
+        <Card onPress={() => router.navigate('/deliveries')}>
+          <Row icon="basket" title="Market yetkazish" subtitle={`${data.active_deliveries} ta faol yetkazish`}
+            right={<Badge text="Ochish" tone="brand" />} />
+        </Card>
+      ) : null}
+
       {data?.carpool_trips.length ? (
         <Card>
           <T kind="label">Qatnovlarim</T>

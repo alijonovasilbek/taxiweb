@@ -164,6 +164,8 @@ def _sections(categories: set[str], is_taxi: bool) -> list[str]:
         out.append("carpool")
     if services & {"cargo", "equipment"}:
         out.append("requests")
+    if services & {"taxi", "carpool", "cargo"}:
+        out.append("deliveries")  # Chortoq Market: transporti tasdiqlangan har bir ijrochi yetkaza oladi
     return out
 
 
@@ -253,6 +255,8 @@ async def provider_home(user=Depends(current_user), conn: asyncpg.Connection = D
     if cats & {c for c, v in VEHICLE_CATEGORIES.items() if set(v["services"]) & {"cargo", "equipment"}}:
         new_requests = await _cached_feed_count(conn, uid)
     unread = await conn.fetchval("SELECT COUNT(*) FROM notifications WHERE user_id=$1 AND NOT is_read", uid)
+    active_deliveries = await conn.fetchval(
+        "SELECT COUNT(*) FROM market_orders WHERE courier_id=$1 AND status IN ('confirmed','ready','delivering')", uid)
 
     return {
         "phone_required": not (user["phone"] and user.get("phone_verified")),
@@ -269,4 +273,5 @@ async def provider_home(user=Depends(current_user), conn: asyncpg.Connection = D
         "new_requests": new_requests,
         "earnings_today": round(taxi_today + jobs_today, 2),
         "unread_notifications": unread,
+        "active_deliveries": active_deliveries,
     }

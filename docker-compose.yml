@@ -135,6 +135,15 @@ services:
     depends_on:
       - backend
 
+  merchant:
+    build:
+      context: ./merchant-panel
+      dockerfile: Dockerfile
+    container_name: taxigo_merchant
+    restart: unless-stopped
+    depends_on:
+      - backend
+
   gateway:
     image: nginx:alpine
     container_name: taxigo_gateway
@@ -147,6 +156,7 @@ services:
       - passenger
       - driver
       - admin
+      - merchant
       - backend
 
 volumes:

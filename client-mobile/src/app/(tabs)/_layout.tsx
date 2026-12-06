@@ -43,6 +43,8 @@ export default function TabsLayout() {
       void qc.invalidateQueries({ queryKey: qk.notifications });
       void qc.invalidateQueries({ queryKey: qk.requests });
       void qc.invalidateQueries({ queryKey: qk.bookings });
+      void qc.invalidateQueries({ queryKey: ['market-orders'] });
+      if (n?.data?.market_order_id) void qc.invalidateQueries({ queryKey: ['market-order', Number(n.data.market_order_id)] });
       if (n?.title) notifyIfBackground(n.title, n.message ?? '', n.data ?? {});
     };
     handlers.forEach(([ev, fn]) => socket.on(ev, fn));

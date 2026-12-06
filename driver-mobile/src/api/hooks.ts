@@ -4,7 +4,7 @@ import { appVersion } from '../lib/device';
 import type { SeatMapData } from '../components/SeatMap';
 import { api } from './client';
 
-export type Section = 'taxi' | 'carpool' | 'requests';
+export type Section = 'taxi' | 'carpool' | 'requests' | 'deliveries';
 
 export type ProviderHome = {
   phone_required: boolean;
@@ -36,6 +36,7 @@ export type ProviderHome = {
   new_requests: number;
   earnings_today: number;
   unread_notifications: number;
+  active_deliveries?: number;
 };
 
 export const qk = {

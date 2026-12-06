@@ -1,0 +1,146 @@
+/** Savat va bron: mahsulotlar, topshirish usuli (o'zi olib ketish / yetkazish), manzil, izoh va jami summa. */
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { api } from '../../api/client';
+import { useMe } from '../../api/hooks';
+import {
+  cartTotal, mk, num, step, useCart, useMerchant, type DeliveryType, type MarketOrder,
+} from '../../api/market';
+import { Thumb } from '../../components/Thumb';
+import { Chips, Field, Input } from '../../components/form';
+import { PlacePicker, type Place } from '../../components/PlacePicker';
+import { BackHeader, Button, Card, Empty, ErrorNote, Icon, money, Screen, T } from '../../components/ui';
+import { font, useTheme } from '../../theme';
+
+export default function Cart() {
+  const t = useTheme();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const me = useMe();
+  const cart = useCart();
+  const shop = useMerchant(cart.merchant?.id ?? 0);
+  const m = shop.data;
+  const lines = Object.values(cart.lines);
+  const options: { value: DeliveryType; label: string }[] = m ? [
+    m.pickup && { value: 'pickup' as const, label: "O'zim olib ketaman" },
+    m.platform_delivery && { value: 'platform' as const, label: 'Kuryer yetkazsin' },
+    m.own_delivery && { value: 'own' as const, label: "Do'kon yetkazsin" },
+  ].filter(Boolean) as { value: DeliveryType; label: string }[] : [];
+  const [mode, setMode] = useState<DeliveryType | null>(null);
+  const delivery = mode ?? options[0]?.value ?? 'pickup';
+  const [place, setPlace] = useState<Place | null>(null);
+  const [comment, setComment] = useState('');
+  const [phoneInput, setPhone] = useState<string | null>(null);
+  const phone = phoneInput ?? me.data?.phone ?? '';
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const needsPlace = delivery !== 'pickup';
+  const quote = useQuery({
+    queryKey: ['market-quote', m?.id, delivery, place?.lat, place?.lng],
+    enabled: !!m && needsPlace && !!place,
+    queryFn: () => api<{ delivery_fee: number; distance_km: number | null }>('/market/quote', {
+      method: 'POST', body: { merchant_id: m!.id, delivery_type: delivery, lat: place!.lat, lng: place!.lng },
+    }),
+  });
+  const fee = needsPlace && place ? quote.data ?? null : null;
+
+  if (!cart.merchant || !lines.length) {
+    return (
+      <Screen>
+        <BackHeader title="Savat" onBack={() => router.back()} />
+        <Empty icon="cart" title="Savat bo'sh" text="Do'kondan mahsulot tanlang" />
+        <Button title="Market'ga o'tish" icon="shop" kind="secondary" onPress={() => router.replace('/market')} />
+      </Screen>
+    );
+  }
+
+  const items = cartTotal(cart.lines);
+  const deliveryFee = needsPlace ? fee?.delivery_fee ?? 0 : 0;
+  const minOrder = num(m?.min_order);
+
+  const submit = async () => {
+    if (!m) return;
+    if (needsPlace && !place) return setError('Yetkazish manzilini tanlang');
+    if (items < minOrder) return setError(`Minimal buyurtma: ${money(minOrder)}`);
+    setBusy(true);
+    setError(null);
+    try {
+      const o = await api<MarketOrder>('/market/orders', {
+        method: 'POST',
+        body: {
+          merchant_id: m.id, delivery_type: delivery,
+          items: lines.map((l) => ({ product_id: l.product.id, qty: l.qty, note: l.note || null })),
+          address: needsPlace ? place?.address : null, lat: needsPlace ? place?.lat : null, lng: needsPlace ? place?.lng : null,
+          phone: phone || null, comment: comment.trim() || null,
+        },
+      });
+      cart.clear();
+      void qc.invalidateQueries({ queryKey: mk.orders });
+      router.replace({ pathname: '/market/order/[id]', params: { id: String(o.id) } });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Bron yuborilmadi');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen>
+      <BackHeader title="Savat" onBack={() => router.back()} />
+      <Pressable onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(cart.merchant!.id) } })}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Icon n="shop" size={18} color={t.primary} />
+        <T style={{ fontFamily: font.bold, flex: 1 }}>{cart.merchant.name}</T>
+        <T kind="small" color={t.primary}>+ qo'shish</T>
+      </Pressable>
+      <Card style={{ gap: 12 }}>
+        {lines.map((l) => {
+          const st = step(l.product.unit);
+          const set = (q: number) => cart.set(cart.merchant!, l.product, Math.round(q * 100) / 100);
+          return (
+            <View key={l.product.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Thumb url={l.product.image_url} icon="package" size={48} />
+              <View style={{ flex: 1 }}>
+                <T style={{ fontFamily: font.semibold }} numberOfLines={2}>{l.product.name}</T>
+                <T kind="small">{money(num(l.product.price) * l.qty)}</T>
+              </View>
+              <View style={[s.stepper, { backgroundColor: t.fill }]}>
+                <Pressable onPress={() => set(l.qty - st)} hitSlop={6} style={s.stepBtn}><Icon n={l.qty - st <= 0 ? 'trash' : 'minus'} size={17} /></Pressable>
+                <Text style={[s.qty, { color: t.text }]}>{l.qty}</Text>
+                <Pressable onPress={() => set(l.qty + st)} hitSlop={6} style={s.stepBtn}><Icon n="plus" size={17} /></Pressable>
+              </View>
+            </View>
+          );
+        })}
+      </Card>
+      {options.length > 1 ? (
+        <Field label="Qanday olasiz?"><Chips items={options} value={delivery} onChange={(v) => setMode(v)} /></Field>
+      ) : <T kind="small">{options[0]?.label}</T>}
+      {needsPlace ? <PlacePicker label="Yetkazish manzili" value={place} onChange={setPlace} /> : (
+        m ? <Card><T kind="small">Olib ketish manzili</T><T>{m.address}</T></Card> : null
+      )}
+      <Field label="Izoh (ixtiyoriy)"><Input value={comment} onChangeText={setComment} multiline maxLength={500} placeholder="Masalan: nonni yangi uzilganidan" /></Field>
+      <Field label="Telefon"><Input value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+998 90 123 45 67" maxLength={20} /></Field>
+      <Card style={{ gap: 6 }}>
+        <View style={s.line}><T kind="muted">Mahsulotlar</T><T>{money(items)}</T></View>
+        {needsPlace ? <View style={s.line}><T kind="muted">Yetkazish{fee?.distance_km ? ` · ${fee.distance_km} km` : ''}</T><T>{place ? money(deliveryFee) : '—'}</T></View> : null}
+        <View style={s.line}><T style={{ fontFamily: font.heavy, fontSize: 18 }}>Jami</T><T style={{ fontFamily: font.heavy, fontSize: 18 }}>{money(items + deliveryFee)}</T></View>
+        <T kind="small">To'lov mahsulotni olganda — naqd yoki karta orqali. Do'kon mavjudligini tasdiqlagach xabar olasiz.</T>
+      </Card>
+      <ErrorNote error={error} />
+      <Button title="Bron qilish" icon="check" loading={busy} onPress={submit} disabled={!m?.open_now} />
+      {m && !m.open_now ? <T kind="small" style={{ textAlign: 'center' }}>Do'kon hozir yopiq</T> : null}
+    </Screen>
+  );
+}
+
+const s = StyleSheet.create({
+  stepper: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, height: 36 },
+  stepBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  qty: { fontFamily: font.heavy, fontSize: 15, minWidth: 24, textAlign: 'center' },
+  line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+});

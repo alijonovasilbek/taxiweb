@@ -1,0 +1,36 @@
+/** Market bronlarim: faol va tarix */
+import { useRouter } from 'expo-router';
+import { RefreshControl, View } from 'react-native';
+
+import { MARKET_TONE, useMarketOrders } from '../../api/market';
+import { Thumb } from '../../components/Thumb';
+import { BackHeader, Badge, Card, Empty, money, Screen, T } from '../../components/ui';
+import { fmtDateTime } from '../../lib/format';
+import { font, useTheme } from '../../theme';
+
+export default function MarketOrders() {
+  const t = useTheme();
+  const router = useRouter();
+  const q = useMarketOrders();
+  return (
+    <Screen refresh={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} colors={[t.primary]} />}>
+      <BackHeader title="Market bronlarim" onBack={() => router.back()} />
+      {q.data?.length === 0 ? <Empty icon="basket" title="Hali bron yo'q" text="Do'kondan mahsulot tanlab bron qiling" /> : null}
+      {(q.data ?? []).map((o) => (
+        <Card key={o.id} onPress={() => router.push({ pathname: '/market/order/[id]', params: { id: String(o.id) } })}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Thumb url={o.logo_url} icon="shop" size={48} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <T style={{ fontFamily: font.bold }} numberOfLines={1}>{o.merchant_name}</T>
+              <T kind="small">#{o.id} · {o.items_count} ta mahsulot · {fmtDateTime(o.created_at)}</T>
+            </View>
+            <View style={{ alignItems: 'flex-end', gap: 4 }}>
+              <T style={{ fontFamily: font.heavy }}>{money(o.total)}</T>
+              <Badge text={o.status === 'completed' && !o.rated ? 'Baholang' : o.status_name} tone={MARKET_TONE[o.status]} />
+            </View>
+          </View>
+        </Card>
+      ))}
+    </Screen>
+  );
+}

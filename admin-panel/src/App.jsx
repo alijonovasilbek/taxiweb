@@ -17,6 +17,7 @@ import Audit from './pages/Audit';
 import Chats from './pages/Chats';
 import Balance from './pages/Balance';
 import LiveMap from './pages/LiveMap';
+import Market from './pages/Market';
 import api from './services/api';
 import { I } from './components/icons';
 import { Mark } from './components/Logo';
@@ -36,6 +37,7 @@ const NAV_ITEMS = [
   { section: 'Servislar' },
   { path: '/carpool', label: "Po'puti", icon: 'route' },
   { path: '/requests', label: 'Yuk va texnika', icon: 'tractor' },
+  { path: '/market', label: 'Market', icon: 'shop', badge: 'shops' },
   { section: 'Taksi' },
   { path: '/drivers', label: 'Haydovchilar', icon: 'car' },
   { path: '/orders', label: 'Buyurtmalar', icon: 'orders' },
@@ -73,7 +75,9 @@ function useBadges() {
       api.get('/balance/topups', { params: { limit: 1 } }).then(({ data }) => data.pending).catch(() => 0),
       // Tekshiruvni kutayotgan transportlar (hujjatlari bilan)
       api.get('/vehicles', { params: { status: 'pending', limit: 1 } }).then(({ data }) => data.total).catch(() => 0),
-    ]).then(([chats, topups, vehicles]) => setB({ chats, topups, vehicles }));
+      // Tasdiqlashni kutayotgan do'konlar
+      api.get('/market/summary').then(({ data }) => data.shops_pending).catch(() => 0),
+    ]).then(([chats, topups, vehicles, shops]) => setB({ chats, topups, vehicles, shops }));
     load();
     const t = setInterval(load, 20000);
     return () => clearInterval(t);
@@ -145,6 +149,7 @@ export default function App() {
             <Route path="/map" element={<LiveMap />} />
             <Route path="/carpool" element={<Carpool />} />
             <Route path="/requests" element={<Requests />} />
+            <Route path="/market" element={<Market />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

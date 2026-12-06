@@ -15,7 +15,7 @@ import { useOffer, type Offer } from '../../store/offer';
 import { useTheme } from '../../theme';
 
 /** Bosh sahifa ma'lumotini yangilaydigan real vaqt hodisalari */
-const REFRESH_EVENTS = ['notification', 'new_order_timeout', 'ride_completed', 'request:new', 'driver:offline_timeout'];
+const REFRESH_EVENTS = ['notification', 'new_order_timeout', 'ride_completed', 'request:new', 'driver:offline_timeout', 'market_order'];
 const SECTIONS_KEY = 'cache.sections';
 
 let cachedSections: string[] = [];
@@ -111,6 +111,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="index" options={tab(hasTaxi ? 'Daromad' : 'Bosh')} />
         <Tabs.Screen name="carpool" options={tab('Qatnovlar', sections.includes('carpool'))} />
         <Tabs.Screen name="requests" options={tab("So'rovlar", sections.includes('requests'))} />
+        <Tabs.Screen name="deliveries" options={tab('Yetkazish', sections.includes('deliveries'))} />
         <Tabs.Screen name="vehicles" options={tab('Transport')} />
         <Tabs.Screen name="profile" options={tab('Profil')} />
       </Tabs>
@@ -144,7 +145,7 @@ function BottomBar({ state, descriptors, emitter, navigateToTab }: BarProps) {
 }
 
 const TAB_ICONS: Record<string, string> = {
-  index: 'chart', taxi: 'map', carpool: 'carpool', requests: 'requests', vehicles: 'vehicles', profile: 'profile',
+  index: 'chart', taxi: 'map', carpool: 'carpool', requests: 'requests', deliveries: 'basket', vehicles: 'vehicles', profile: 'profile',
 };
 
 

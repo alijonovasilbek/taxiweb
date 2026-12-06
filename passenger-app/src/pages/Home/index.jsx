@@ -114,6 +114,15 @@ export default function Home() {
           </button>
         )}
 
+        <button className="home-equip" onClick={() => navigate('/market')}>
+          <span className="ic"><I n="parcel" size={21} stroke={2.1} /></span>
+          <span className="grow">
+            <span className="t">Market</span>
+            <span className="d">Yaqin do'konlardan bron qiling</span>
+          </span>
+          <I n="arrow-ur" size={20} stroke={2.4} />
+        </button>
+
         {allHidden && (
           <button className="card clickable row" style={{ border: 'none', textAlign: 'left', width: '100%', fontFamily: 'inherit', color: 'var(--text)' }}
             onClick={() => navigate('/profile')}>

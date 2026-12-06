@@ -1,0 +1,25 @@
+/* Do'kon kabineti — admin panel uslubiga qo'shimchalar */
+.order-card { padding: 16px 18px; cursor: pointer; border-left: 4px solid transparent; transition: transform .08s; }
+.order-card:hover { transform: translateY(-1px); }
+.order-card.new { border-left-color: var(--orange); }
+.order-card.changed { border-left-color: var(--gold); }
+.order-card.confirmed, .order-card.ready, .order-card.delivering { border-left-color: var(--blue); }
+.order-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.prod-thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--fill); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.code-input { font-size: 28px; letter-spacing: 12px; text-align: center; font-weight: 800; font-family: var(--mono); }
+.chat-box { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.chat-msg { max-width: 80%; padding: 8px 12px; border-radius: 12px; background: var(--fill); font-size: 13px; }
+.chat-msg.mine { align-self: flex-end; background: var(--primary-soft); }
+.chat-msg .who { font-size: 11px; color: var(--faint); margin-bottom: 2px; }
+.shop-pick { width: 100%; background: rgba(255,255,255,.06); color: #fff; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 8px 10px; font: inherit; }
+.shop-pick option { color: #000; }
+.notice { border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; font-size: 14px; }
+.notice.orange { background: var(--orange-soft); color: var(--orange-ink); }
+.notice.red { background: var(--red-soft); color: var(--red-ink); }
+.notice.green { background: var(--green-soft); color: var(--green-ink); }
+.big-total { font-size: 22px; font-weight: 800; }
+.qty-input { width: 70px; }
+.price-input { width: 110px; }
+@media (max-width: 900px) { .shop-pick { max-width: 140px; } .order-grid { grid-template-columns: 1fr; } }
