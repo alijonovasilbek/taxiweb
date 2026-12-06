@@ -9,13 +9,13 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  ACTIVE_MARKET, cartCount, cartTotal, useCart, useCategories, useMarketOrders, useMerchants,
+  ACTIVE_MARKET, useCategories, useMarketOrders, useMerchants,
   useProductSearch, type Merchant,
-} from '../../api/market';
-import { myLocation } from '../../components/PlacePicker';
-import { Thumb } from '../../components/Thumb';
-import { Badge, Empty, Icon, IconTile, money, T } from '../../components/ui';
-import { font, radius, useTheme } from '../../theme';
+} from '../../../api/market';
+import { myLocation } from '../../../components/PlacePicker';
+import { Cover, Thumb } from '../../../components/Thumb';
+import { Badge, Empty, Icon, IconTile, money, T, TAB_SPACE } from '../../../components/ui';
+import { font, radius, useTheme } from '../../../theme';
 
 export default function MarketHome() {
   const t = useTheme();
@@ -28,14 +28,13 @@ export default function MarketHome() {
   const shops = useMerchants(cat, '', here.data);
   const found = useProductSearch(q.trim());
   const orders = useMarketOrders();
-  const cart = useCart();
   const active = (orders.data ?? []).filter((o) => ACTIVE_MARKET.includes(o.status));
   const searching = q.trim().length >= 2;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 120, gap: 14 }}
+        contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: TAB_SPACE + 24, gap: 14 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={shops.isRefetching} colors={[t.primary]}
           onRefresh={() => { void shops.refetch(); void orders.refetch(); }} />}>
@@ -47,10 +46,6 @@ export default function MarketHome() {
             <Text style={[s.title, { color: t.text }]}>Market</Text>
             <T kind="small">Yaqin do'konlardan bron qiling</T>
           </View>
-          <Pressable onPress={() => router.push('/market/orders')} hitSlop={6} style={[s.round, { backgroundColor: t.card, borderColor: t.line }]}>
-            <Icon n="orders" size={21} />
-            {active.length ? <View style={[s.dot, { backgroundColor: t.primary, borderColor: t.bg }]}><Text style={s.dotText}>{active.length}</Text></View> : null}
-          </Pressable>
         </View>
 
         <View style={[s.search, { backgroundColor: t.card, borderColor: t.line }]}>
@@ -107,13 +102,6 @@ export default function MarketHome() {
         )}
       </ScrollView>
 
-      {cart.merchant ? (
-        <Pressable onPress={() => router.push('/market/cart')} style={[s.cartBar, { backgroundColor: t.primary, bottom: insets.bottom + 16 }]}>
-          <Icon n="cart" size={22} color={t.onPrimary} />
-          <Text style={[s.cartText, { color: t.onPrimary }]} numberOfLines={1}>Savat · {cart.merchant.name}</Text>
-          <Text style={[s.cartText, { color: t.onPrimary }]}>{cartCount(cart.lines)} · {money(cartTotal(cart.lines))}</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -124,18 +112,24 @@ function ShopCard({ m }: { m: Merchant }) {
   const rating = Number(m.rating);
   return (
     <Pressable onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(m.id) } })}
-      style={({ pressed }) => [s.shop, { backgroundColor: t.card, borderColor: t.lineSoft, opacity: m.open_now ? 1 : 0.6 }, pressed && { transform: [{ scale: 0.99 }] }]}>
-      <Thumb url={m.logo_url} icon="shop" size={64} />
-      <View style={{ flex: 1, gap: 3 }}>
-        <T style={{ fontFamily: font.heavy, fontSize: 16 }} numberOfLines={1}>{m.name}</T>
-        <T kind="small" numberOfLines={1}>{m.category || "Do'kon"}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}</T>
-        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-          {m.rating_count ? <T kind="small" color={t.text}>★ {rating.toFixed(1)}</T> : null}
-          <Badge text={m.open_now ? 'Ochiq' : `Yopiq · ${String(m.work_from).slice(0, 5)} da ochiladi`} tone={m.open_now ? 'green' : 'neutral'} />
-          {m.platform_delivery || m.own_delivery ? <Badge text="Yetkazadi" tone="brand" /> : null}
+      style={({ pressed }) => [s.shop, { backgroundColor: t.card, borderColor: t.lineSoft, opacity: m.open_now ? 1 : 0.65 }, pressed && { transform: [{ scale: 0.99 }] }]}>
+      <Cover url={m.cover_url || m.logo_url} icon={m.category_icon || 'shop'} height={140} />
+      <View style={s.shopBody}>
+        <View style={[s.logo, { borderColor: t.card, backgroundColor: t.card }]}>
+          <Thumb url={m.logo_url} icon={m.category_icon || 'shop'} size={52} />
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <T style={{ fontFamily: font.heavy, fontSize: 17 }} numberOfLines={1}>{m.name}</T>
+          <T kind="small" numberOfLines={1}>
+            {m.category || "Do'kon"}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${rating.toFixed(1)}` : ''}
+          </T>
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 2 }}>
+            <Badge text={m.open_now ? `Ochiq · ${String(m.work_to).slice(0, 5)} gacha` : `Yopiq · ${String(m.work_from).slice(0, 5)} da ochiladi`} tone={m.open_now ? 'green' : 'neutral'} />
+            {m.platform_delivery || m.own_delivery ? <Badge text="Yetkazadi" tone="brand" /> : null}
+            {m.pickup ? <Badge text="Olib ketish" tone="neutral" /> : null}
+          </View>
         </View>
       </View>
-      <Icon n="next" size={18} color={t.muted} />
     </Pressable>
   );
 }
@@ -154,8 +148,6 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { fontFamily: font.heavy, fontSize: 28, letterSpacing: -0.6 },
   round: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  dotText: { color: '#fff', fontFamily: font.bold, fontSize: 10 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, height: 50 },
   searchInput: { flex: 1, fontFamily: font.medium, fontSize: 15 },
   active: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, padding: 14 },
@@ -163,8 +155,8 @@ const s = StyleSheet.create({
   activeSub: { fontFamily: font.medium, fontSize: 13, opacity: 0.75 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 20, borderWidth: 1, paddingHorizontal: 14, height: 40 },
   chipText: { fontFamily: font.semibold, fontSize: 14 },
-  shop: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, borderWidth: 1, padding: 12 },
+  shop: { borderRadius: 22, borderWidth: 1, overflow: 'hidden' },
+  shopBody: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 12, paddingTop: 0 },
+  logo: { marginTop: -26, borderWidth: 3, borderRadius: 16, overflow: 'hidden' },
   found: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, borderWidth: 1, padding: 10 },
-  cartBar: { position: 'absolute', left: 16, right: 16, height: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, elevation: 6 },
-  cartText: { fontFamily: font.heavy, fontSize: 15, flexShrink: 1 },
 });

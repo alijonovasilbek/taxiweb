@@ -121,11 +121,15 @@ export function ShopSettings({ shop, onSaved }) {
   initial.lat = String(shop.lat); initial.lng = String(shop.lng);
   initial.own_delivery_fee = String(Math.round(shop.own_delivery_fee || 0));
   initial.min_order = String(Math.round(shop.min_order || 0));
-  const logo = async (e) => {
+  const upload = (kind) => async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setLogoBusy(true);
-    try { const fd = new FormData(); fd.append('file', file); await api.post(`/market/shops/${shop.id}/logo`, fd); toast('Logo yangilandi'); onSaved(); } catch (err) { toast(errText(err), 'err'); } finally { setLogoBusy(false); }
+    try {
+      const fd = new FormData(); fd.append('file', file);
+      await api.post(`/market/shops/${shop.id}/${kind}`, fd);
+      toast(kind === 'logo' ? 'Logo yangilandi' : 'Muqova yangilandi'); onSaved();
+    } catch (err) { toast(errText(err), 'err'); } finally { setLogoBusy(false); e.target.value = ''; }
   };
   return (
     <div>
@@ -135,10 +139,16 @@ export function ShopSettings({ shop, onSaved }) {
           {shop.logo_url ? <img src={shop.logo_url} alt="" style={{ width: 72, height: 72, borderRadius: 16, objectFit: 'cover' }} />
             : <span className="prod-thumb" style={{ width: 72, height: 72 }}><I n="shop" size={28} /></span>}
           <div>
-            <b>Logo yoki do'kon rasmi</b>
-            <div className="faint" style={{ fontSize: 12, marginBottom: 6 }}>Mijozlar ro'yxatda shu rasmni ko'radi</div>
-            <input type="file" accept="image/*" disabled={logoBusy} onChange={logo} />
+            <b>Logo</b>
+            <div className="faint" style={{ fontSize: 12, marginBottom: 6 }}>Kvadrat rasm — do'kon nomi yonida chiqadi</div>
+            <input type="file" accept="image/*" disabled={logoBusy} onChange={upload('logo')} />
           </div>
+        </div>
+        <div style={{ marginTop: 18 }}>
+          <b>Muqova rasmi</b>
+          <div className="faint" style={{ fontSize: 12, marginBottom: 6 }}>Keng rasm (do'kon fasadi yoki vitrina) — ilovada do'kon kartasi va sahifasi tepasida chiqadi</div>
+          {shop.cover_url ? <img src={shop.cover_url} alt="" style={{ width: '100%', maxWidth: 520, aspectRatio: '16/7', borderRadius: 16, objectFit: 'cover', display: 'block', marginBottom: 8 }} /> : null}
+          <input type="file" accept="image/*" disabled={logoBusy} onChange={upload('cover')} />
         </div>
       </Card>
       <ShopForm key={shop.id} initial={initial} submitLabel="Saqlash" onSubmit={async (body) => {

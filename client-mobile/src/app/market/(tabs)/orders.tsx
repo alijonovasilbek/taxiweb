@@ -2,11 +2,11 @@
 import { useRouter } from 'expo-router';
 import { RefreshControl, View } from 'react-native';
 
-import { MARKET_TONE, useMarketOrders } from '../../api/market';
-import { Thumb } from '../../components/Thumb';
-import { BackHeader, Badge, Card, Empty, money, Screen, T } from '../../components/ui';
-import { fmtDateTime } from '../../lib/format';
-import { font, useTheme } from '../../theme';
+import { MARKET_TONE, useMarketOrders } from '../../../api/market';
+import { Thumb } from '../../../components/Thumb';
+import { Badge, Card, Empty, money, Screen, T } from '../../../components/ui';
+import { fmtDateTime } from '../../../lib/format';
+import { font, useTheme } from '../../../theme';
 
 export default function MarketOrders() {
   const t = useTheme();
@@ -14,7 +14,7 @@ export default function MarketOrders() {
   const q = useMarketOrders();
   return (
     <Screen refresh={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} colors={[t.primary]} />}>
-      <BackHeader title="Market bronlarim" onBack={() => router.back()} />
+      <T kind="title">Bronlarim</T>
       {q.data?.length === 0 ? <Empty icon="basket" title="Hali bron yo'q" text="Do'kondan mahsulot tanlab bron qiling" /> : null}
       {(q.data ?? []).map((o) => (
         <Card key={o.id} onPress={() => router.push({ pathname: '/market/order/[id]', params: { id: String(o.id) } })}>

@@ -16,7 +16,10 @@ type WebViewRef = { injectJavaScript: (js: string) => void };
 const WebView = RNWebView as unknown as ComponentType<Record<string, unknown> & { ref?: unknown }>;
 
 export type LatLng = { lat: number; lng: number };
-export type MapMarker = LatLng & { id: string; type: 'pickup' | 'dropoff' | 'driver' | 'car' | 'point' };
+export type MapMarker = LatLng & {
+  id: string; type: 'pickup' | 'dropoff' | 'driver' | 'car' | 'point' | 'shop';
+  /** Belgi yonidagi yozuv (do'kon nomi) */ title?: string; /** false — kulrang (yopiq do'kon) */ on?: boolean;
+};
 
 export type MapHandle = {
   center: (p: LatLng, zoom?: number, animate?: boolean) => void;
@@ -32,10 +35,12 @@ type Props = {
   onCenter?: (p: LatLng) => void;
   onMoveStart?: () => void;
   onReady?: () => void;
+  /** Belgi bosildi (MapMarker.id) */
+  onMarker?: (id: string) => void;
 };
 
 export const MapView = forwardRef<MapHandle, Props>(function MapView(
-  { initial, markers, route, onCenter, onMoveStart, onReady }, ref,
+  { initial, markers, route, onCenter, onMoveStart, onReady, onMarker }, ref,
 ) {
   const t = useTheme();
   const web = useRef<WebViewRef>(null);
@@ -85,6 +90,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     } else if (m.t === 'error') setFailed(true);
     else if (m.t === 'move') onMoveStart?.();
     else if (m.t === 'center') onCenter?.({ lat: m.lat, lng: m.lng });
+    else if (m.t === 'marker') onMarker?.(String(m.id));
   };
 
   return (
@@ -117,7 +123,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
 
 /** Markaz yaxlitlanadi — bir xil URL bo'lsa sahifa WebView keshidan olinadi */
 function embedUrl(c: LatLng, dark: boolean) {
-  return `${API_URL}/api/maps/embed?lat=${c.lat.toFixed(3)}&lng=${c.lng.toFixed(3)}&dark=${dark ? 1 : 0}`;
+  return `${API_URL}/api/maps/embed?lat=${c.lat.toFixed(3)}&lng=${c.lng.toFixed(3)}&dark=${dark ? 1 : 0}&v=2`;
 }
 
 /**

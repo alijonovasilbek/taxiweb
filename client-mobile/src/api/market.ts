@@ -17,7 +17,7 @@ export const mk = {
 export type Category = { id: number; name: string; icon: string | null; shops: number };
 export type Merchant = {
   id: number; name: string; description: string | null; phone: string | null; address: string; lat: number; lng: number;
-  logo_url: string | null; category: string | null; category_id: number | null; work_from: string; work_to: string;
+  logo_url: string | null; cover_url?: string | null; category: string | null; category_icon?: string | null; category_id: number | null; work_from: string; work_to: string;
   pickup: boolean; platform_delivery: boolean; own_delivery: boolean; own_delivery_fee: string | number;
   min_order: string | number; rating: string | number; rating_count: number; orders_done: number; open_now: boolean;
   distance_km?: number; products?: number;

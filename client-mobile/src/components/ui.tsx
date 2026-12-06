@@ -356,7 +356,7 @@ export function Avatar({ name, size = 52 }: { name?: string | null; size?: numbe
 /** Pastki menyu balandligi (kapsula + chekinish) — ekranlar kontentini shuncha yuqoridan tugatadi */
 export const TAB_SPACE = 100;
 
-export type TabItem = { key: string; title: string; icon: string; on: boolean; onPress: () => void };
+export type TabItem = { key: string; title: string; icon: string; on: boolean; onPress: () => void; badge?: number };
 
 /**
  * Apple uslubidagi pastki menyu: ekran ustida suzib turuvchi "liquid glass" kapsula,
@@ -372,7 +372,14 @@ export function TabBar({ items }: { items: TabItem[] }) {
         {items.map((it) => (
           <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: it.on }} onPress={it.onPress}
             style={[s.tabItem, it.on && { backgroundColor: t.primarySoft }]}>
-            <Icon n={it.icon} size={22} color={it.on ? t.primary : t.muted} filled={it.on} />
+            <View>
+              <Icon n={it.icon} size={22} color={it.on ? t.primary : t.muted} filled={it.on} />
+              {it.badge ? (
+                <View style={[s.tabBadge, { backgroundColor: t.primary, borderColor: t.card }]}>
+                  <Text style={s.tabBadgeText}>{it.badge > 99 ? '99+' : it.badge}</Text>
+                </View>
+              ) : null}
+            </View>
             <Text numberOfLines={1} style={[s.tabLabel, { color: it.on ? t.primary : t.muted, fontFamily: it.on ? font.bold : font.semibold }]}>
               {it.title}
             </Text>
@@ -447,6 +454,9 @@ const s = StyleSheet.create({
     shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
   tabItem: { flex: 1, borderRadius: 26, alignItems: 'center', justifyContent: 'center', gap: 1 },
   tabLabel: { fontSize: 11 },
+  tabBadge: { position: 'absolute', top: -5, right: -10, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 2,
+    paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  tabBadgeText: { color: '#fff', fontFamily: font.bold, fontSize: 10 },
   swipe: { height: 60, borderRadius: 30, justifyContent: 'center', padding: 4, overflow: 'hidden' },
   swipeText: { position: 'absolute', left: 64, right: 20, textAlign: 'center', fontFamily: font.heavy, fontSize: 17 },
   knob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center',

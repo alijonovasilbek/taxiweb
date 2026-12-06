@@ -23,8 +23,8 @@ LOCAL_TIME = "(NOW() AT TIME ZONE 'Asia/Tashkent')::time"
 OPEN_SQL = f"""(m.is_open AND CASE WHEN m.work_from <= m.work_to
                  THEN {LOCAL_TIME} BETWEEN m.work_from AND m.work_to
                  ELSE {LOCAL_TIME} >= m.work_from OR {LOCAL_TIME} <= m.work_to END)"""
-MERCHANT_PUBLIC = f"""m.id, m.name, m.description, m.phone, m.address, m.lat, m.lng, m.logo_url, m.category_id,
-    c.name AS category, m.work_from, m.work_to, m.pickup, m.platform_delivery, m.own_delivery, m.own_delivery_fee,
+MERCHANT_PUBLIC = f"""m.id, m.name, m.description, m.phone, m.address, m.lat, m.lng, m.logo_url, m.cover_url, m.category_id,
+    c.name AS category, c.icon AS category_icon, m.work_from, m.work_to, m.pickup, m.platform_delivery, m.own_delivery, m.own_delivery_fee,
     m.min_order, m.rating, m.rating_count, m.orders_done, {OPEN_SQL} AS open_now"""
 
 
@@ -579,6 +579,22 @@ async def shop_logo(mid: int, file: UploadFile = File(...), user=Depends(current
     url = await save_public_image(file, f"shop{mid}")
     await conn.execute("UPDATE merchants SET logo_url=$2, updated_at=NOW() WHERE id=$1", mid, url)
     return {"logo_url": url}
+
+
+@router.post("/shops/{mid}/cover")
+async def shop_cover(mid: int, file: UploadFile = File(...), user=Depends(current_user),
+                     conn: asyncpg.Connection = Depends(get_db)):
+    await _staff_shop(conn, mid, user, owner_only=True)
+    url = await save_public_image(file, f"shopcover{mid}")
+    await conn.execute("UPDATE merchants SET cover_url=$2, updated_at=NOW() WHERE id=$1", mid, url)
+    return {"cover_url": url}
+
+
+@router.delete("/shops/{mid}/cover")
+async def shop_cover_delete(mid: int, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    await _staff_shop(conn, mid, user, owner_only=True)
+    await conn.execute("UPDATE merchants SET cover_url=NULL, updated_at=NOW() WHERE id=$1", mid)
+    return {"cover_url": None}
 
 
 # Mahsulotlar

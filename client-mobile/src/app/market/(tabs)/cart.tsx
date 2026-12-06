@@ -4,16 +4,16 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { api } from '../../api/client';
-import { useMe } from '../../api/hooks';
+import { api } from '../../../api/client';
+import { useMe } from '../../../api/hooks';
 import {
   cartTotal, mk, num, step, useCart, useMerchant, type DeliveryType, type MarketOrder,
-} from '../../api/market';
-import { Thumb } from '../../components/Thumb';
-import { Chips, Field, Input } from '../../components/form';
-import { PlacePicker, type Place } from '../../components/PlacePicker';
-import { BackHeader, Button, Card, Empty, ErrorNote, Icon, money, Screen, T } from '../../components/ui';
-import { font, useTheme } from '../../theme';
+} from '../../../api/market';
+import { Thumb } from '../../../components/Thumb';
+import { Chips, Field, Input } from '../../../components/form';
+import { PlacePicker, type Place } from '../../../components/PlacePicker';
+import { Button, Card, Empty, ErrorNote, Icon, money, Screen, T } from '../../../components/ui';
+import { font, useTheme } from '../../../theme';
 
 export default function Cart() {
   const t = useTheme();
@@ -51,9 +51,9 @@ export default function Cart() {
   if (!cart.merchant || !lines.length) {
     return (
       <Screen>
-        <BackHeader title="Savat" onBack={() => router.back()} />
+        <T kind="title">Savat</T>
         <Empty icon="cart" title="Savat bo'sh" text="Do'kondan mahsulot tanlang" />
-        <Button title="Market'ga o'tish" icon="shop" kind="secondary" onPress={() => router.replace('/market')} />
+        <Button title="Do'konlarni ko'rish" icon="shop" kind="secondary" onPress={() => router.navigate('/market')} />
       </Screen>
     );
   }
@@ -90,7 +90,7 @@ export default function Cart() {
 
   return (
     <Screen>
-      <BackHeader title="Savat" onBack={() => router.back()} />
+      <T kind="title">Savat</T>
       <Pressable onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(cart.merchant!.id) } })}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Icon n="shop" size={18} color={t.primary} />
