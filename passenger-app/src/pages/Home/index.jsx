@@ -115,7 +115,7 @@ export default function Home() {
         )}
 
         <button className="home-equip" onClick={() => navigate('/market')}>
-          <span className="ic"><I n="parcel" size={21} stroke={2.1} /></span>
+          <span className="ic"><I n="shop" size={21} stroke={2.1} /></span>
           <span className="grow">
             <span className="t">Market</span>
             <span className="d">Yaqin do'konlardan bron qiling</span>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import YandexMap from '../../components/Map/YandexMap';
 import { create } from 'zustand';
 import api from '../../services/api';
 import LocationPicker from '../../components/LocationPicker';
@@ -44,6 +45,42 @@ function Thumb({ url, icon = 'parcel', size = 52 }) {
   return <span style={{ width: size, height: size, borderRadius: size * 0.24, background: 'var(--fill)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I n={icon} size={size * 0.45} /></span>;
 }
 
+function Cover({ url, icon = 'shop', height = 140, radius = 0 }) {
+  if (url) return <img src={url} alt="" style={{ width: '100%', height, objectFit: 'cover', display: 'block', borderRadius: radius, background: 'var(--fill)' }} />;
+  return <div style={{ width: '100%', height, borderRadius: radius, background: 'var(--primary-soft)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><I n={icon} size={Math.min(48, height * 0.4)} /></div>;
+}
+
+/** Market'ning o'z pastki menyusi: Do'konlar · Xarita · Savat · Bronlar */
+function MarketNav() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const lines = useCart((s) => s.lines);
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    api.get('/market/orders/my', { params: { active: true } }).then(({ data }) => setActive(data.length)).catch(() => {});
+  }, [pathname]);
+  const items = [
+    { path: '/market', icon: 'shop', label: "Do'konlar" },
+    { path: '/market/map', icon: 'map', label: 'Xarita' },
+    { path: '/market/cart', icon: 'cart', label: 'Savat', badge: Object.keys(lines).length },
+    { path: '/market/orders', icon: 'orders', label: 'Bronlar', badge: active },
+  ];
+  return (
+    <div className="nav-bar">
+      {items.map((n) => {
+        const on = pathname === n.path;
+        return (
+          <button key={n.path} className={`nav-item${on ? ' active' : ''}`} onClick={() => !on && navigate(n.path, { replace: true })}>
+            <span className="ic"><I n={n.icon} size={21} stroke={on ? 2.2 : 1.8} /></span>
+            {n.label}
+            {n.badge > 0 && <span className="dot" style={{ top: -2, right: '22%' }}>{n.badge}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function CartBar() {
   const navigate = useNavigate();
   const { merchant, lines } = useCart();
@@ -84,8 +121,7 @@ export function MarketHome() {
   }, [q]);
 
   return (
-    <Page title="Market" sub="Yaqin do'konlardan bron qiling"
-      right={<button className="btn ghost sm" onClick={() => navigate('/market/orders')}><I n="orders" size={16} /> Bronlarim</button>}>
+    <Page title="Market" sub="Yaqin do'konlardan bron qiling">
       <div className="card" style={{ padding: 8 }}>
         <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mahsulot qidirish: non, sement, telefon…" />
       </div>
@@ -119,22 +155,25 @@ export function MarketHome() {
           {shops === null && <Spinner />}
           {shops?.length === 0 && <Empty icon="parcel" title="Yaqin atrofda do'kon yo'q" text="Do'konlar ulanishi bilan shu yerda paydo bo'ladi" />}
           {shops?.map((m) => (
-            <div key={m.id} className="card clickable row" style={{ opacity: m.open_now ? 1 : 0.6 }} onClick={() => navigate(`/market/shop/${m.id}`)}>
-              <Thumb url={m.logo_url} size={60} />
-              <div className="grow" style={{ minWidth: 0 }}>
-                <div className="bold ellipsis">{m.name}</div>
-                <div className="faint ellipsis">{m.category || "Do'kon"}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${num(m.rating).toFixed(1)}` : ''}</div>
-                <div className="row" style={{ gap: 6, marginTop: 4 }}>
-                  <span className={`badge ${m.open_now ? 'green' : 'gray'}`}>{m.open_now ? 'Ochiq' : `Yopiq · ${String(m.work_from).slice(0, 5)}`}</span>
-                  {(m.platform_delivery || m.own_delivery) && <span className="badge blue">Yetkazadi</span>}
+            <div key={m.id} className="card clickable" style={{ padding: 0, overflow: 'hidden', opacity: m.open_now ? 1 : 0.65 }} onClick={() => navigate(`/market/shop/${m.id}`)}>
+              <Cover url={m.cover_url || m.logo_url} height={130} />
+              <div className="row" style={{ gap: 12, padding: '0 12px 12px', alignItems: 'flex-start' }}>
+                <div style={{ marginTop: -24, border: '3px solid var(--card)', borderRadius: 16, background: 'var(--card)', flex: 'none' }}><Thumb url={m.logo_url} icon="shop" size={50} /></div>
+                <div className="grow" style={{ minWidth: 0, paddingTop: 8 }}>
+                  <div className="bold ellipsis" style={{ fontSize: 17 }}>{m.name}</div>
+                  <div className="faint ellipsis">{m.category || "Do'kon"}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${num(m.rating).toFixed(1)}` : ''}</div>
+                  <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                    <span className={`badge ${m.open_now ? 'green' : 'gray'}`}>{m.open_now ? `Ochiq · ${String(m.work_to).slice(0, 5)} gacha` : `Yopiq · ${String(m.work_from).slice(0, 5)}`}</span>
+                    {(m.platform_delivery || m.own_delivery) && <span className="badge blue">Yetkazadi</span>}
+                    {m.pickup && <span className="badge gray">Olib ketish</span>}
+                  </div>
                 </div>
               </div>
-              <I n="next" size={18} className="chev" />
             </div>
           ))}
         </>
       )}
-      <CartBar />
+      <MarketNav />
     </Page>
   );
 }
@@ -161,10 +200,11 @@ export function MarketShop() {
   };
   return (
     <Page title={m.name} sub={`${m.category || "Do'kon"} · ${m.open_now ? `ochiq, ${String(m.work_to).slice(0, 5)} gacha` : `yopiq, ${String(m.work_from).slice(0, 5)} da ochiladi`}`}>
-      <div className="card">
-        <div className="row" style={{ gap: 12 }}>
-          <Thumb url={m.logo_url} size={64} />
-          <div className="grow">
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        <Cover url={m.cover_url || m.logo_url} height={170} />
+        <div className="row" style={{ gap: 12, padding: '0 14px 14px', alignItems: 'flex-start' }}>
+          <div style={{ marginTop: -28, border: '3px solid var(--card)', borderRadius: 18, background: 'var(--card)', flex: 'none' }}><Thumb url={m.logo_url} icon="shop" size={64} /></div>
+          <div className="grow" style={{ paddingTop: 8 }}>
             {m.description && <div style={{ marginBottom: 6 }}>{m.description}</div>}
             <a className="faint" href={`https://yandex.uz/maps/?pt=${m.lng},${m.lat}&z=17&l=map`} target="_blank" rel="noreferrer"><I n="pin" size={13} /> {m.address}</a>
             <div className="faint" style={{ fontSize: 13, marginTop: 4 }}>
@@ -184,30 +224,37 @@ export function MarketShop() {
       {groups.map(([sec, list]) => (
         <div key={sec}>
           {m.sections.length > 0 && <div className="section-title">{sec}</div>}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           {list.map((p) => {
             const qty = inCart ? cart.lines[p.id]?.qty || 0 : 0;
             const st = step(p.unit);
+            const sale = num(p.old_price) > num(p.price);
             return (
-              <div key={p.id} className="card row" style={{ gap: 12, opacity: p.in_stock ? 1 : 0.5, outline: qty ? '2px solid var(--primary)' : 'none' }}>
-                <Thumb url={p.image_url} size={64} />
-                <div className="grow" style={{ minWidth: 0 }}>
-                  <div className="bold">{p.name}</div>
-                  {p.description && <div className="faint ellipsis" style={{ fontSize: 13 }}>{p.description}</div>}
-                  <div><b>{formatPrice(p.price)}</b> <span className="faint">/ {p.unit}</span>
-                    {num(p.old_price) > num(p.price) && <span className="faint" style={{ textDecoration: 'line-through', marginLeft: 6 }}>{formatPrice(p.old_price)}</span>}</div>
+              <div key={p.id} className="card" style={{ padding: 0, margin: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: p.in_stock ? 1 : 0.5, outline: qty ? '2px solid var(--primary)' : 'none' }}>
+                <div style={{ position: 'relative' }}>
+                  <Cover url={p.image_url} icon="parcel" height={130} />
+                  {sale && <span className="badge" style={{ position: 'absolute', top: 8, left: 8, background: 'var(--primary)', color: '#fff' }}>−{Math.round((1 - num(p.price) / num(p.old_price)) * 100)}%</span>}
                 </div>
-                {!p.in_stock ? <span className="badge gray">Yo'q</span> : qty ? (
-                  <div className="row" style={{ gap: 4, background: 'var(--primary-soft)', borderRadius: 20, padding: 2 }}>
-                    <button className="btn ghost sm" onClick={() => change(p, qty - st)}>−</button>
-                    <b style={{ minWidth: 22, textAlign: 'center' }}>{qty}</b>
-                    <button className="btn ghost sm" onClick={() => change(p, qty + st)}>+</button>
-                  </div>
-                ) : (
-                  <button className="btn sm" disabled={!m.open_now} onClick={() => change(p, 1)}><I n="plus" size={16} /></button>
-                )}
+                <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
+                  <div><b style={{ fontSize: 16 }}>{formatPrice(p.price)}</b>
+                    {sale && <span className="faint" style={{ textDecoration: 'line-through', marginLeft: 5, fontSize: 12 }}>{formatPrice(p.old_price)}</span>}</div>
+                  <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.25 }}>{p.name}</div>
+                  <div className="faint ellipsis" style={{ fontSize: 12 }}>{p.description || `1 ${p.unit}`}</div>
+                  <div style={{ flex: 1 }} />
+                  {!p.in_stock ? <span className="badge gray">Hozir yo'q</span> : qty ? (
+                    <div className="between" style={{ background: 'var(--primary-soft)', borderRadius: 18, padding: 2, marginTop: 6 }}>
+                      <button className="btn ghost sm" onClick={() => change(p, qty - st)}>−</button>
+                      <b>{qty}{p.unit === 'dona' ? '' : ` ${p.unit}`}</b>
+                      <button className="btn ghost sm" onClick={() => change(p, qty + st)}>+</button>
+                    </div>
+                  ) : (
+                    <button className="btn sm block" style={{ marginTop: 6 }} disabled={!m.open_now} onClick={() => change(p, 1)}><I n="plus" size={15} /> Savatga</button>
+                  )}
+                </div>
               </div>
             );
           })}
+          </div>
         </div>
       ))}
       <CartBar />
@@ -239,7 +286,7 @@ export function MarketCart() {
 
   const lines = Object.values(cart.lines);
   if (!cart.merchant || !lines.length) {
-    return <Page title="Savat"><Empty icon="parcel" title="Savat bo'sh" action={<button className="btn" onClick={() => navigate('/market')}>Market'ga o'tish</button>} /></Page>;
+    return <Page title="Savat" back={false}><Empty icon="cart" title="Savat bo'sh" text="Do'kondan mahsulot tanlang" action={<button className="btn" onClick={() => navigate('/market', { replace: true })}>Do'konlarni ko'rish</button>} /><MarketNav /></Page>;
   }
   const items = cartTotal(cart.lines);
   const dfee = needsPlace ? fee?.delivery_fee || 0 : 0;
@@ -259,7 +306,7 @@ export function MarketCart() {
     } catch (e) { toast('Xatolik', apiError(e), 'error'); } finally { setSaving(false); }
   };
   return (
-    <Page title="Savat" sub={cart.merchant.name}>
+    <Page title="Savat" sub={cart.merchant.name} back={false}>
       <div className="card">
         {lines.map((l) => {
           const st = step(l.product.unit);
@@ -291,9 +338,10 @@ export function MarketCart() {
         <div className="between mt8"><b>Jami</b><span className="price">{formatPrice(items + dfee)}</span></div>
         <div className="hint">To'lov mahsulotni olganda — naqd yoki karta orqali.</div>
       </div>
-      <div className="bottom-bar">
+      <div>
         <button className="btn block" disabled={saving || (m && !m.open_now)} onClick={submit}>{saving ? 'Yuborilmoqda…' : m && !m.open_now ? "Do'kon yopiq" : 'Bron qilish'}</button>
       </div>
+      <MarketNav />
     </Page>
   );
 }
@@ -303,7 +351,7 @@ export function MarketOrders() {
   const [rows, setRows] = useState(null);
   useEffect(() => { api.get('/market/orders/my').then(({ data }) => setRows(data)).catch(() => setRows([])); }, []);
   return (
-    <Page title="Market bronlarim">
+    <Page title="Bronlarim" back={false}>
       {rows === null && <Spinner />}
       {rows?.length === 0 && <Empty icon="parcel" title="Hali bron yo'q" action={<button className="btn" onClick={() => navigate('/market')}>Market'ga o'tish</button>} />}
       {rows?.map((o) => (
@@ -319,6 +367,7 @@ export function MarketOrders() {
           </div>
         </div>
       ))}
+      <MarketNav />
     </Page>
   );
 }
@@ -400,5 +449,84 @@ export function MarketOrder() {
         <button className="btn ghost block" disabled={busy} onClick={() => window.confirm('Bron bekor qilinsinmi?') && act('cancel', { reason: 'Mijoz bekor qildi' })}>Bronni bekor qilish</button>
       )}
     </Page>
+  );
+}
+
+export function MarketMap() {
+  const navigate = useNavigate();
+  const [here, setHere] = useState(undefined);
+  const [cats, setCats] = useState([]);
+  const [cat, setCat] = useState(null);
+  const [shops, setShops] = useState([]);
+  const [picked, setPicked] = useState(null);
+  const [focus, setFocus] = useState(null);
+  useEffect(() => {
+    api.get('/market/categories').then(({ data }) => setCats(data)).catch(() => {});
+    myPoint().then(setHere);
+  }, []);
+  useEffect(() => {
+    if (here === undefined) return;
+    api.get('/market/merchants', { params: { category_id: cat || undefined, lat: here?.lat, lng: here?.lng } })
+      .then(({ data }) => setShops(data)).catch(() => setShops([]));
+  }, [cat, here]);
+  const markers = useMemo(() => [
+    ...shops.map((m) => ({ id: m.id, type: 'shop', lat: m.lat, lng: m.lng, title: m.name, on: m.open_now })),
+    ...(here ? [{ type: 'pickup', lat: here.lat, lng: here.lng }] : []),
+  ], [shops, here]);
+  const shop = shops.find((m) => m.id === picked);
+  // Joylashuv aniqlanmasa — xarita eng yaqin (birinchi) do'konga olib boriladi
+  useEffect(() => {
+    if (!here && shops.length) setFocus({ lat: shops[0].lat, lng: shops[0].lng, ts: Date.now() });
+  }, [here, shops]);
+  const select = (m) => { setPicked(m.id); setFocus({ lat: m.lat, lng: m.lng, ts: Date.now() }); };
+  if (here === undefined) return <Page title="Xarita" back={false}><Spinner /><MarketNav /></Page>;
+  return (
+    <div className="page" style={{ padding: 0, height: '100vh', position: 'relative', overflow: 'hidden' }}>
+      <YandexMap center={here} zoom={14} focus={focus} markers={markers} style={{ position: 'absolute', inset: 0 }}
+        onMarkerClick={(m) => { const s = shops.find((x) => x.id === m.id); if (s) select(s); }} />
+      <div style={{ position: 'absolute', top: 'calc(10px + env(safe-area-inset-top))', left: 0, right: 0, zIndex: 5 }}>
+        <div className="card row" style={{ margin: '0 12px 8px', padding: '10px 14px', boxShadow: '0 6px 20px rgba(0,0,0,.16)' }}>
+          <I n="map" size={18} color="var(--primary)" />
+          <b className="grow">Do'konlar xaritasi</b>
+          <span className="faint">{shops.length} ta</span>
+        </div>
+        <div className="chips" style={{ padding: '0 12px' }}>
+          <button className={`chip${!cat ? ' active' : ''}`} onClick={() => { setCat(null); setPicked(null); }}>Hammasi</button>
+          {cats.filter((c) => c.shops > 0).map((c) => (
+            <button key={c.id} className={`chip${cat === c.id ? ' active' : ''}`} onClick={() => { setCat(c.id); setPicked(null); }}>{c.name}</button>
+          ))}
+        </div>
+      </div>
+      <div style={{ position: 'absolute', left: 12, right: 12, bottom: 'calc(84px + env(safe-area-inset-bottom))', zIndex: 5 }}>
+        {here && (
+          <button className="close-btn" style={{ marginLeft: 'auto', width: 44, height: 44, marginBottom: 8, display: 'flex', background: 'var(--card)', boxShadow: '0 4px 14px rgba(0,0,0,.18)' }}
+            onClick={() => setFocus({ lat: here.lat, lng: here.lng, ts: Date.now() })}><I n="locate" size={20} color="var(--primary)" /></button>
+        )}
+        {shop ? (
+          <div className="card clickable row" style={{ margin: 0, boxShadow: '0 8px 24px rgba(0,0,0,.2)' }} onClick={() => navigate(`/market/shop/${shop.id}`)}>
+            <Thumb url={shop.logo_url || shop.cover_url} icon="shop" size={56} />
+            <div className="grow" style={{ minWidth: 0 }}>
+              <div className="bold ellipsis">{shop.name}</div>
+              <div className="faint ellipsis" style={{ fontSize: 13 }}>{shop.category || "Do'kon"}{shop.distance_km != null ? ` · ${shop.distance_km} km` : ''} · {shop.address}</div>
+              <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                <span className={`badge ${shop.open_now ? 'green' : 'gray'}`}>{shop.open_now ? 'Ochiq' : 'Yopiq'}</span>
+                {(shop.platform_delivery || shop.own_delivery) && <span className="badge blue">Yetkazadi</span>}
+              </div>
+            </div>
+            <I n="next" size={20} className="chev" />
+          </div>
+        ) : (
+          <div className="chips">
+            {shops.length ? shops.map((m) => (
+              <button key={m.id} className="card row" style={{ margin: 0, padding: 8, gap: 8, border: 'none', flex: 'none', color: 'var(--text)', fontFamily: 'inherit', boxShadow: '0 4px 14px rgba(0,0,0,.16)', opacity: m.open_now ? 1 : 0.7 }} onClick={() => select(m)}>
+                <Thumb url={m.logo_url || m.cover_url} icon="shop" size={38} />
+                <span style={{ textAlign: 'left' }}><b style={{ display: 'block' }}>{m.name}</b><span className="faint" style={{ fontSize: 12 }}>{m.distance_km != null ? `${m.distance_km} km` : m.category}</span></span>
+              </button>
+            )) : <div className="card" style={{ margin: 0 }}>Yaqin atrofda do'kon yo'q</div>}
+          </div>
+        )}
+      </div>
+      <MarketNav />
+    </div>
   );
 }

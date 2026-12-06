@@ -29,7 +29,7 @@ const PublicProfile = lazy(() => import('./pages/PublicProfile'));
 const TaxiDriver = lazy(() => import('./pages/TaxiDriver'));
 import Onboarding from './pages/Onboarding';
 import { I, ServiceIcon } from './components/icons';
-import { MarketCart, MarketHome, MarketOrder, MarketOrders, MarketShop } from './pages/Market';
+import { MarketCart, MarketHome, MarketMap, MarketOrder, MarketOrders, MarketShop } from './pages/Market';
 
 const NOTIFY_LINK = (n) => {
   const d = n.data || {};
@@ -113,6 +113,7 @@ export default function App() {
         <Route path="/orders" element={<Orders />} />
         <Route path="/market" element={<MarketHome />} />
         <Route path="/market/shop/:shopId" element={<MarketShop />} />
+        <Route path="/market/map" element={<MarketMap />} />
         <Route path="/market/cart" element={<MarketCart />} />
         <Route path="/market/orders" element={<MarketOrders />} />
         <Route path="/market/orders/:orderId" element={<MarketOrder />} />

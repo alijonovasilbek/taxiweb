@@ -16,19 +16,21 @@ function loadYmaps() {
   return ymapsPromise;
 }
 
-function addMarkers(map, ymaps, markers, onDragEndRef, markersRef) {
+function addMarkers(map, ymaps, markers, onDragEndRef, markersRef, onMarkerRef) {
   markersRef.current.forEach((p) => map.geoObjects.remove(p));
   markersRef.current = markers.map((m) => {
     const preset =
+      m.type === 'shop'    ? (m.on === false ? 'islands#grayShoppingCircleIcon' : 'islands#redShoppingCircleIcon') :
       m.type === 'driver'  ? 'islands#blueCarIcon' :
       m.type === 'pickup'  ? 'islands#greenIcon' :
                              'islands#redIcon';
 
     const placemark = new ymaps.Placemark(
       [m.lat, m.lng],
-      { balloonContent: m.label || '' },
+      m.type === 'shop' ? { iconCaption: m.title || '' } : { balloonContent: m.label || '' },
       { preset, draggable: Boolean(m.draggable) }
     );
+    if (m.type === 'shop') placemark.events.add('click', () => onMarkerRef.current?.(m));
 
     if (m.draggable) {
       placemark.events.add('dragend', () => {
@@ -49,7 +51,7 @@ function addMarkers(map, ymaps, markers, onDragEndRef, markersRef) {
  * onMoveStart    — surish boshlandi (pin "ko'tariladi").
  */
 /** routeLine — [{lat, lng}, ...]: marshrut chizig'i */
-export default function YandexMap({ center, focus, zoom = 14, markers = [], routeLine, onMapClick, onMarkerDragEnd, onCenterChange, onMoveStart, style }) {
+export default function YandexMap({ center, focus, zoom = 14, markers = [], routeLine, onMapClick, onMarkerDragEnd, onCenterChange, onMoveStart, onMarkerClick, style }) {
   const containerRef  = useRef(null);
   const mapRef        = useRef(null);
   const markersRef    = useRef([]);
@@ -59,6 +61,7 @@ export default function YandexMap({ center, focus, zoom = 14, markers = [], rout
   const onCenterRef   = useRef(onCenterChange);
   const onMoveRef     = useRef(onMoveStart);
   const focusRef      = useRef(focus);
+  const onMarkerRef   = useRef(onMarkerClick);
   const routeObjRef   = useRef(null);
   const [ready, setReady] = React.useState(false);
 
@@ -69,6 +72,7 @@ export default function YandexMap({ center, focus, zoom = 14, markers = [], rout
   onCenterRef.current   = onCenterChange;
   onMoveRef.current     = onMoveStart;
   focusRef.current      = focus;
+  onMarkerRef.current   = onMarkerClick;
 
   // Xaritani bir marta yaratamiz
   useEffect(() => {
@@ -101,7 +105,7 @@ export default function YandexMap({ center, focus, zoom = 14, markers = [], rout
 
       // Xarita yuklanganda mavjud markerlarni render qilamiz
       if (markersLatest.current.length > 0) {
-        addMarkers(map, ymaps, markersLatest.current, onDragEndRef, markersRef);
+        addMarkers(map, ymaps, markersLatest.current, onDragEndRef, markersRef, onMarkerRef);
       }
     });
 
@@ -114,7 +118,7 @@ export default function YandexMap({ center, focus, zoom = 14, markers = [], rout
   // Markerlar o'zgarganda yangilaymiz
   useEffect(() => {
     if (!mapRef.current || !window.ymaps) return;
-    addMarkers(mapRef.current, window.ymaps, markers, onDragEndRef, markersRef);
+    addMarkers(mapRef.current, window.ymaps, markers, onDragEndRef, markersRef, onMarkerRef);
   }, [markers]);
 
   // Markazni yangilaymiz
