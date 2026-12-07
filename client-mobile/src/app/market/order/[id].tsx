@@ -5,11 +5,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '../../../api/client';
 import { getSocket } from '../../../api/socket';
-import { ACTIVE_MARKET, MARKET_TONE, mk, num, qtyText, SECTIONS, useMarketOrder, type MarketOrder } from '../../../api/market';
+import { ACTIVE_MARKET, imageSrc, MARKET_TONE, mk, num, qtyText, SECTIONS, useCart, useMarketOrder, type MarketOrder, type Merchant, type Product } from '../../../api/market';
 import { MapView, type MapHandle, type MapMarker } from '../../../components/MapView';
 import { Thumb } from '../../../components/Thumb';
 import { Input } from '../../../components/form';
@@ -37,6 +37,35 @@ export default function MarketOrderScreen() {
   const S = SECTIONS[o?.merchant.section ?? 'market'];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cart = useCart();
+  /** Qayta buyurtma: do'konning hozirgi narxlari bilan savatga solib, savatga o'tadi */
+  const reorder = async () => {
+    if (!o) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const shop = await api<Merchant & { products: Product[] }>(`/market/merchants/${o.merchant.id}`);
+      const byId = new Map(shop.products.map((p) => [p.id, p]));
+      const avail = o.items.filter((it) => num(it.asked_qty) > 0 && it.product_id && byId.get(it.product_id)?.in_stock);
+      if (!avail.length) throw new Error('Bu mahsulotlar hozir mavjud emas');
+      const missing = o.items.length - avail.length;
+      const go = () => {
+        cart.clear();
+        avail.forEach((it) => cart.set({ id: shop.id, name: shop.name, section: shop.section ?? 'market' }, byId.get(it.product_id!)!, num(it.asked_qty)));
+        if (missing > 0) Alert.alert('Diqqat', `${missing} ta mahsulot hozir mavjud emas — savatga qo'shilmadi`);
+        router.navigate(`${S.base}/cart` as '/market/cart');
+      };
+      if (cart.merchant && Object.keys(cart.lines).length) {
+        Alert.alert('Savat almashtirilsinmi?', "Hozirgi savatdagi mahsulotlar o'chiriladi.", [
+          { text: "Yo'q", style: 'cancel' }, { text: 'Ha', onPress: go },
+        ]);
+      } else go();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Savatga solib bo'lmadi");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     const socket = getSocket();
@@ -158,6 +187,7 @@ export default function MarketOrderScreen() {
                 <T numberOfLines={2}>{it.name}</T>
                 <T kind="small">{qtyText(it.qty)} {it.unit} × {money(it.price)}</T>
                 {diff ? <T kind="small" color={t.orangeInk}>So'ragansiz: {qtyText(it.asked_qty)} × {money(it.asked_price)}</T> : null}
+                {it.substitute ? <T kind="small" color={t.orangeInk} style={{ fontFamily: font.bold }}>↔ O'rniga: {it.substitute}</T> : null}
               </View>
               <T style={{ fontFamily: font.bold }}>{money(num(it.qty) * num(it.price))}</T>
             </View>
@@ -170,12 +200,22 @@ export default function MarketOrderScreen() {
         {o.address ? <T kind="small">📍 {o.address}</T> : null}
       </Card>
 
+      {o.prescription_url ? (
+        <Card style={{ gap: 8 }}>
+          <T style={{ fontFamily: font.bold }}>Retsept</T>
+          <Image source={imageSrc(o.prescription_url)} style={{ width: '100%', height: 180, borderRadius: 12 }} resizeMode="contain" />
+        </Card>
+      ) : null}
+
       {active ? (
         <Button title="Chat" icon="chat" kind="secondary"
           onPress={() => router.push({ pathname: '/market/chat/[id]', params: { id: String(o.id), name: o.merchant.name } })} />
       ) : null}
       {o.status === 'completed' && !o.rating ? <RateCard o={o} onDone={() => void q.refetch()} /> : null}
       {o.rating ? <T kind="small" style={{ textAlign: 'center' }}>Baholaganingiz uchun rahmat!</T> : null}
+      {['completed', 'cancelled'].includes(o.status) ? (
+        <Button title="Qayta buyurtma" icon="cart" kind="secondary" loading={busy} onPress={() => void reorder()} />
+      ) : null}
       <ErrorNote error={error} />
       {['pending', 'changed', 'confirmed'].includes(o.status) ? (
         <Button title="Bronni bekor qilish" kind="danger" loading={busy} onPress={cancel} />

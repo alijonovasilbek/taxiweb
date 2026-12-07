@@ -5,12 +5,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ImageBackground, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  ACTIVE_MARKET, ofSection, SECTIONS, useCategories, useMarketOrders, useMerchants,
-  useProductSearch, useSection, type Merchant,
+  ACTIVE_MARKET, imageSrc, num, ofSection, SECTIONS, useBanners, useCategories, useDeals, useMarketOrders, useMerchants,
+  useProductSearch, useSection, worksToday, type Merchant, type ShopFilter,
 } from '../../../api/market';
 import { myLocation } from '../../../components/PlacePicker';
 import { Cover, Thumb } from '../../../components/Thumb';
@@ -27,8 +27,16 @@ export default function MarketHome() {
   const [q, setQ] = useState('');
   const here = useQuery({ queryKey: ['market-here'], queryFn: () => myLocation().catch(() => null), staleTime: 5 * 60_000 });
   const cats = useCategories(section);
-  const shops = useMerchants(section, cat, '', here.data);
-  const found = useProductSearch(q.trim(), section);
+  const [filter, setFilter] = useState<ShopFilter>(null);
+  const shops = useMerchants(section, cat, '', here.data, filter);
+  const found = useProductSearch(q.trim(), section, here.data);
+  const banners = useBanners(section);
+  const deals = useDeals(section, here.data);
+  const FILTERS: { v: ShopFilter; label: string; icon: string }[] = [
+    { v: 'open', label: 'Hozir ochiq', icon: 'clock' },
+    ...(section === 'pharmacy' ? [{ v: 'always' as const, label: 'Navbatchi 24/7', icon: 'moon' }] : []),
+    { v: 'fav', label: 'Sevimlilar', icon: 'heart' },
+  ];
   const orders = useMarketOrders();
   const active = ofSection(orders.data, section).filter((o) => ACTIVE_MARKET.includes(o.status));
   const searching = q.trim().length >= 2;
@@ -80,8 +88,12 @@ export default function MarketHome() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <T style={{ fontFamily: font.bold }} numberOfLines={1}>{p.name}</T>
                   <T kind="small" numberOfLines={1}>{p.merchant_name}{p.distance_km != null ? ` · ${p.distance_km} km` : ''}{p.open_now ? '' : ' · yopiq'}</T>
+                  {p.rx_required ? <T kind="small" color={t.redInk}>Retsept bilan</T> : null}
                 </View>
-                <T style={{ fontFamily: font.heavy }}>{money(p.price)}</T>
+                <View style={{ alignItems: 'flex-end', gap: 3 }}>
+                  <T style={{ fontFamily: font.heavy }}>{money(p.price)}</T>
+                  {p.cheapest && (found.data?.length ?? 0) > 1 ? <Badge text="Eng arzon" tone="green" /> : null}
+                </View>
               </Pressable>
             ))}
           </>
@@ -94,10 +106,63 @@ export default function MarketHome() {
                 <CatChip key={c.id} label={c.name} icon={c.icon || S.icon} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
               ))}
             </ScrollView>
+            {(banners.data ?? []).length ? (
+              <ScrollView horizontal pagingEnabled={false} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }}
+                contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
+                {banners.data!.map((b) => (
+                  <Pressable key={b.id} disabled={!b.merchant_id}
+                    onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(b.merchant_id) } })}>
+                    <ImageBackground source={imageSrc(b.image_url)} style={[s.banner, { backgroundColor: t.ink }]} imageStyle={{ borderRadius: 20 }}>
+                      <View style={s.bannerShade}>
+                        <Text style={s.bannerTitle} numberOfLines={2}>{b.title}</Text>
+                        {b.subtitle ? <Text style={s.bannerSub} numberOfLines={2}>{b.subtitle}</Text> : null}
+                      </View>
+                    </ImageBackground>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
+            {(deals.data ?? []).length && !cat && !filter ? (
+              <>
+                <T kind="label">Chegirmalar</T>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }}
+                  contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
+                  {deals.data!.map((p) => (
+                    <Pressable key={p.id} onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(p.merchant_id), focus: String(p.id) } })}
+                      style={[s.deal, { backgroundColor: t.card, borderColor: t.lineSoft }]}>
+                      <Cover url={p.image_url} icon={S.item} height={100} />
+                      <View style={[s.dealPct, { backgroundColor: t.primary }]}>
+                        <Text style={s.dealPctText}>−{Math.round((1 - num(p.price) / num(p.old_price)) * 100)}%</Text>
+                      </View>
+                      <View style={{ padding: 8, gap: 2 }}>
+                        <T style={{ fontFamily: font.heavy }}>{money(p.price)}</T>
+                        <T kind="small" style={{ textDecorationLine: 'line-through' }}>{money(p.old_price)}</T>
+                        <T style={{ fontFamily: font.semibold, fontSize: 13 }} numberOfLines={2}>{p.name}</T>
+                        <T kind="small" numberOfLines={1}>{p.merchant_name}</T>
+                      </View>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              {FILTERS.map((f) => {
+                const on = filter === f.v;
+                return (
+                  <Pressable key={f.v} onPress={() => setFilter(on ? null : f.v)}
+                    style={[s.fchip, { backgroundColor: on ? t.ink : t.card, borderColor: on ? t.ink : t.line }]}>
+                    <Icon n={f.icon} size={15} color={on ? t.onInk : t.text} filled={on} />
+                    <Text style={[s.chipText, { color: on ? t.onInk : t.text, fontSize: 13 }]}>{f.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             <T kind="label">{S.shops}</T>
             {shops.isLoading ? <T kind="muted">Yuklanmoqda…</T> : null}
             {shops.data?.length === 0 ? (
-              <Empty icon={S.icon} title={S.empty} text={S.emptyText} />
+              filter === 'fav' ? <Empty icon="heart" title="Sevimlilar yo'q" text={`${S.shop} sahifasida ♡ ni bosing`} />
+                : filter ? <Empty icon="clock" title="Hozir mos joy topilmadi" text="Filtrni olib tashlab ko'ring" />
+                  : <Empty icon={S.icon} title={S.empty} text={S.emptyText} />
             ) : null}
             {(shops.data ?? []).map((m) => <ShopCard key={m.id} m={m} />)}
           </>
@@ -127,7 +192,9 @@ function ShopCard({ m }: { m: Merchant }) {
             {m.category || S.shop}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${rating.toFixed(1)}` : ''}
           </T>
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 2 }}>
-            <Badge text={m.open_now ? `Ochiq · ${String(m.work_to).slice(0, 5)} gacha` : `Yopiq · ${String(m.work_from).slice(0, 5)} da ochiladi`} tone={m.open_now ? 'green' : 'neutral'} />
+            <Badge text={m.open_now ? (m.always_open ? 'Ochiq · 24/7' : `Ochiq · ${String(m.work_to).slice(0, 5)} gacha`)
+              : !worksToday(m) ? 'Bugun dam olish' : `Yopiq · ${String(m.work_from).slice(0, 5)} da ochiladi`} tone={m.open_now ? 'green' : 'neutral'} />
+            {m.is_fav ? <Icon n="heart" size={16} color={t.primary} filled /> : null}
             {m.platform_delivery || m.own_delivery ? <Badge text="Yetkazadi" tone="brand" /> : null}
             {m.pickup ? <Badge text="Olib ketish" tone="neutral" /> : null}
           </View>
@@ -161,5 +228,13 @@ const s = StyleSheet.create({
   shop: { borderRadius: 22, borderWidth: 1, overflow: 'hidden' },
   shopBody: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 12, paddingTop: 0 },
   logo: { marginTop: -26, borderWidth: 3, borderRadius: 16, overflow: 'hidden' },
+  banner: { width: 280, height: 130, borderRadius: 20, overflow: 'hidden', justifyContent: 'flex-end' },
+  bannerShade: { padding: 14, backgroundColor: 'rgba(0,0,0,0.35)', gap: 2 },
+  bannerTitle: { color: '#fff', fontFamily: font.heavy, fontSize: 18 },
+  bannerSub: { color: '#fff', fontFamily: font.medium, fontSize: 13, opacity: 0.9 },
+  deal: { width: 140, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
+  dealPct: { position: 'absolute', top: 8, left: 8, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3 },
+  dealPctText: { color: '#fff', fontFamily: font.heavy, fontSize: 12 },
+  fchip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 18, borderWidth: 1, paddingHorizontal: 12, height: 34 },
   found: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, borderWidth: 1, padding: 10 },
 });

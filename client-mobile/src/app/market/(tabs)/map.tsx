@@ -4,7 +4,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -34,6 +34,15 @@ export default function MarketMap() {
     ...(here.data ? [{ id: 'me', type: 'pickup' as const, ...here.data }] : []),
   ], [list, here.data, S.marker]);
   const shop = list.find((m) => m.id === picked) ?? null;
+  // Xarita tayyor bo'lgach VA ro'yxat kelgach — barcha belgilarni ko'rsatish (kategoriya almashganda ham).
+  // Avval onReady paytida ro'yxat hali bo'sh bo'lgani uchun xarita joylashuvga qotib qolardi.
+  const [ready, setReady] = useState(false);
+  const fitKey = list.map((m) => m.id).join(',');
+  useEffect(() => {
+    if (!ready || !fitKey) return;
+    const h = setTimeout(() => map.current?.fit(TAB_SPACE + 140), 250);
+    return () => clearTimeout(h);
+  }, [ready, fitKey]);
 
   const select = (m: Merchant) => {
     setPicked(m.id);
@@ -44,7 +53,7 @@ export default function MarketMap() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <MapView ref={map} initial={here.data ?? DEFAULT_CENTER} markers={markers}
-        onReady={() => { if (list.length) map.current?.fit(TAB_SPACE + 140); }}
+        onReady={() => setReady(true)}
         onMarker={(id) => { const m = list.find((x) => String(x.id) === id); if (m) select(m); }} />
 
       <View style={[s.top, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">

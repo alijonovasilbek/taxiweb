@@ -2,12 +2,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { api } from '../../../api/client';
+import { api, upload } from '../../../api/client';
+import { fileForm, pickPhoto } from '../../../lib/photo';
 import { useMe } from '../../../api/hooks';
 import {
-  cartIn, cartTotal, mk, num, SECTIONS, step, useCart, useMerchant, useSection, type DeliveryType, type MarketOrder,
+  cartIn, cartTotal, maxQty, mk, num, SECTIONS, step, useCart, useMerchant, useSection, type DeliveryType, type MarketOrder,
 } from '../../../api/market';
 import { Thumb } from '../../../components/Thumb';
 import { Chips, Field, Input } from '../../../components/form';
@@ -40,6 +41,23 @@ export default function Cart() {
   const phone = phoneInput ?? me.data?.phone ?? '';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rx, setRx] = useState<{ uri: string; token: string } | null>(null);
+  const [rxBusy, setRxBusy] = useState(false);
+  const needsRx = lines.some((l) => l.product.rx_required);
+  const pickRx = (source: 'camera' | 'library') => async () => {
+    try {
+      const f = await pickPhoto(source);
+      if (!f) return;
+      setRxBusy(true);
+      const r = await upload<{ token: string }>('/market/prescriptions', fileForm({}, f));
+      setRx({ uri: f.uri, token: r.token });
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Retsept yuklanmadi');
+    } finally {
+      setRxBusy(false);
+    }
+  };
 
   const needsPlace = delivery !== 'pickup';
   const quote = useQuery({
@@ -62,6 +80,7 @@ export default function Cart() {
   }
 
   const items = cartTotal(cart.lines);
+  const fresh = (pid: number) => m?.products.find((p) => p.id === pid);
   const deliveryFee = needsPlace ? fee?.delivery_fee ?? 0 : 0;
   const minOrder = num(m?.min_order);
 
@@ -69,6 +88,7 @@ export default function Cart() {
     if (!m) return;
     if (needsPlace && !place) return setError('Yetkazish manzilini tanlang');
     if (items < minOrder) return setError(`Minimal buyurtma: ${money(minOrder)}`);
+    if (needsRx && !rx) return setError('Retseptli dori bor — shifokor retseptining rasmini yuklang');
     setBusy(true);
     setError(null);
     try {
@@ -78,7 +98,7 @@ export default function Cart() {
           merchant_id: m.id, delivery_type: delivery,
           items: lines.map((l) => ({ product_id: l.product.id, qty: l.qty, note: l.note || null })),
           address: needsPlace ? place?.address : null, lat: needsPlace ? place?.lat : null, lng: needsPlace ? place?.lng : null,
-          phone: phone || null, comment: comment.trim() || null,
+          phone: phone || null, comment: comment.trim() || null, prescription: rx?.token ?? null,
         },
       });
       cart.clear();
@@ -103,13 +123,17 @@ export default function Cart() {
       <Card style={{ gap: 12 }}>
         {lines.map((l) => {
           const st = step(l.product.unit);
-          const set = (q: number) => cart.set(cart.merchant!, l.product, Math.round(q * 100) / 100);
+          const cap = maxQty(fresh(l.product.id) ?? l.product);
+          const set = (q: number) => {
+            if (q > cap) return Alert.alert('Qoldiq yetarli emas', `Faqat ${cap} ${l.product.unit} qolgan`);
+            cart.set(cart.merchant!, l.product, Math.round(q * 100) / 100);
+          };
           return (
             <View key={l.product.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Thumb url={l.product.image_url} icon={S.item} size={48} />
               <View style={{ flex: 1 }}>
                 <T style={{ fontFamily: font.semibold }} numberOfLines={2}>{l.product.name}</T>
-                <T kind="small">{money(num(l.product.price) * l.qty)}</T>
+                <T kind="small">{money(num(l.product.price) * l.qty)}{l.product.rx_required ? ' · Rx retsept' : ''}</T>
               </View>
               <View style={[s.stepper, { backgroundColor: t.fill }]}>
                 <Pressable onPress={() => set(l.qty - st)} hitSlop={6} style={s.stepBtn}><Icon n={l.qty - st <= 0 ? 'trash' : 'minus'} size={17} /></Pressable>
@@ -120,6 +144,20 @@ export default function Cart() {
           );
         })}
       </Card>
+      {needsRx ? (
+        <Card style={{ gap: 10, borderColor: rx ? t.green : t.orange, borderWidth: 1.5 }}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Icon n="doc" size={20} color={rx ? t.green : t.orangeInk} />
+            <T style={{ fontFamily: font.bold, flex: 1 }}>{rx ? 'Retsept yuklandi' : 'Retsept kerak'}</T>
+          </View>
+          <T kind="small">Savatda retsept bilan beriladigan dori bor. Shifokor retseptini rasmga oling — uni faqat dorixona ko'radi.</T>
+          {rx ? <Image source={{ uri: rx.uri }} style={{ width: '100%', height: 160, borderRadius: 12 }} resizeMode="cover" /> : null}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button title={rx ? 'Qayta olish' : 'Suratga olish'} icon="camera" kind="secondary" loading={rxBusy} onPress={pickRx('camera')} style={{ flex: 1 }} />
+            <Button title="Galereya" icon="image" kind="secondary" disabled={rxBusy} onPress={pickRx('library')} style={{ flex: 1 }} />
+          </View>
+        </Card>
+      ) : null}
       {options.length > 1 ? (
         <Field label="Qanday olasiz?"><Chips items={options} value={delivery} onChange={(v) => setMode(v)} /></Field>
       ) : <T kind="small">{options[0]?.label}</T>}
