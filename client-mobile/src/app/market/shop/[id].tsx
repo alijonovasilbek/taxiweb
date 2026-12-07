@@ -70,7 +70,7 @@ export default function ShopPage() {
     }
   };
 
-  if (shop.isLoading || here.isLoading) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (shop.isLoading) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!m) {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top + 40 }}>

@@ -40,8 +40,12 @@ export async function myLocation(): Promise<LatLng | null> {
   if (perm.status !== 'granted') return null;
   const last = await Location.getLastKnownPositionAsync();
   if (last) return { lat: last.coords.latitude, lng: last.coords.longitude };
-  const cur = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-  return { lat: cur.coords.latitude, lng: cur.coords.longitude };
+  // GPS o'chiq yoki signal yo'q bo'lsa so'rov cheksiz kutib qolmasin — 8 soniyadan keyin joylashuvsiz davom etamiz
+  const cur = await Promise.race([
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+    new Promise<null>((resolve) => { setTimeout(() => resolve(null), 8000); }),
+  ]);
+  return cur ? { lat: cur.coords.latitude, lng: cur.coords.longitude } : null;
 }
 
 /** Formadagi maydon: bosilganda qidiruv oynasi */

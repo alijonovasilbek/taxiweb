@@ -1,5 +1,5 @@
 /** Chortoq Market — do'konlar marketplace'i: katalog, savat (bitta do'kondan), bron va kuzatish. */
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { usePathname } from 'expo-router';
 import { create } from 'zustand';
 
@@ -164,6 +164,7 @@ export function useMerchant(id: number, here?: { lat: number; lng: number } | nu
   return useQuery({
     queryKey: [...mk.merchant(id), here?.lat ?? null, here?.lng ?? null],
     enabled: id > 0,
+    placeholderData: keepPreviousData, // joylashuv kelganda sahifa qayta "yuklanmoqda"ga o'tmaydi
     queryFn: () => api<MerchantPage>(`/market/merchants/${id}`, { query: { lat: here?.lat, lng: here?.lng } }),
   });
 }
