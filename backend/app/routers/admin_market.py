@@ -61,10 +61,14 @@ async def summary(admin=Depends(get_admin_user), conn: asyncpg.Connection = Depe
 
 
 @router.get("/merchants")
-async def merchants(status: str | None = None, q: str | None = None, admin=Depends(get_admin_user),
+async def merchants(status: str | None = None, q: str | None = None,
+                    section: str | None = Query(None, pattern="^(market|pharmacy)$"), admin=Depends(get_admin_user),
                     conn: asyncpg.Connection = Depends(get_db)):
     args: list = []
     where = ["true"]
+    if section:
+        args.append(section)
+        where.append(f"COALESCE(c.section, 'market')=${len(args)}")
     if status:
         args.append(status)
         where.append(f"m.status=${len(args)}")
@@ -72,8 +76,8 @@ async def merchants(status: str | None = None, q: str | None = None, admin=Depen
         args.append(f"%{q.lower()}%")
         where.append(f"(lower(m.name) LIKE ${len(args)} OR m.phone LIKE ${len(args)})")
     rows = await conn.fetch(
-        f"""SELECT m.*, c.name AS category, u.first_name AS owner_name, u.last_name AS owner_last, u.phone AS owner_phone,
-                   u.balance AS owner_balance,
+        f"""SELECT m.*, c.name AS category, COALESCE(c.section, 'market') AS section,
+                   u.first_name AS owner_name, u.last_name AS owner_last, u.phone AS owner_phone, u.balance AS owner_balance,
                    (SELECT COUNT(*) FROM products p WHERE p.merchant_id=m.id) AS products,
                    (SELECT COUNT(*) FROM market_orders o WHERE o.merchant_id=m.id) AS orders
             FROM merchants m JOIN users u ON u.id=m.owner_id LEFT JOIN market_categories c ON c.id=m.category_id
@@ -132,9 +136,13 @@ async def moderate_product(pid: int, body: ProductModIn, admin=Depends(get_admin
 
 @router.get("/orders")
 async def orders(status: str | None = None, merchant_id: int | None = None, limit: int = Query(100, le=500),
-                 offset: int = Query(0, ge=0), admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
+                 offset: int = Query(0, ge=0), section: str | None = Query(None, pattern="^(market|pharmacy)$"),
+                 admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     args: list = [limit, offset]
     where = ["true"]
+    if section:
+        args.append(section)
+        where.append(f"COALESCE(c.section, 'market')=${len(args)}")
     if status == "active":
         args.append(list(mk.ACTIVE))
         where.append(f"o.status = ANY(${len(args)}::text[])")
@@ -149,9 +157,9 @@ async def orders(status: str | None = None, merchant_id: int | None = None, limi
         f"""SELECT o.id, o.status, o.delivery_type, o.items_total, o.delivery_fee, o.total, o.address, o.created_at,
                    o.cancelled_by, o.cancel_reason, m.name AS merchant_name, u.first_name AS client_name,
                    COALESCE(o.phone, u.phone) AS client_phone, cu.first_name AS courier_name,
-                   COUNT(*) OVER() AS total_count
+                   COALESCE(c.section, 'market') AS section, COUNT(*) OVER() AS total_count
             FROM market_orders o JOIN merchants m ON m.id=o.merchant_id JOIN users u ON u.id=o.client_id
-            LEFT JOIN users cu ON cu.id=o.courier_id
+            LEFT JOIN users cu ON cu.id=o.courier_id LEFT JOIN market_categories c ON c.id=m.category_id
             WHERE {w} ORDER BY o.id DESC LIMIT $1 OFFSET $2""", *args)
     total = rows[0]["total_count"] if rows else 0
     return {"items": [{**row_to_dict(r), "status_name": mk.STATUS_NAMES[r["status"]],

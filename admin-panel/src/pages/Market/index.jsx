@@ -17,7 +17,7 @@ export default function Market() {
   useEffect(() => { loadSum(); }, [loadSum]);
   return (
     <div>
-      <Header title="Market" sub="Do'konlar, mahsulotlar va bronlar" />
+      <Header title="Market va dorixonalar" sub="Do'konlar, dorixonalar, mahsulotlar va bronlar" />
       {sum && (
         <div className="grid4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, marginBottom: 18 }}>
           <Stat icon="shop" label="Faol do'konlar" value={sum.shops_active} sub={sum.shops_pending ? `${sum.shops_pending} ta ariza kutmoqda` : 'Yangi ariza yo\'q'} />
@@ -47,28 +47,32 @@ const ORDER = {
 const DELIVERY = { pickup: "O'zi olib ketadi", platform: 'Kuryer', own: "Do'kon kuryeri" };
 const ACTOR = { client: 'Mijoz', merchant: "Do'kon", courier: 'Kuryer', system: 'Tizim', admin: 'Admin' };
 const time = (t) => String(t || '').slice(0, 5);
+const SECTION_TABS = [['', 'Hammasi'], ['market', "Do'konlar"], ['pharmacy', 'Dorixonalar']];
+const SectionBadge = ({ s }) => (s === 'pharmacy' ? <Badge color="green">Dorixona</Badge> : null);
 
 function Shops({ onChange }) {
   const [status, setStatus] = useState('pending');
+  const [section, setSection] = useState('');
   const [q, setQ] = useState('');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(null);
   const load = useCallback(() => {
     setLoading(true);
-    api.get('/market/merchants', { params: { status: status === 'all' ? undefined : status, q: q || undefined } })
+    api.get('/market/merchants', { params: { status: status === 'all' ? undefined : status, q: q || undefined, section: section || undefined } })
       .then(({ data }) => setRows(data)).catch((e) => toast(errText(e), 'err')).finally(() => setLoading(false));
-  }, [status, q]);
+  }, [status, q, section]);
   useEffect(() => { load(); }, [load]);
   return (
     <>
       <div style={{ display: 'flex', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
         <Tabs value={status} onChange={setStatus} items={[['pending', 'Arizalar'], ['approved', 'Faol'], ['blocked', 'Bloklangan'], ['rejected', 'Rad etilgan'], ['all', 'Hammasi']]} />
+        <Tabs value={section} onChange={setSection} items={SECTION_TABS} />
         <SearchInput value={q} onChange={setQ} placeholder="Nomi yoki telefon" />
       </div>
       <Table loading={loading} rows={rows} empty="Do'konlar yo'q" onRowClick={(m) => setOpen(m.id)}
         columns={[
-          { title: "Do'kon", render: (m) => <div><b>{m.name}</b><div className="muted" style={{ fontSize: 12 }}>{m.category || '—'}</div></div> },
+          { title: "Do'kon", render: (m) => <div><b>{m.name}</b> <SectionBadge s={m.section} /><div className="muted" style={{ fontSize: 12 }}>{m.category || '—'}</div></div> },
           { title: 'Egasi', render: (m) => <Person id={m.owner_id} name={`${m.owner_name || ''} ${m.owner_last || ''}`.trim()} sub={m.owner_phone} /> },
           { title: 'Manzil', render: (m) => <span className="muted">{m.address}</span> },
           { title: 'Mahsulot', render: (m) => m.products },
@@ -152,14 +156,15 @@ function Orders() {
   const [open, setOpen] = useState(null);
   return (
     <>
-      <div style={{ marginBottom: 12 }}>
+      <div style={{ display: 'flex', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
         <Tabs value={list.params.status} onChange={(v) => list.set({ status: v })}
           items={[['active', 'Faol'], ['completed', 'Yakunlangan'], ['cancelled', 'Bekor qilingan'], ['', 'Hammasi']]} />
+        <Tabs value={list.params.section || ''} onChange={(v) => list.set({ section: v })} items={SECTION_TABS} />
       </div>
       <Table loading={list.loading} rows={list.rows} empty="Bronlar yo'q" onRowClick={(o) => setOpen(o.id)}
         columns={[
           { title: '#', render: (o) => <b>#{o.id}</b> },
-          { title: "Do'kon", render: (o) => o.merchant_name },
+          { title: "Do'kon", render: (o) => <span>{o.merchant_name} <SectionBadge s={o.section} /></span> },
           { title: 'Mijoz', render: (o) => <Person name={o.client_name} sub={o.client_phone} /> },
           { title: 'Summa', render: (o) => <b>{fmtMoney(o.total)}</b> },
           { title: 'Topshirish', render: (o) => <span>{DELIVERY[o.delivery_type]}{o.courier_name ? ` · ${o.courier_name}` : ''}</span> },
