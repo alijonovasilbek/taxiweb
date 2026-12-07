@@ -230,26 +230,33 @@ function OrderDrawer({ id, onClose, onDone }) {
 function Categories() {
   const [rows, setRows] = useState([]);
   const [name, setName] = useState('');
+  const [section, setSection] = useState('market');
   const load = useCallback(() => api.get('/market/categories').then(({ data }) => setRows(data)).catch((e) => toast(errText(e), 'err')), []);
   useEffect(() => { load(); }, [load]);
   const add = async () => {
     if (name.trim().length < 2) return;
-    try { await api.post('/market/categories', { name: name.trim(), sort_order: rows.length + 1 }); setName(''); load(); } catch (e) { toast(errText(e), 'err'); }
+    try { await api.post('/market/categories', { name: name.trim(), section, sort_order: rows.filter((r) => r.section === section).length + 1 }); setName(''); load(); } catch (e) { toast(errText(e), 'err'); }
   };
   const save = async (c, patch) => {
-    try { await api.put(`/market/categories/${c.id}`, { name: c.name, icon: c.icon, sort_order: c.sort_order, is_active: c.is_active, ...patch }); load(); } catch (e) { toast(errText(e), 'err'); }
+    try { await api.put(`/market/categories/${c.id}`, { name: c.name, icon: c.icon, sort_order: c.sort_order, is_active: c.is_active, section: c.section, ...patch }); load(); } catch (e) { toast(errText(e), 'err'); }
   };
   return (
-    <Card style={{ padding: 18, maxWidth: 640 }}>
+    <Card style={{ padding: 18, maxWidth: 760 }}>
       {rows.map((c) => (
         <div key={c.id} className="kv-row" style={{ alignItems: 'center', gap: 10 }}>
           <Input defaultValue={c.name} onBlur={(e) => e.target.value.trim() !== c.name && save(c, { name: e.target.value.trim() })} style={{ flex: 1 }} />
+          <select className="field" value={c.section} onChange={(e) => save(c, { section: e.target.value })} style={{ width: 140 }}>
+            <option value="market">Market</option><option value="pharmacy">Dorixonalar</option>
+          </select>
           <span className="muted" style={{ width: 90 }}>{c.shops} do'kon</span>
           <Switch on={c.is_active} onChange={() => save(c, { is_active: !c.is_active })} />
         </div>
       ))}
       <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Yangi kategoriya" />
+        <select className="field" value={section} onChange={(e) => setSection(e.target.value)} style={{ width: 150 }}>
+          <option value="market">Market</option><option value="pharmacy">Dorixonalar</option>
+        </select>
         <Btn onClick={add}><I n="plus" /> Qo'shish</Btn>
       </div>
     </Card>

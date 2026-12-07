@@ -20,11 +20,12 @@ from app.utils import row_to_dict, rows_to_list
 router = APIRouter(prefix="/market", tags=["market"])
 
 LOCAL_TIME = "(NOW() AT TIME ZONE 'Asia/Tashkent')::time"
+SECTION_RE = "^(market|pharmacy)$"
 OPEN_SQL = f"""(m.is_open AND CASE WHEN m.work_from <= m.work_to
                  THEN {LOCAL_TIME} BETWEEN m.work_from AND m.work_to
                  ELSE {LOCAL_TIME} >= m.work_from OR {LOCAL_TIME} <= m.work_to END)"""
 MERCHANT_PUBLIC = f"""m.id, m.name, m.description, m.phone, m.address, m.lat, m.lng, m.logo_url, m.cover_url, m.category_id,
-    c.name AS category, c.icon AS category_icon, m.work_from, m.work_to, m.pickup, m.platform_delivery, m.own_delivery, m.own_delivery_fee,
+    c.name AS category, c.icon AS category_icon, COALESCE(c.section, 'market') AS section, m.work_from, m.work_to, m.pickup, m.platform_delivery, m.own_delivery, m.own_delivery_fee,
     m.min_order, m.rating, m.rating_count, m.orders_done, {OPEN_SQL} AS open_now"""
 
 
@@ -197,20 +198,24 @@ async def _after_change(conn, o: asyncpg.Record) -> None:
 # ── Mijoz: katalog ───────────────────────────────────────────────────────────
 
 @router.get("/categories")
-async def categories(conn: asyncpg.Connection = Depends(get_db)):
+async def categories(section: str = Query("market", pattern="^(market|pharmacy|all)$"),
+                     conn: asyncpg.Connection = Depends(get_db)):
+    """Bo'lim kategoriyalari; section=all — hammasi (do'kon kabinetidagi tanlov uchun)"""
     rows = await conn.fetch(
-        """SELECT c.id, c.name, c.icon, (SELECT COUNT(*) FROM merchants m WHERE m.category_id=c.id
+        """SELECT c.id, c.name, c.icon, c.section, (SELECT COUNT(*) FROM merchants m WHERE m.category_id=c.id
                                           AND m.status='approved') AS shops
-           FROM market_categories c WHERE c.is_active ORDER BY c.sort_order, c.name""")
+           FROM market_categories c WHERE c.is_active AND ($1='all' OR c.section=$1)
+           ORDER BY c.section, c.sort_order, c.name""", section)
     return rows_to_list(rows)
 
 
 @router.get("/merchants")
 async def merchants(category_id: int | None = None, q: str | None = Query(None, max_length=60),
                     lat: float | None = None, lng: float | None = None, limit: int = Query(50, le=100),
+                    section: str = Query("market", pattern=SECTION_RE),
                     user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
-    args: list = []
-    where = ["m.status='approved'"]
+    args: list = [section]
+    where = ["m.status='approved'", "COALESCE(c.section, 'market')=$1"]
     if category_id:
         args.append(category_id)
         where.append(f"m.category_id=${len(args)}")
@@ -257,14 +262,15 @@ async def merchant_page(mid: int, lat: float | None = None, lng: float | None = 
 
 @router.get("/search")
 async def search_products(q: str = Query(min_length=2, max_length=60), lat: float | None = None,
-                          lng: float | None = None, user=Depends(current_user),
+                          lng: float | None = None, section: str = Query("market", pattern=SECTION_RE),
+                          user=Depends(current_user),
                           conn: asyncpg.Connection = Depends(get_db)):
     rows = await conn.fetch(
         f"""SELECT p.id, p.name, p.price, p.old_price, p.unit, p.image_url, p.in_stock, p.merchant_id,
                    m.name AS merchant_name, m.lat, m.lng, {OPEN_SQL} AS open_now
-            FROM products p JOIN merchants m ON m.id=p.merchant_id
-            WHERE p.is_active AND m.status='approved' AND lower(p.name) LIKE $1
-            ORDER BY p.in_stock DESC, p.price LIMIT 60""", f"%{q.strip().lower()}%")
+            FROM products p JOIN merchants m ON m.id=p.merchant_id LEFT JOIN market_categories c ON c.id=m.category_id
+            WHERE p.is_active AND m.status='approved' AND lower(p.name) LIKE $1 AND COALESCE(c.section, 'market')=$2
+            ORDER BY p.in_stock DESC, p.price LIMIT 60""", f"%{q.strip().lower()}%", section)
     out = rows_to_list(rows)
     if lat is not None and lng is not None:
         for p in out:
@@ -359,8 +365,10 @@ async def my_orders(active: bool | None = None, limit: int = Query(30, le=100),
     rows = await conn.fetch(
         f"""SELECT o.id, o.status, o.delivery_type, o.total, o.created_at, o.merchant_id, m.name AS merchant_name,
                    m.logo_url, (SELECT COUNT(*) FROM market_order_items WHERE order_id=o.id) AS items_count,
-                   EXISTS(SELECT 1 FROM market_ratings r WHERE r.order_id=o.id) AS rated
+                   EXISTS(SELECT 1 FROM market_ratings r WHERE r.order_id=o.id) AS rated,
+                   COALESCE(c.section, 'market') AS section
             FROM market_orders o JOIN merchants m ON m.id=o.merchant_id
+            LEFT JOIN market_categories c ON c.id=m.category_id
             WHERE o.client_id=$1 {cond} ORDER BY o.id DESC LIMIT $2""",
         user["id"], limit, *([list(mk.ACTIVE)] if cond else []))
     return [{**row_to_dict(r), "status_name": mk.STATUS_NAMES[r["status"]]} for r in rows]

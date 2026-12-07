@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../../api/client';
 import { useMe } from '../../../api/hooks';
 import {
-  cartTotal, mk, num, step, useCart, useMerchant, type DeliveryType, type MarketOrder,
+  cartIn, cartTotal, mk, num, SECTIONS, step, useCart, useMerchant, useSection, type DeliveryType, type MarketOrder,
 } from '../../../api/market';
 import { Thumb } from '../../../components/Thumb';
 import { Chips, Field, Input } from '../../../components/form';
@@ -20,8 +20,11 @@ export default function Cart() {
   const router = useRouter();
   const qc = useQueryClient();
   const me = useMe();
+  const section = useSection();
+  const S = SECTIONS[section];
   const cart = useCart();
-  const shop = useMerchant(cart.merchant?.id ?? 0);
+  const mine = cartIn(cart.merchant, section);
+  const shop = useMerchant(mine ? cart.merchant!.id : 0);
   const m = shop.data;
   const lines = Object.values(cart.lines);
   const options: { value: DeliveryType; label: string }[] = m ? [
@@ -48,12 +51,12 @@ export default function Cart() {
   });
   const fee = needsPlace && place ? quote.data ?? null : null;
 
-  if (!cart.merchant || !lines.length) {
+  if (!mine || !lines.length) {
     return (
       <Screen>
         <T kind="title">Savat</T>
-        <Empty icon="cart" title="Savat bo'sh" text="Do'kondan mahsulot tanlang" />
-        <Button title="Do'konlarni ko'rish" icon="shop" kind="secondary" onPress={() => router.navigate('/market')} />
+        <Empty icon="cart" title="Savat bo'sh" text={S.pickHint} />
+        <Button title={`${S.shops}ni ko'rish`} icon={S.icon} kind="secondary" onPress={() => router.navigate(S.base)} />
       </Screen>
     );
   }
@@ -93,8 +96,8 @@ export default function Cart() {
       <T kind="title">Savat</T>
       <Pressable onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(cart.merchant!.id) } })}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon n="shop" size={18} color={t.primary} />
-        <T style={{ fontFamily: font.bold, flex: 1 }}>{cart.merchant.name}</T>
+        <Icon n={S.icon} size={18} color={t.primary} />
+        <T style={{ fontFamily: font.bold, flex: 1 }}>{cart.merchant!.name}</T>
         <T kind="small" color={t.primary}>+ qo'shish</T>
       </Pressable>
       <Card style={{ gap: 12 }}>
@@ -103,7 +106,7 @@ export default function Cart() {
           const set = (q: number) => cart.set(cart.merchant!, l.product, Math.round(q * 100) / 100);
           return (
             <View key={l.product.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Thumb url={l.product.image_url} icon="package" size={48} />
+              <Thumb url={l.product.image_url} icon={S.item} size={48} />
               <View style={{ flex: 1 }}>
                 <T style={{ fontFamily: font.semibold }} numberOfLines={2}>{l.product.name}</T>
                 <T kind="small">{money(num(l.product.price) * l.qty)}</T>
@@ -123,17 +126,17 @@ export default function Cart() {
       {needsPlace ? <PlacePicker label="Yetkazish manzili" value={place} onChange={setPlace} /> : (
         m ? <Card><T kind="small">Olib ketish manzili</T><T>{m.address}</T></Card> : null
       )}
-      <Field label="Izoh (ixtiyoriy)"><Input value={comment} onChangeText={setComment} multiline maxLength={500} placeholder="Masalan: nonni yangi uzilganidan" /></Field>
+      <Field label="Izoh (ixtiyoriy)"><Input value={comment} onChangeText={setComment} multiline maxLength={500} placeholder={section === 'pharmacy' ? "Masalan: retseptim bor, analogi ham bo'ladi" : 'Masalan: nonni yangi uzilganidan'} /></Field>
       <Field label="Telefon"><Input value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+998 90 123 45 67" maxLength={20} /></Field>
       <Card style={{ gap: 6 }}>
         <View style={s.line}><T kind="muted">Mahsulotlar</T><T>{money(items)}</T></View>
         {needsPlace ? <View style={s.line}><T kind="muted">Yetkazish{fee?.distance_km ? ` · ${fee.distance_km} km` : ''}</T><T>{place ? money(deliveryFee) : '—'}</T></View> : null}
         <View style={s.line}><T style={{ fontFamily: font.heavy, fontSize: 18 }}>Jami</T><T style={{ fontFamily: font.heavy, fontSize: 18 }}>{money(items + deliveryFee)}</T></View>
-        <T kind="small">To'lov mahsulotni olganda — naqd yoki karta orqali. Do'kon mavjudligini tasdiqlagach xabar olasiz.</T>
+        <T kind="small">To'lov mahsulotni olganda — naqd yoki karta orqali. {S.shop} mavjudligini tasdiqlagach xabar olasiz.</T>
       </Card>
       <ErrorNote error={error} />
       <Button title="Bron qilish" icon="check" loading={busy} onPress={submit} disabled={!m?.open_now} />
-      {m && !m.open_now ? <T kind="small" style={{ textAlign: 'center' }}>Do'kon hozir yopiq</T> : null}
+      {m && !m.open_now ? <T kind="small" style={{ textAlign: 'center' }}>{S.shop} hozir yopiq</T> : null}
     </Screen>
   );
 }

@@ -123,6 +123,15 @@ export default function Home() {
           <I n="arrow-ur" size={20} stroke={2.4} />
         </button>
 
+        <button className="home-equip" onClick={() => navigate('/pharmacy')}>
+          <span className="ic" style={{ background: 'var(--green-soft, rgba(22,163,74,.14))', color: 'var(--green, #16a34a)' }}><I n="pill" size={21} stroke={2.1} /></span>
+          <span className="grow">
+            <span className="t">Dorixonalar</span>
+            <span className="d">Yaqin dorixonalardan dori bron qiling</span>
+          </span>
+          <I n="arrow-ur" size={20} stroke={2.4} />
+        </button>
+
         {allHidden && (
           <button className="card clickable row" style={{ border: 'none', textAlign: 'left', width: '100%', fontFamily: 'inherit', color: 'var(--text)' }}
             onClick={() => navigate('/profile')}>

@@ -117,6 +117,10 @@ export default function App() {
         <Route path="/market/cart" element={<MarketCart />} />
         <Route path="/market/orders" element={<MarketOrders />} />
         <Route path="/market/orders/:orderId" element={<MarketOrder />} />
+        <Route path="/pharmacy" element={<MarketHome />} />
+        <Route path="/pharmacy/map" element={<MarketMap />} />
+        <Route path="/pharmacy/cart" element={<MarketCart />} />
+        <Route path="/pharmacy/orders" element={<MarketOrders />} />
         <Route path="/provider" element={<Provider />} />
         <Route path="/taxi-driver" element={<TaxiDriver />} />
         <Route path="/vehicles" element={<Vehicles />} />

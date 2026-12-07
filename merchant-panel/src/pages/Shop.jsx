@@ -24,7 +24,7 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
   const [cats, setCats] = useState([]);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState('');
-  useEffect(() => { api.get('/market/categories').then(({ data }) => setCats(data)).catch(() => {}); }, []);
+  useEffect(() => { api.get('/market/categories', { params: { section: 'all' } }).then(({ data }) => setCats(data)).catch(() => {}); }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const flag = (k) => () => setF({ ...f, [k]: !f[k] });
 
@@ -57,10 +57,14 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
     <form onSubmit={submit}>
       <Card style={{ padding: 22, marginBottom: 14 }}>
         <Field label="Do'kon nomi *"><Input value={f.name} onChange={set('name')} maxLength={120} required /></Field>
-        <Field label="Kategoriya">
+        <Field label="Kategoriya" hint="Dorixona bo'lsangiz — «Dorixonalar» guruhidan tanlang: mijozlar sizni alohida Dorixonalar bo'limida ko'radi">
           <select className="field" value={f.category_id || ''} onChange={set('category_id')}>
             <option value="">Tanlang</option>
-            {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {[['market', "Market (do'konlar)"], ['pharmacy', 'Dorixonalar']].map(([k, label]) => (
+              <optgroup key={k} label={label}>
+                {cats.filter((c) => (c.section || 'market') === k).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </optgroup>
+            ))}
           </select>
         </Field>
         <Field label="Tavsif" hint="Nima sotasiz, qanday afzalliklaringiz bor"><textarea className="field" rows={3} value={f.description || ''} onChange={set('description')} maxLength={1000} /></Field>

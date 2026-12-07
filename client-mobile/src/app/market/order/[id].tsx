@@ -9,7 +9,7 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { api } from '../../../api/client';
 import { getSocket } from '../../../api/socket';
-import { ACTIVE_MARKET, MARKET_TONE, mk, num, qtyText, useMarketOrder, type MarketOrder } from '../../../api/market';
+import { ACTIVE_MARKET, MARKET_TONE, mk, num, qtyText, SECTIONS, useMarketOrder, type MarketOrder } from '../../../api/market';
 import { MapView, type MapHandle, type MapMarker } from '../../../components/MapView';
 import { Thumb } from '../../../components/Thumb';
 import { Input } from '../../../components/form';
@@ -34,6 +34,7 @@ export default function MarketOrderScreen() {
   const oid = Number(id);
   const q = useMarketOrder(oid);
   const o = q.data;
+  const S = SECTIONS[o?.merchant.section ?? 'market'];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,7 +109,7 @@ export default function MarketOrderScreen() {
 
       {o.status === 'changed' ? (
         <Card style={{ backgroundColor: t.orangeSoft, gap: 10 }}>
-          <T style={{ fontFamily: font.bold }} color={t.orangeInk}>Do'kon bronni o'zgartirdi</T>
+          <T style={{ fontFamily: font.bold }} color={t.orangeInk}>{S.shop} bronni o'zgartirdi</T>
           {o.merchant_note ? <T color={t.orangeInk}>{o.merchant_note}</T> : null}
           <T color={t.orangeInk}>Yangi summa: {money(o.total)}. Rozimisiz?</T>
           <Button title="Roziman" icon="check" loading={busy} onPress={() => void act('accept')} />
@@ -142,7 +143,7 @@ export default function MarketOrderScreen() {
           ) : null}
         </Pressable>
         {o.delivery_type === 'pickup' && active ? (
-          <Button title="Do'konga yo'l" icon="nav" kind="secondary"
+          <Button title={`${S.shop}ga yo'l`} icon="nav" kind="secondary"
             onPress={() => Linking.openURL(`https://yandex.uz/maps/?rtext=~${o.merchant.lat},${o.merchant.lng}&rtt=auto`)} />
         ) : null}
       </Card>
@@ -165,7 +166,7 @@ export default function MarketOrderScreen() {
         <View style={s.line}><T kind="muted">Mahsulotlar</T><T>{money(o.items_total)}</T></View>
         {num(o.delivery_fee) > 0 ? <View style={s.line}><T kind="muted">Yetkazish</T><T>{money(o.delivery_fee)}</T></View> : null}
         <View style={s.line}><T style={{ fontFamily: font.heavy, fontSize: 18 }}>Jami</T><T style={{ fontFamily: font.heavy, fontSize: 18 }}>{money(o.total)}</T></View>
-        {changed && o.status !== 'changed' ? <T kind="small">Do'kon ba'zi mahsulotlarni o'zgartirgan</T> : null}
+        {changed && o.status !== 'changed' ? <T kind="small">{S.shop} ba'zi mahsulotlarni o'zgartirgan</T> : null}
         {o.address ? <T kind="small">📍 {o.address}</T> : null}
       </Card>
 
@@ -241,7 +242,7 @@ function RateCard({ o, onDone }: { o: MarketOrder; onDone: () => void }) {
   return (
     <Card style={{ gap: 10 }}>
       <T kind="h2">Baholang</T>
-      <T kind="small">Do'kon</T>
+      <T kind="small">{SECTIONS[o.merchant.section ?? 'market'].shop}</T>
       <Stars value={shop} onChange={setShop} />
       {withCourier ? <><T kind="small">Kuryer</T><Stars value={courier} onChange={setCourier} /></> : null}
       <Input value={comment} onChangeText={setComment} placeholder="Izoh (ixtiyoriy)" maxLength={500} />

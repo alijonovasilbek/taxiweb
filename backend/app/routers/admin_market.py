@@ -28,6 +28,7 @@ class CategoryIn(BaseModel):
     icon: str | None = Field(None, max_length=40)
     sort_order: int = 0
     is_active: bool = True
+    section: str = Field("market", pattern="^(market|pharmacy)$")
 
 
 class SettingsIn(BaseModel):
@@ -179,7 +180,7 @@ async def cancel(oid: int, body: CancelIn, admin=Depends(get_admin_user), conn: 
 async def categories(admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     rows = await conn.fetch(
         """SELECT c.*, (SELECT COUNT(*) FROM merchants m WHERE m.category_id=c.id) AS shops
-           FROM market_categories c ORDER BY sort_order, name""")
+           FROM market_categories c ORDER BY section, sort_order, name""")
     return rows_to_list(rows)
 
 
@@ -187,8 +188,8 @@ async def categories(admin=Depends(get_admin_user), conn: asyncpg.Connection = D
 async def add_category(body: CategoryIn, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     try:
         row = await conn.fetchrow(
-            "INSERT INTO market_categories(name, icon, sort_order, is_active) VALUES($1,$2,$3,$4) RETURNING *",
-            body.name.strip(), body.icon, body.sort_order, body.is_active)
+            "INSERT INTO market_categories(name, icon, sort_order, is_active, section) VALUES($1,$2,$3,$4,$5) RETURNING *",
+            body.name.strip(), body.icon, body.sort_order, body.is_active, body.section)
     except asyncpg.UniqueViolationError:
         raise HTTPException(409, "Bunday kategoriya bor")
     return row_to_dict(row)
@@ -199,8 +200,8 @@ async def update_category(cid: int, body: CategoryIn, admin=Depends(get_admin_us
                           conn: asyncpg.Connection = Depends(get_db)):
     try:
         row = await conn.fetchrow(
-            "UPDATE market_categories SET name=$2, icon=$3, sort_order=$4, is_active=$5 WHERE id=$1 RETURNING *",
-            cid, body.name.strip(), body.icon, body.sort_order, body.is_active)
+            "UPDATE market_categories SET name=$2, icon=$3, sort_order=$4, is_active=$5, section=$6 WHERE id=$1 RETURNING *",
+            cid, body.name.strip(), body.icon, body.sort_order, body.is_active, body.section)
     except asyncpg.UniqueViolationError:
         raise HTTPException(409, "Bunday kategoriya bor")
     if not row:

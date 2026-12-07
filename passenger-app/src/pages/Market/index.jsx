@@ -11,9 +11,26 @@ import { useUserStore } from '../../store/userStore';
 import { apiError, formatDateTime, formatPrice } from '../../utils/formatters';
 
 /**
- * Chortoq Market (Mini App): do'konlar, mahsulotlar, savat (bitta do'kondan) → bron, kuzatish va baholash.
- * Ilova (client-mobile) bilan bir xil API: /api/market/*.
+ * Chortoq Market va Dorixonalar (Mini App): do'konlar, mahsulotlar, savat (bitta do'kondan) → bron, kuzatish va baholash.
+ * Ilova (client-mobile) bilan bir xil API: /api/market/*. Bo'lim yo'ldan olinadi: /market yoki /pharmacy.
  */
+
+const SECTIONS = {
+  market: {
+    base: '/market', title: 'Market', sub: "Yaqin do'konlardan bron qiling", shops: "Do'konlar", shop: "Do'kon", icon: 'shop',
+    item: 'parcel', search: 'Mahsulot qidirish: non, sement, telefon…', mapTitle: "Do'konlar xaritasi", empty: "Yaqin atrofda do'kon yo'q",
+    emptyText: "Do'konlar ulanishi bilan shu yerda paydo bo'ladi", pickHint: "Do'kondan mahsulot tanlang",
+  },
+  pharmacy: {
+    base: '/pharmacy', title: 'Dorixonalar', sub: 'Yaqin dorixonalardan dori bron qiling', shops: 'Dorixonalar', shop: 'Dorixona', icon: 'pill',
+    item: 'pill', search: 'Dori qidirish: paratsetamol, vitamin…', mapTitle: 'Dorixonalar xaritasi', empty: "Yaqin atrofda dorixona yo'q",
+    emptyText: "Dorixonalar ulanishi bilan shu yerda paydo bo'ladi", pickHint: 'Dorixonadan dori tanlang',
+  },
+};
+const sectionOf = (pathname) => (pathname.startsWith('/pharmacy') ? 'pharmacy' : 'market');
+function useSection() { return sectionOf(useLocation().pathname); }
+const ofSection = (rows, section) => (rows || []).filter((o) => (o.section || 'market') === section);
+const cartIn = (merchant, section) => !!merchant && (merchant.section || 'market') === section;
 
 const ACTIVE = ['pending', 'changed', 'confirmed', 'ready', 'delivering'];
 const TONE = { pending: 'orange', changed: 'orange', confirmed: 'blue', ready: 'blue', delivering: 'blue', completed: 'green', cancelled: 'red' };
@@ -54,16 +71,18 @@ function Cover({ url, icon = 'shop', height = 140, radius = 0 }) {
 function MarketNav() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const lines = useCart((s) => s.lines);
+  const section = sectionOf(pathname);
+  const S = SECTIONS[section];
+  const { merchant, lines } = useCart();
   const [active, setActive] = useState(0);
   useEffect(() => {
-    api.get('/market/orders/my', { params: { active: true } }).then(({ data }) => setActive(data.length)).catch(() => {});
-  }, [pathname]);
+    api.get('/market/orders/my', { params: { active: true } }).then(({ data }) => setActive(ofSection(data, section).length)).catch(() => {});
+  }, [pathname, section]);
   const items = [
-    { path: '/market', icon: 'shop', label: "Do'konlar" },
-    { path: '/market/map', icon: 'map', label: 'Xarita' },
-    { path: '/market/cart', icon: 'cart', label: 'Savat', badge: Object.keys(lines).length },
-    { path: '/market/orders', icon: 'orders', label: 'Bronlar', badge: active },
+    { path: S.base, icon: S.icon, label: S.shops },
+    { path: `${S.base}/map`, icon: 'map', label: 'Xarita' },
+    { path: `${S.base}/cart`, icon: 'cart', label: 'Savat', badge: cartIn(merchant, section) ? Object.keys(lines).length : 0 },
+    { path: `${S.base}/orders`, icon: 'orders', label: 'Bronlar', badge: active },
   ];
   return (
     <div className="nav-bar">
@@ -81,13 +100,13 @@ function MarketNav() {
   );
 }
 
-function CartBar() {
+function CartBar({ section }) {
   const navigate = useNavigate();
   const { merchant, lines } = useCart();
   if (!merchant) return null;
   return (
     <div className="bottom-bar">
-      <button className="btn block" onClick={() => navigate('/market/cart')}>
+      <button className="btn block" onClick={() => navigate(`${SECTIONS[section].base}/cart`)}>
         <I n="parcel" size={18} /> Savat · {Object.keys(lines).length} ta · {formatPrice(cartTotal(lines))}
       </button>
     </div>
@@ -96,6 +115,8 @@ function CartBar() {
 
 export function MarketHome() {
   const navigate = useNavigate();
+  const section = useSection();
+  const S = SECTIONS[section];
   const [cats, setCats] = useState([]);
   const [cat, setCat] = useState(null);
   const [q, setQ] = useState('');
@@ -105,25 +126,26 @@ export function MarketHome() {
   const [orders, setOrders] = useState([]);
 
   useEffect(() => {
-    api.get('/market/categories').then(({ data }) => setCats(data)).catch(() => {});
-    api.get('/market/orders/my', { params: { active: true } }).then(({ data }) => setOrders(data)).catch(() => {});
+    setCat(null);
+    api.get('/market/categories', { params: { section } }).then(({ data }) => setCats(data)).catch(() => {});
+    api.get('/market/orders/my', { params: { active: true } }).then(({ data }) => setOrders(ofSection(data, section))).catch(() => {});
     myPoint().then(setHere);
-  }, []);
+  }, [section]);
   useEffect(() => {
     if (here === undefined) return;
-    api.get('/market/merchants', { params: { category_id: cat || undefined, lat: here?.lat, lng: here?.lng } })
+    api.get('/market/merchants', { params: { section, category_id: cat || undefined, lat: here?.lat, lng: here?.lng } })
       .then(({ data }) => setShops(data)).catch(() => setShops([]));
-  }, [cat, here]);
+  }, [cat, here, section]);
   useEffect(() => {
     if (q.trim().length < 2) { setFound([]); return undefined; }
-    const t = setTimeout(() => api.get('/market/search', { params: { q: q.trim() } }).then(({ data }) => setFound(data)).catch(() => {}), 300);
+    const t = setTimeout(() => api.get('/market/search', { params: { q: q.trim(), section } }).then(({ data }) => setFound(data)).catch(() => {}), 300);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, section]);
 
   return (
-    <Page title="Market" sub="Yaqin do'konlardan bron qiling">
+    <Page title={S.title} sub={S.sub}>
       <div className="card" style={{ padding: 8 }}>
-        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mahsulot qidirish: non, sement, telefon…" />
+        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={S.search} />
       </div>
       {orders.map((o) => (
         <div key={o.id} className="card clickable row accent-left" onClick={() => navigate(`/market/orders/${o.id}`)}>
@@ -138,7 +160,7 @@ export function MarketHome() {
           {!found.length && <Empty icon="search" title="Hech narsa topilmadi" />}
           {found.map((p) => (
             <div key={p.id} className="card clickable row" onClick={() => navigate(`/market/shop/${p.merchant_id}`)}>
-              <Thumb url={p.image_url} />
+              <Thumb url={p.image_url} icon={S.item} />
               <div className="grow"><div className="bold ellipsis">{p.name}</div><div className="faint ellipsis">{p.merchant_name}{p.open_now ? '' : ' · yopiq'}</div></div>
               <b>{formatPrice(p.price)}</b>
             </div>
@@ -153,15 +175,15 @@ export function MarketHome() {
             ))}
           </div>
           {shops === null && <Spinner />}
-          {shops?.length === 0 && <Empty icon="parcel" title="Yaqin atrofda do'kon yo'q" text="Do'konlar ulanishi bilan shu yerda paydo bo'ladi" />}
+          {shops?.length === 0 && <Empty icon={S.icon} title={S.empty} text={S.emptyText} />}
           {shops?.map((m) => (
             <div key={m.id} className="card clickable" style={{ padding: 0, overflow: 'hidden', opacity: m.open_now ? 1 : 0.65 }} onClick={() => navigate(`/market/shop/${m.id}`)}>
-              <Cover url={m.cover_url || m.logo_url} height={130} />
+              <Cover url={m.cover_url || m.logo_url} icon={S.icon} height={130} />
               <div className="row" style={{ gap: 12, padding: '0 12px 12px', alignItems: 'flex-start' }}>
-                <div style={{ marginTop: -24, border: '3px solid var(--card)', borderRadius: 16, background: 'var(--card)', flex: 'none' }}><Thumb url={m.logo_url} icon="shop" size={50} /></div>
+                <div style={{ marginTop: -24, border: '3px solid var(--card)', borderRadius: 16, background: 'var(--card)', flex: 'none' }}><Thumb url={m.logo_url} icon={S.icon} size={50} /></div>
                 <div className="grow" style={{ minWidth: 0, paddingTop: 8 }}>
                   <div className="bold ellipsis" style={{ fontSize: 17 }}>{m.name}</div>
-                  <div className="faint ellipsis">{m.category || "Do'kon"}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${num(m.rating).toFixed(1)}` : ''}</div>
+                  <div className="faint ellipsis">{m.category || S.shop}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${num(m.rating).toFixed(1)}` : ''}</div>
                   <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
                     <span className={`badge ${m.open_now ? 'green' : 'gray'}`}>{m.open_now ? `Ochiq · ${String(m.work_to).slice(0, 5)} gacha` : `Yopiq · ${String(m.work_from).slice(0, 5)}`}</span>
                     {(m.platform_delivery || m.own_delivery) && <span className="badge blue">Yetkazadi</span>}
@@ -191,19 +213,20 @@ export function MarketShop() {
       .forEach((p) => { const k = p.section || 'Boshqa'; map.set(k, [...(map.get(k) || []), p]); });
     return [...map.entries()];
   }, [m, section]);
-  if (!m) return <Page title="Do'kon"><Spinner /></Page>;
+  if (!m) return <Page title=""><Spinner /></Page>;
+  const S = SECTIONS[m.section || 'market'];
   const inCart = cart.merchant?.id === m.id;
   const change = (p, qty) => {
     if (cart.merchant && cart.merchant.id !== m.id && qty > 0
       && !window.confirm(`Savatda «${cart.merchant.name}» mahsulotlari bor. Tozalab, yangi savat boshlansinmi?`)) return;
-    cart.set({ id: m.id, name: m.name }, p, qty);
+    cart.set({ id: m.id, name: m.name, section: m.section || 'market' }, p, qty);
   };
   return (
-    <Page title={m.name} sub={`${m.category || "Do'kon"} · ${m.open_now ? `ochiq, ${String(m.work_to).slice(0, 5)} gacha` : `yopiq, ${String(m.work_from).slice(0, 5)} da ochiladi`}`}>
+    <Page title={m.name} sub={`${m.category || S.shop} · ${m.open_now ? `ochiq, ${String(m.work_to).slice(0, 5)} gacha` : `yopiq, ${String(m.work_from).slice(0, 5)} da ochiladi`}`}>
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        <Cover url={m.cover_url || m.logo_url} height={170} />
+        <Cover url={m.cover_url || m.logo_url} icon={S.icon} height={170} />
         <div className="row" style={{ gap: 12, padding: '0 14px 14px', alignItems: 'flex-start' }}>
-          <div style={{ marginTop: -28, border: '3px solid var(--card)', borderRadius: 18, background: 'var(--card)', flex: 'none' }}><Thumb url={m.logo_url} icon="shop" size={64} /></div>
+          <div style={{ marginTop: -28, border: '3px solid var(--card)', borderRadius: 18, background: 'var(--card)', flex: 'none' }}><Thumb url={m.logo_url} icon={S.icon} size={64} /></div>
           <div className="grow" style={{ paddingTop: 8 }}>
             {m.description && <div style={{ marginBottom: 6 }}>{m.description}</div>}
             <a className="faint" href={`https://yandex.uz/maps/?pt=${m.lng},${m.lat}&z=17&l=map`} target="_blank" rel="noreferrer"><I n="pin" size={13} /> {m.address}</a>
@@ -232,7 +255,7 @@ export function MarketShop() {
             return (
               <div key={p.id} className="card" style={{ padding: 0, margin: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: p.in_stock ? 1 : 0.5, outline: qty ? '2px solid var(--primary)' : 'none' }}>
                 <div style={{ position: 'relative' }}>
-                  <Cover url={p.image_url} icon="parcel" height={130} />
+                  <Cover url={p.image_url} icon={S.item} height={130} />
                   {sale && <span className="badge" style={{ position: 'absolute', top: 8, left: 8, background: 'var(--primary)', color: '#fff' }}>−{Math.round((1 - num(p.price) / num(p.old_price)) * 100)}%</span>}
                 </div>
                 <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
@@ -257,16 +280,19 @@ export function MarketShop() {
           </div>
         </div>
       ))}
-      <CartBar />
+      <CartBar section={m.section || 'market'} />
     </Page>
   );
 }
 
 export function MarketCart() {
   const navigate = useNavigate();
+  const section = useSection();
+  const S = SECTIONS[section];
   const { toast } = useAppStore();
   const { user } = useUserStore();
   const cart = useCart();
+  const mine = cartIn(cart.merchant, section);
   const [m, setM] = useState(null);
   const [mode, setMode] = useState(null);
   const [place, setPlace] = useState(null);
@@ -274,7 +300,7 @@ export function MarketCart() {
   const [phone, setPhone] = useState(user?.phone || '');
   const [fee, setFee] = useState(null);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { if (cart.merchant) api.get(`/market/merchants/${cart.merchant.id}`).then(({ data }) => setM(data)).catch(() => {}); }, [cart.merchant?.id]);
+  useEffect(() => { if (mine) api.get(`/market/merchants/${cart.merchant.id}`).then(({ data }) => setM(data)).catch(() => {}); }, [cart.merchant?.id, mine]);
   const options = m ? [m.pickup && ['pickup', "O'zim olib ketaman"], m.platform_delivery && ['platform', 'Kuryer yetkazsin'], m.own_delivery && ['own', "Do'kon yetkazsin"]].filter(Boolean) : [];
   const delivery = mode || options[0]?.[0] || 'pickup';
   const needsPlace = delivery !== 'pickup';
@@ -285,8 +311,8 @@ export function MarketCart() {
   }, [m, delivery, place, needsPlace]);
 
   const lines = Object.values(cart.lines);
-  if (!cart.merchant || !lines.length) {
-    return <Page title="Savat" back={false}><Empty icon="cart" title="Savat bo'sh" text="Do'kondan mahsulot tanlang" action={<button className="btn" onClick={() => navigate('/market', { replace: true })}>Do'konlarni ko'rish</button>} /><MarketNav /></Page>;
+  if (!mine || !lines.length) {
+    return <Page title="Savat" back={false}><Empty icon="cart" title="Savat bo'sh" text={S.pickHint} action={<button className="btn" onClick={() => navigate(S.base, { replace: true })}>{S.shops}ni ko'rish</button>} /><MarketNav /></Page>;
   }
   const items = cartTotal(cart.lines);
   const dfee = needsPlace ? fee?.delivery_fee || 0 : 0;
@@ -301,7 +327,7 @@ export function MarketCart() {
         phone: phone || null, comment: comment.trim() || null,
       });
       cart.clear();
-      toast('Bron yuborildi', "Do'kon tasdiqlagach xabar olasiz");
+      toast('Bron yuborildi', `${S.shop} tasdiqlagach xabar olasiz`);
       navigate(`/market/orders/${data.id}`, { replace: true });
     } catch (e) { toast('Xatolik', apiError(e), 'error'); } finally { setSaving(false); }
   };
@@ -312,7 +338,7 @@ export function MarketCart() {
           const st = step(l.product.unit);
           return (
             <div key={l.product.id} className="row" style={{ gap: 10, marginBottom: 10 }}>
-              <Thumb url={l.product.image_url} size={44} />
+              <Thumb url={l.product.image_url} icon={S.item} size={44} />
               <div className="grow"><div className="bold">{l.product.name}</div><div className="faint">{formatPrice(num(l.product.price) * l.qty)}</div></div>
               <button className="btn ghost sm" onClick={() => cart.set(cart.merchant, l.product, l.qty - st)}>−</button>
               <b>{l.qty}</b>
@@ -339,7 +365,7 @@ export function MarketCart() {
         <div className="hint">To'lov mahsulotni olganda — naqd yoki karta orqali.</div>
       </div>
       <div>
-        <button className="btn block" disabled={saving || (m && !m.open_now)} onClick={submit}>{saving ? 'Yuborilmoqda…' : m && !m.open_now ? "Do'kon yopiq" : 'Bron qilish'}</button>
+        <button className="btn block" disabled={saving || (m && !m.open_now)} onClick={submit}>{saving ? 'Yuborilmoqda…' : m && !m.open_now ? `${S.shop} yopiq` : 'Bron qilish'}</button>
       </div>
       <MarketNav />
     </Page>
@@ -348,15 +374,17 @@ export function MarketCart() {
 
 export function MarketOrders() {
   const navigate = useNavigate();
+  const section = useSection();
+  const S = SECTIONS[section];
   const [rows, setRows] = useState(null);
-  useEffect(() => { api.get('/market/orders/my').then(({ data }) => setRows(data)).catch(() => setRows([])); }, []);
+  useEffect(() => { api.get('/market/orders/my').then(({ data }) => setRows(ofSection(data, section))).catch(() => setRows([])); }, [section]);
   return (
     <Page title="Bronlarim" back={false}>
       {rows === null && <Spinner />}
-      {rows?.length === 0 && <Empty icon="parcel" title="Hali bron yo'q" action={<button className="btn" onClick={() => navigate('/market')}>Market'ga o'tish</button>} />}
+      {rows?.length === 0 && <Empty icon="parcel" title="Hali bron yo'q" text={S.pickHint} action={<button className="btn" onClick={() => navigate(S.base)}>{S.shops}ga o'tish</button>} />}
       {rows?.map((o) => (
         <div key={o.id} className="card clickable row" onClick={() => navigate(`/market/orders/${o.id}`)}>
-          <Thumb url={o.logo_url} size={44} />
+          <Thumb url={o.logo_url} icon={S.icon} size={44} />
           <div className="grow" style={{ minWidth: 0 }}>
             <div className="bold ellipsis">{o.merchant_name}</div>
             <div className="faint">#{o.id} · {formatDateTime(o.created_at)}</div>
@@ -454,6 +482,8 @@ export function MarketOrder() {
 
 export function MarketMap() {
   const navigate = useNavigate();
+  const section = useSection();
+  const S = SECTIONS[section];
   const [here, setHere] = useState(undefined);
   const [cats, setCats] = useState([]);
   const [cat, setCat] = useState(null);
@@ -461,18 +491,19 @@ export function MarketMap() {
   const [picked, setPicked] = useState(null);
   const [focus, setFocus] = useState(null);
   useEffect(() => {
-    api.get('/market/categories').then(({ data }) => setCats(data)).catch(() => {});
+    setCat(null); setPicked(null);
+    api.get('/market/categories', { params: { section } }).then(({ data }) => setCats(data)).catch(() => {});
     myPoint().then(setHere);
-  }, []);
+  }, [section]);
   useEffect(() => {
     if (here === undefined) return;
-    api.get('/market/merchants', { params: { category_id: cat || undefined, lat: here?.lat, lng: here?.lng } })
+    api.get('/market/merchants', { params: { section, category_id: cat || undefined, lat: here?.lat, lng: here?.lng } })
       .then(({ data }) => setShops(data)).catch(() => setShops([]));
-  }, [cat, here]);
+  }, [cat, here, section]);
   const markers = useMemo(() => [
-    ...shops.map((m) => ({ id: m.id, type: 'shop', lat: m.lat, lng: m.lng, title: m.name, on: m.open_now })),
+    ...shops.map((m) => ({ id: m.id, type: section === 'pharmacy' ? 'pharmacy' : 'shop', lat: m.lat, lng: m.lng, title: m.name, on: m.open_now })),
     ...(here ? [{ type: 'pickup', lat: here.lat, lng: here.lng }] : []),
-  ], [shops, here]);
+  ], [shops, here, section]);
   const shop = shops.find((m) => m.id === picked);
   // Joylashuv aniqlanmasa — xarita eng yaqin (birinchi) do'konga olib boriladi
   useEffect(() => {
@@ -487,7 +518,7 @@ export function MarketMap() {
       <div style={{ position: 'absolute', top: 'calc(10px + env(safe-area-inset-top))', left: 0, right: 0, zIndex: 5 }}>
         <div className="card row" style={{ margin: '0 12px 8px', padding: '10px 14px', boxShadow: '0 6px 20px rgba(0,0,0,.16)' }}>
           <I n="map" size={18} color="var(--primary)" />
-          <b className="grow">Do'konlar xaritasi</b>
+          <b className="grow">{S.mapTitle}</b>
           <span className="faint">{shops.length} ta</span>
         </div>
         <div className="chips" style={{ padding: '0 12px' }}>
@@ -504,10 +535,10 @@ export function MarketMap() {
         )}
         {shop ? (
           <div className="card clickable row" style={{ margin: 0, boxShadow: '0 8px 24px rgba(0,0,0,.2)' }} onClick={() => navigate(`/market/shop/${shop.id}`)}>
-            <Thumb url={shop.logo_url || shop.cover_url} icon="shop" size={56} />
+            <Thumb url={shop.logo_url || shop.cover_url} icon={S.icon} size={56} />
             <div className="grow" style={{ minWidth: 0 }}>
               <div className="bold ellipsis">{shop.name}</div>
-              <div className="faint ellipsis" style={{ fontSize: 13 }}>{shop.category || "Do'kon"}{shop.distance_km != null ? ` · ${shop.distance_km} km` : ''} · {shop.address}</div>
+              <div className="faint ellipsis" style={{ fontSize: 13 }}>{shop.category || S.shop}{shop.distance_km != null ? ` · ${shop.distance_km} km` : ''} · {shop.address}</div>
               <div className="row" style={{ gap: 6, marginTop: 4 }}>
                 <span className={`badge ${shop.open_now ? 'green' : 'gray'}`}>{shop.open_now ? 'Ochiq' : 'Yopiq'}</span>
                 {(shop.platform_delivery || shop.own_delivery) && <span className="badge blue">Yetkazadi</span>}
@@ -519,10 +550,10 @@ export function MarketMap() {
           <div className="chips">
             {shops.length ? shops.map((m) => (
               <button key={m.id} className="card row" style={{ margin: 0, padding: 8, gap: 8, border: 'none', flex: 'none', color: 'var(--text)', fontFamily: 'inherit', boxShadow: '0 4px 14px rgba(0,0,0,.16)', opacity: m.open_now ? 1 : 0.7 }} onClick={() => select(m)}>
-                <Thumb url={m.logo_url || m.cover_url} icon="shop" size={38} />
+                <Thumb url={m.logo_url || m.cover_url} icon={S.icon} size={38} />
                 <span style={{ textAlign: 'left' }}><b style={{ display: 'block' }}>{m.name}</b><span className="faint" style={{ fontSize: 12 }}>{m.distance_km != null ? `${m.distance_km} km` : m.category}</span></span>
               </button>
-            )) : <div className="card" style={{ margin: 0 }}>Yaqin atrofda do'kon yo'q</div>}
+            )) : <div className="card" style={{ margin: 0 }}>{S.empty}</div>}
           </div>
         )}
       </div>

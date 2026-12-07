@@ -158,6 +158,16 @@ export default function Home() {
           <Icon n="next" size={18} color={t.muted} />
         </Pressable>
 
+        <Pressable onPress={() => router.push('/pharmacy')}
+          style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
+          <IconTile n="medkit" size={48} iconSize={24} bg={t.greenSoft} color={t.greenInk} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[s.tileTitle, { color: t.text }]}>Dorixonalar</Text>
+            <Text style={[s.tileText, { color: t.muted }]}>Yaqin dorixonalardan dori bron qiling — olib keting yoki yetkazib berishsin</Text>
+          </View>
+          <Icon n="next" size={18} color={t.muted} />
+        </Pressable>
+
         <Pressable onPress={() => router.push('/search')}
           style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
           <IconTile n="search" size={48} iconSize={22} />

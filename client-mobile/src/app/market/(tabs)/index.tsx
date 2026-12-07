@@ -1,6 +1,6 @@
 /**
- * Chortoq Market — bosh sahifa: mahsulot qidiruvi, kategoriyalar, yaqin do'konlar (ochiqlari oldin),
- * faol bronlar va savat.
+ * Market / Dorixonalar — bosh sahifa: mahsulot qidiruvi, kategoriyalar, yaqin do'konlar (ochiqlari oldin)
+ * va faol bronlar. Bo'lim yo'ldan olinadi (/market yoki /pharmacy).
  */
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -9,8 +9,8 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  ACTIVE_MARKET, useCategories, useMarketOrders, useMerchants,
-  useProductSearch, type Merchant,
+  ACTIVE_MARKET, ofSection, SECTIONS, useCategories, useMarketOrders, useMerchants,
+  useProductSearch, useSection, type Merchant,
 } from '../../../api/market';
 import { myLocation } from '../../../components/PlacePicker';
 import { Cover, Thumb } from '../../../components/Thumb';
@@ -21,14 +21,16 @@ export default function MarketHome() {
   const t = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const section = useSection();
+  const S = SECTIONS[section];
   const [cat, setCat] = useState<number | null>(null);
   const [q, setQ] = useState('');
   const here = useQuery({ queryKey: ['market-here'], queryFn: () => myLocation().catch(() => null), staleTime: 5 * 60_000 });
-  const cats = useCategories();
-  const shops = useMerchants(cat, '', here.data);
-  const found = useProductSearch(q.trim());
+  const cats = useCategories(section);
+  const shops = useMerchants(section, cat, '', here.data);
+  const found = useProductSearch(q.trim(), section);
   const orders = useMarketOrders();
-  const active = (orders.data ?? []).filter((o) => ACTIVE_MARKET.includes(o.status));
+  const active = ofSection(orders.data, section).filter((o) => ACTIVE_MARKET.includes(o.status));
   const searching = q.trim().length >= 2;
 
   return (
@@ -43,14 +45,14 @@ export default function MarketHome() {
             <Icon n="back" size={22} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <Text style={[s.title, { color: t.text }]}>Market</Text>
-            <T kind="small">Yaqin do'konlardan bron qiling</T>
+            <Text style={[s.title, { color: t.text }]}>{S.title}</Text>
+            <T kind="small">{S.sub}</T>
           </View>
         </View>
 
         <View style={[s.search, { backgroundColor: t.card, borderColor: t.line }]}>
           <Icon n="search" size={20} color={t.muted} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Mahsulot yoki do'kon qidirish" placeholderTextColor={t.faint}
+          <TextInput value={q} onChangeText={setQ} placeholder={S.search} placeholderTextColor={t.faint}
             style={[s.searchInput, { color: t.text }]} returnKeyType="search" />
           {q ? <Pressable onPress={() => setQ('')} hitSlop={8}><Icon n="close" size={18} color={t.muted} /></Pressable> : null}
         </View>
@@ -58,7 +60,7 @@ export default function MarketHome() {
         {active.map((o) => (
           <Pressable key={o.id} onPress={() => router.push({ pathname: '/market/order/[id]', params: { id: String(o.id) } })}
             style={[s.active, { backgroundColor: t.ink }]}>
-            <IconTile n="basket" bg={t.primary} color="#fff" size={44} />
+            <IconTile n={section === 'pharmacy' ? 'medkit' : 'basket'} bg={t.primary} color="#fff" size={44} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[s.activeTitle, { color: t.onInk }]}>{o.status_name}</Text>
               <Text style={[s.activeSub, { color: t.onInk }]} numberOfLines={1}>{o.merchant_name} · {money(o.total)}</Text>
@@ -74,7 +76,7 @@ export default function MarketHome() {
             {(found.data ?? []).map((p) => (
               <Pressable key={p.id} onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(p.merchant_id), focus: String(p.id) } })}
                 style={[s.found, { backgroundColor: t.card, borderColor: t.lineSoft }]}>
-                <Thumb url={p.image_url} icon="package" size={52} />
+                <Thumb url={p.image_url} icon={S.item} size={52} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <T style={{ fontFamily: font.bold }} numberOfLines={1}>{p.name}</T>
                   <T kind="small" numberOfLines={1}>{p.merchant_name}{p.distance_km != null ? ` · ${p.distance_km} km` : ''}{p.open_now ? '' : ' · yopiq'}</T>
@@ -89,13 +91,13 @@ export default function MarketHome() {
               contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
               <CatChip label="Hammasi" icon="grid" on={cat === null} onPress={() => setCat(null)} />
               {(cats.data ?? []).filter((c) => c.shops > 0).map((c) => (
-                <CatChip key={c.id} label={c.name} icon={c.icon || 'shop'} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
+                <CatChip key={c.id} label={c.name} icon={c.icon || S.icon} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
               ))}
             </ScrollView>
-            <T kind="label">Do'konlar</T>
+            <T kind="label">{S.shops}</T>
             {shops.isLoading ? <T kind="muted">Yuklanmoqda…</T> : null}
             {shops.data?.length === 0 ? (
-              <Empty icon="shop" title="Yaqin atrofda do'kon yo'q" text="Do'konlar ulanishi bilan shu yerda paydo bo'ladi" />
+              <Empty icon={S.icon} title={S.empty} text={S.emptyText} />
             ) : null}
             {(shops.data ?? []).map((m) => <ShopCard key={m.id} m={m} />)}
           </>
@@ -109,19 +111,20 @@ export default function MarketHome() {
 function ShopCard({ m }: { m: Merchant }) {
   const t = useTheme();
   const router = useRouter();
+  const S = SECTIONS[useSection()];
   const rating = Number(m.rating);
   return (
     <Pressable onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(m.id) } })}
       style={({ pressed }) => [s.shop, { backgroundColor: t.card, borderColor: t.lineSoft, opacity: m.open_now ? 1 : 0.65 }, pressed && { transform: [{ scale: 0.99 }] }]}>
-      <Cover url={m.cover_url || m.logo_url} icon={m.category_icon || 'shop'} height={140} />
+      <Cover url={m.cover_url || m.logo_url} icon={m.category_icon || S.icon} height={140} />
       <View style={s.shopBody}>
         <View style={[s.logo, { borderColor: t.card, backgroundColor: t.card }]}>
-          <Thumb url={m.logo_url} icon={m.category_icon || 'shop'} size={52} />
+          <Thumb url={m.logo_url} icon={m.category_icon || S.icon} size={52} />
         </View>
         <View style={{ flex: 1, gap: 3 }}>
           <T style={{ fontFamily: font.heavy, fontSize: 17 }} numberOfLines={1}>{m.name}</T>
           <T kind="small" numberOfLines={1}>
-            {m.category || "Do'kon"}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${rating.toFixed(1)}` : ''}
+            {m.category || S.shop}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${rating.toFixed(1)}` : ''}
           </T>
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 2 }}>
             <Badge text={m.open_now ? `Ochiq · ${String(m.work_to).slice(0, 5)} gacha` : `Yopiq · ${String(m.work_from).slice(0, 5)} da ochiladi`} tone={m.open_now ? 'green' : 'neutral'} />

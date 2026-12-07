@@ -21,16 +21,18 @@ function addMarkers(map, ymaps, markers, onDragEndRef, markersRef, onMarkerRef) 
   markersRef.current = markers.map((m) => {
     const preset =
       m.type === 'shop'    ? (m.on === false ? 'islands#grayShoppingCircleIcon' : 'islands#redShoppingCircleIcon') :
+      m.type === 'pharmacy' ? (m.on === false ? 'islands#grayMedicalCircleIcon' : 'islands#greenMedicalCircleIcon') :
       m.type === 'driver'  ? 'islands#blueCarIcon' :
       m.type === 'pickup'  ? 'islands#greenIcon' :
                              'islands#redIcon';
 
+    const place = m.type === 'shop' || m.type === 'pharmacy';
     const placemark = new ymaps.Placemark(
       [m.lat, m.lng],
-      m.type === 'shop' ? { iconCaption: m.title || '' } : { balloonContent: m.label || '' },
+      place ? { iconCaption: m.title || '' } : { balloonContent: m.label || '' },
       { preset, draggable: Boolean(m.draggable) }
     );
-    if (m.type === 'shop') placemark.events.add('click', () => onMarkerRef.current?.(m));
+    if (place) placemark.events.add('click', () => onMarkerRef.current?.(m));
 
     if (m.draggable) {
       placemark.events.add('dragend', () => {

@@ -71,6 +71,7 @@ const ICONS: Record<string, Glyph> = {
   share: ['ion', 'share-social', 'share-social-outline'],
   wallet: ['ion', 'wallet', 'wallet-outline'],
   medkit: ['ion', 'medkit', 'medkit-outline'],
+  pulse: ['ion', 'pulse', 'pulse-outline'],
   help: ['ion', 'help-buoy', 'help-buoy-outline'],
   alert: ['ion', 'alert-circle', 'alert-circle-outline'],
   image: ['ion', 'image', 'image-outline'],

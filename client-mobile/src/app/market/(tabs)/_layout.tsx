@@ -1,7 +1,10 @@
-/** Market pastki menyusi: Do'konlar · Xarita · Savat · Bronlar (asosiy ilova menyusidan alohida) */
+/**
+ * Market / Dorixonalar pastki menyusi: Do'konlar (Dorixonalar) · Xarita · Savat · Bronlar.
+ * /pharmacy shu layout'ni qayta ishlatadi — bo'lim yo'ldan olinadi.
+ */
 import { Tabs } from 'expo-router';
 
-import { ACTIVE_MARKET, useCart, useMarketOrders } from '../../../api/market';
+import { ACTIVE_MARKET, cartIn, ofSection, SECTIONS, useCart, useMarketOrders, useSection } from '../../../api/market';
 import { TabBar } from '../../../components/ui';
 import { useTheme } from '../../../theme';
 
@@ -29,17 +32,20 @@ export default function MarketTabs() {
 }
 
 function Bar({ state, emitter, navigateToTab }: BarProps) {
-  const lines = useCart((s) => s.lines);
+  const section = useSection();
+  const S = SECTIONS[section];
+  const cart = useCart();
   const orders = useMarketOrders();
   const badges: Record<string, number> = {
-    cart: Object.keys(lines).length,
-    orders: (orders.data ?? []).filter((o) => ACTIVE_MARKET.includes(o.status)).length,
+    cart: cartIn(cart.merchant, section) ? Object.keys(cart.lines).length : 0,
+    orders: ofSection(orders.data, section).filter((o) => ACTIVE_MARKET.includes(o.status)).length,
   };
+  const label = (name: string) => (name === 'index' ? { title: S.shops, icon: S.icon } : TABS[name]);
   return (
     <TabBar items={state.routes.filter((r) => TABS[r.name]).map((r) => {
       const on = state.routes[state.index]?.key === r.key;
       return {
-        key: r.key, title: TABS[r.name].title, icon: TABS[r.name].icon, on, badge: badges[r.name],
+        key: r.key, title: label(r.name).title, icon: label(r.name).icon, on, badge: badges[r.name],
         onPress: () => {
           const ev = emitter.emit({ type: 'tabPress', target: r.key, canPreventDefault: true });
           if (!on && !ev.defaultPrevented) navigateToTab(r.key);

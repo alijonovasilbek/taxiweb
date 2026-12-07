@@ -17,7 +17,7 @@ const WebView = RNWebView as unknown as ComponentType<Record<string, unknown> & 
 
 export type LatLng = { lat: number; lng: number };
 export type MapMarker = LatLng & {
-  id: string; type: 'pickup' | 'dropoff' | 'driver' | 'car' | 'point' | 'shop';
+  id: string; type: 'pickup' | 'dropoff' | 'driver' | 'car' | 'point' | 'shop' | 'pharmacy';
   /** Belgi yonidagi yozuv (do'kon nomi) */ title?: string; /** false — kulrang (yopiq do'kon) */ on?: boolean;
 };
 
@@ -123,7 +123,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
 
 /** Markaz yaxlitlanadi — bir xil URL bo'lsa sahifa WebView keshidan olinadi */
 function embedUrl(c: LatLng, dark: boolean) {
-  return `${API_URL}/api/maps/embed?lat=${c.lat.toFixed(3)}&lng=${c.lng.toFixed(3)}&dark=${dark ? 1 : 0}&v=2`;
+  return `${API_URL}/api/maps/embed?lat=${c.lat.toFixed(3)}&lng=${c.lng.toFixed(3)}&dark=${dark ? 1 : 0}&v=3`;
 }
 
 /**

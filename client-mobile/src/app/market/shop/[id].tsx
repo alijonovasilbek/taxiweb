@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cartCount, cartTotal, num, step, useCart, useMerchant, type Product } from '../../../api/market';
+import { cartCount, cartTotal, num, SECTIONS, step, useCart, useMerchant, type Product } from '../../../api/market';
 import { Badge, Empty, Icon, money, T } from '../../../components/ui';
 import { font, useTheme } from '../../../theme';
 import { Cover, Thumb } from '../../../components/Thumb';
@@ -30,7 +30,7 @@ export default function ShopPage() {
 
   const change = (p: Product, qty: number) => {
     if (!m) return;
-    const apply = () => cart.set({ id: m.id, name: m.name }, p, Math.round(qty * 100) / 100);
+    const apply = () => cart.set({ id: m.id, name: m.name, section: m.section ?? 'market' }, p, Math.round(qty * 100) / 100);
     if (cart.merchant && cart.merchant.id !== m.id && qty > 0) {
       Alert.alert('Savatda boshqa do‘kon mahsulotlari bor', `«${cart.merchant.name}» savati tozalanib, yangi savat boshlansinmi? Bir bron — bitta do'kondan.`, [
         { text: 'Yo‘q', style: 'cancel' }, { text: 'Ha, tozalash', style: 'destructive', onPress: apply },
@@ -50,7 +50,8 @@ export default function ShopPage() {
     );
   }
   const modes = [m.pickup && "O'zi olib ketish", (m.platform_delivery || m.own_delivery) && 'Yetkazib berish'].filter(Boolean).join(' · ');
-  const icon = m.category_icon || 'shop';
+  const S = SECTIONS[m.section ?? 'market'];
+  const icon = m.category_icon || S.icon;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 130 }} stickyHeaderIndices={m.sections.length > 1 ? [2] : undefined}>
@@ -66,7 +67,7 @@ export default function ShopPage() {
             <View style={[s.logo, { borderColor: t.bg, backgroundColor: t.card }]}><Thumb url={m.logo_url} icon={icon} size={76} /></View>
             <View style={{ flex: 1, gap: 4, paddingBottom: 2 }}>
               <Text style={[s.name, { color: t.text }]} numberOfLines={2}>{m.name}</Text>
-              <T kind="small">{m.category || "Do'kon"}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}</T>
+              <T kind="small">{m.category || S.shop}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}</T>
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
@@ -112,7 +113,7 @@ export default function ShopPage() {
                   return (
                     <View key={p.id} style={[s.prod, { width: cardW, backgroundColor: t.card, borderColor: qty ? t.primary : t.lineSoft, opacity: p.in_stock ? 1 : 0.5 }]}>
                       <View>
-                        <Cover url={p.image_url} icon="package" height={cardW * 0.85} />
+                        <Cover url={p.image_url} icon={S.item} height={cardW * 0.85} />
                         {sale ? (
                           <View style={[s.sale, { backgroundColor: t.primary }]}>
                             <Text style={s.saleText}>−{Math.round((1 - num(p.price) / num(p.old_price)) * 100)}%</Text>
@@ -147,11 +148,11 @@ export default function ShopPage() {
               </View>
             </View>
           ))}
-          {!m.open_now ? <T kind="muted" style={{ textAlign: 'center' }}>Do'kon hozir yopiq — ochilgach bron qilishingiz mumkin.</T> : null}
+          {!m.open_now ? <T kind="muted" style={{ textAlign: 'center' }}>{S.shop} hozir yopiq — ochilgach bron qilishingiz mumkin.</T> : null}
         </View>
       </ScrollView>
       {inCart ? (
-        <Pressable onPress={() => router.navigate('/market/cart')} style={[s.cartBar, { backgroundColor: t.primary, bottom: insets.bottom + 16 }]}>
+        <Pressable onPress={() => router.navigate(`${S.base}/cart` as '/market/cart')} style={[s.cartBar, { backgroundColor: t.primary, bottom: insets.bottom + 16 }]}>
           <Icon n="cart" size={22} color={t.onPrimary} />
           <Text style={[s.cartText, { color: t.onPrimary, flex: 1 }]}>Savat · {cartCount(cart.lines)} ta</Text>
           <Text style={[s.cartText, { color: t.onPrimary }]}>{money(cartTotal(cart.lines))}</Text>

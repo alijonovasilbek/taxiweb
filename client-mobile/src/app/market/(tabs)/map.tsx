@@ -1,5 +1,5 @@
 /**
- * Market xaritasi: yaqin do'konlar belgilari (yopiqlari kulrang). Belgi bosilsa — pastda do'kon kartasi,
+ * Market / Dorixonalar xaritasi: yaqin do'konlar belgilari (yopiqlari kulrang). Belgi bosilsa — pastda do'kon kartasi,
  * kartani bosib do'konga o'tiladi. Kategoriya bo'yicha saralash va "mening joyim".
  */
 import { useQuery } from '@tanstack/react-query';
@@ -8,7 +8,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useCategories, useMerchants, type Merchant } from '../../../api/market';
+import { SECTIONS, useCategories, useMerchants, useSection, type Merchant } from '../../../api/market';
 import { DEFAULT_CENTER } from '../../../config';
 import { MapView, type MapHandle, type MapMarker } from '../../../components/MapView';
 import { myLocation } from '../../../components/PlacePicker';
@@ -21,16 +21,18 @@ export default function MarketMap() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const map = useRef<MapHandle>(null);
+  const section = useSection();
+  const S = SECTIONS[section];
   const [cat, setCat] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const here = useQuery({ queryKey: ['market-here'], queryFn: () => myLocation().catch(() => null), staleTime: 5 * 60_000 });
-  const cats = useCategories();
-  const shops = useMerchants(cat, '', here.data);
+  const cats = useCategories(section);
+  const shops = useMerchants(section, cat, '', here.data);
   const list = useMemo(() => shops.data ?? [], [shops.data]);
   const markers = useMemo<MapMarker[]>(() => [
-    ...list.map((m) => ({ id: String(m.id), type: 'shop' as const, lat: m.lat, lng: m.lng, title: m.name, on: m.open_now })),
+    ...list.map((m) => ({ id: String(m.id), type: S.marker, lat: m.lat, lng: m.lng, title: m.name, on: m.open_now })),
     ...(here.data ? [{ id: 'me', type: 'pickup' as const, ...here.data }] : []),
-  ], [list, here.data]);
+  ], [list, here.data, S.marker]);
   const shop = list.find((m) => m.id === picked) ?? null;
 
   const select = (m: Merchant) => {
@@ -48,7 +50,7 @@ export default function MarketMap() {
       <View style={[s.top, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">
         <View style={[s.titleBox, { backgroundColor: t.card, borderColor: t.line }]}>
           <Icon n="map" size={18} color={t.primary} />
-          <Text style={[s.title, { color: t.text }]}>Do'konlar xaritasi</Text>
+          <Text style={[s.title, { color: t.text }]}>{S.mapTitle}</Text>
           <T kind="small">{list.length} ta</T>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
@@ -72,10 +74,10 @@ export default function MarketMap() {
         {shop ? (
           <Pressable onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(shop.id) } })}
             style={[s.card, { backgroundColor: t.card, borderColor: t.line }]}>
-            <Thumb url={shop.logo_url || shop.cover_url || null} icon={shop.category_icon || 'shop'} size={60} />
+            <Thumb url={shop.logo_url || shop.cover_url || null} icon={shop.category_icon || S.icon} size={60} />
             <View style={{ flex: 1, gap: 3 }}>
               <T style={{ fontFamily: font.heavy, fontSize: 16 }} numberOfLines={1}>{shop.name}</T>
-              <T kind="small" numberOfLines={1}>{shop.category || "Do'kon"}{shop.distance_km != null ? ` · ${shop.distance_km} km` : ''} · {shop.address}</T>
+              <T kind="small" numberOfLines={1}>{shop.category || S.shop}{shop.distance_km != null ? ` · ${shop.distance_km} km` : ''} · {shop.address}</T>
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 <Badge text={shop.open_now ? 'Ochiq' : 'Yopiq'} tone={shop.open_now ? 'green' : 'neutral'} />
                 {shop.platform_delivery || shop.own_delivery ? <Badge text="Yetkazadi" tone="brand" /> : null}
@@ -87,7 +89,7 @@ export default function MarketMap() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {list.map((m) => (
               <Pressable key={m.id} onPress={() => select(m)} style={[s.mini, { backgroundColor: t.card, borderColor: t.line, opacity: m.open_now ? 1 : 0.7 }]}>
-                <Thumb url={m.logo_url || m.cover_url || null} icon={m.category_icon || 'shop'} size={40} />
+                <Thumb url={m.logo_url || m.cover_url || null} icon={m.category_icon || S.icon} size={40} />
                 <View style={{ maxWidth: 150 }}>
                   <T style={{ fontFamily: font.bold }} numberOfLines={1}>{m.name}</T>
                   <T kind="small" numberOfLines={1}>{m.distance_km != null ? `${m.distance_km} km` : m.category || ''}</T>
@@ -97,7 +99,7 @@ export default function MarketMap() {
           </ScrollView>
         ) : (
           <View style={[s.card, { backgroundColor: t.card, borderColor: t.line }]}>
-            <T kind="muted">{shops.isLoading ? 'Yuklanmoqda…' : "Yaqin atrofda do'kon yo'q"}</T>
+            <T kind="muted">{shops.isLoading ? 'Yuklanmoqda…' : S.empty}</T>
           </View>
         )}
       </View>

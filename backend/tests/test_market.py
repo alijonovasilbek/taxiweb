@@ -218,3 +218,31 @@ def test_bot_buttons_confirm_and_reject(client):
     assert run(_sql("SELECT cancelled_by FROM market_orders WHERE id=$1", o2["id"])) == "merchant"
     # Takroriy bosish — xato emas, izoh qaytadi
     assert "allaqachon" in run(bot_answer(tg, f"mk:c:{o1['id']}"))
+
+
+def test_pharmacy_section_is_separate_from_market(client):
+    owner, buyer = login(client, "Dorixonachi"), login(client, "Bemor")
+    cats = run(client.get("/api/market/categories", params={"section": "pharmacy"}, headers=h(buyer))).json()
+    pharm_cat = next(c for c in cats if c["name"] == "Dorixona")
+    assert all(c["section"] == "pharmacy" for c in cats)
+    market_cats = run(client.get("/api/market/categories", headers=h(buyer))).json()
+    assert pharm_cat["id"] not in [c["id"] for c in market_cats]
+    pharmacy = _shop(client, owner, name="Test dorixona", category_id=pharm_cat["id"])
+    shop = _shop(client, owner)
+    pill = _product(client, owner, pharmacy["id"], "Paratsetamol", 3000)
+    bread = _product(client, owner, shop["id"], "Paratsetamol noni", 3000)
+
+    def ids(path, **params):
+        return [x["id"] for x in run(client.get(f"/api/market/{path}", params=params, headers=h(buyer))).json()]
+    assert pharmacy["id"] in ids("merchants", section="pharmacy") and shop["id"] not in ids("merchants", section="pharmacy")
+    assert shop["id"] in ids("merchants") and pharmacy["id"] not in ids("merchants")
+    assert ids("search", q="paratsetamol", section="pharmacy") == [pill["id"]]
+    assert ids("search", q="paratsetamol") == [bread["id"]]
+    page = run(client.get(f"/api/market/merchants/{pharmacy['id']}", headers=h(buyer))).json()
+    assert page["section"] == "pharmacy"
+    r = run(client.post("/api/market/orders", headers=h(buyer), json={
+        "merchant_id": pharmacy["id"], "delivery_type": "pickup", "items": [{"product_id": pill["id"], "qty": 2}]}))
+    assert r.status_code == 201, r.text
+    mine = run(client.get("/api/market/orders/my", headers=h(buyer))).json()
+    assert [o["section"] for o in mine if o["id"] == r.json()["id"]] == ["pharmacy"]
+    assert run(client.get("/api/market/merchants", params={"section": "x"}, headers=h(buyer))).status_code == 422
