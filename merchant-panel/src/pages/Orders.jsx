@@ -78,7 +78,7 @@ function OrderDrawer({ shop, id, onClose, onDone }) {
   const base = `/market/shops/${shop.id}/orders/${id}`;
   const load = useCallback(() => api.get(base).then(({ data }) => {
     setO(data);
-    setEdit(Object.fromEntries(data.items.map((it) => [it.id, { qty: qty(it.qty), price: String(Math.round(it.price)) }])));
+    setEdit(Object.fromEntries(data.items.map((it) => [it.id, { qty: qty(it.qty), price: String(Math.round(it.price)), substitute: it.substitute || '', sub: !!it.substitute }])));
   }).catch((e) => { toast(errText(e), 'err'); onClose(); }), [base, onClose]);
   useEffect(() => { load(); }, [load]);
 
@@ -89,10 +89,12 @@ function OrderDrawer({ shop, id, onClose, onDone }) {
   if (!o) return <Drawer title={`Bron #${id}`} onClose={onClose}><div className="muted">Yuklanmoqda…</div></Drawer>;
 
   const pending = o.status === 'pending';
-  const changedItems = o.items.filter((it) => edit[it.id] && (Number(edit[it.id].qty) !== Number(it.qty) || Number(edit[it.id].price) !== Number(it.price)));
+  const subOf = (it) => (edit[it.id]?.sub ? (edit[it.id].substitute || '').trim() : '');
+  const changedItems = o.items.filter((it) => edit[it.id] && (Number(edit[it.id].qty) !== Number(it.qty)
+    || Number(edit[it.id].price) !== Number(it.price) || subOf(it) !== (it.substitute || '')));
   const newTotal = o.items.reduce((a, it) => a + Number(edit[it.id]?.qty || 0) * Number(edit[it.id]?.price || 0), 0);
   const confirm = () => {
-    const items = changedItems.map((it) => ({ id: it.id, qty: Number(edit[it.id].qty), price: Number(edit[it.id].price) }));
+    const items = changedItems.map((it) => ({ id: it.id, qty: Number(edit[it.id].qty), price: Number(edit[it.id].price), substitute: subOf(it) || null }));
     act('confirm', { items: items.length ? items : null, note: note.trim() || null },
       items.length ? "O'zgarishlar mijozga yuborildi" : 'Bron tasdiqlandi');
   };
@@ -108,6 +110,7 @@ function OrderDrawer({ shop, id, onClose, onDone }) {
         ['Telefon', o.client.phone ? <a key="p" href={`tel:${o.client.phone}`}>{o.client.phone}</a> : '—'],
         o.address && ['Manzil', `${o.address}${o.distance_km ? ` · ${o.distance_km} km` : ''}`],
         o.comment && ['Mijoz izohi', o.comment],
+        o.prescription_url && ['Retsept', <a key="rx" href={o.prescription_url} target="_blank" rel="noreferrer"><I n="image" /> Retsept rasmini ochish</a>],
         o.courier && ['Kuryer', <span key="c">{o.courier.first_name} · <a href={`tel:${o.courier.phone}`}>{o.courier.phone}</a> · {o.courier.vehicle || ''} {o.courier.plate || ''}</span>],
         o.delivery_type === 'platform' && !o.courier && ['Kuryer', ['confirmed', 'ready'].includes(o.status) ? 'Qidirilmoqda…' : 'Tasdiqlagach qidiriladi'],
         o.cancel_reason && ['Bekor qilish sababi', o.cancel_reason],
@@ -121,6 +124,14 @@ function OrderDrawer({ shop, id, onClose, onDone }) {
             {it.name}{it.note && <div className="faint" style={{ fontSize: 12 }}>💬 {it.note}</div>}
             {!pending && (Number(it.qty) !== Number(it.asked_qty) || Number(it.price) !== Number(it.asked_price)) &&
               <div className="faint" style={{ fontSize: 12 }}>So'ralgan: {qty(it.asked_qty)} × {fmtMoney(it.asked_price)}</div>}
+            {!pending && it.substitute && <div style={{ fontSize: 12, color: 'var(--orange-ink)' }}>O'rniga: {it.substitute}</div>}
+            {pending && (edit[it.id]?.sub ? (
+              <Input value={edit[it.id].substitute} placeholder="O'rniga beriladigan mahsulot (analog)" maxLength={150} style={{ marginTop: 6 }}
+                onChange={(e) => setEdit({ ...edit, [it.id]: { ...edit[it.id], substitute: e.target.value } })} />
+            ) : (
+              <button type="button" className="btn plain" style={{ padding: 0, fontSize: 12 }}
+                onClick={() => setEdit({ ...edit, [it.id]: { ...edit[it.id], sub: true } })}>↔ Yo'q — analog taklif qilish</button>
+            ))}
           </span>
           {pending ? (
             <>

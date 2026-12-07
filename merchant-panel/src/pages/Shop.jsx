@@ -7,7 +7,9 @@ import { Btn, Card, Field, Header, Input, Switch, errText, toast } from '../comp
 const EMPTY = {
   name: '', category_id: '', description: '', phone: '', address: '', lat: '', lng: '', work_from: '08:00', work_to: '21:00',
   pickup: true, platform_delivery: true, own_delivery: false, own_delivery_fee: '0', min_order: '0',
+  work_days: [1, 2, 3, 4, 5, 6, 7], break_from: '', break_to: '', license_no: '',
 };
+const DAYS = [[1, 'Du'], [2, 'Se'], [3, 'Ch'], [4, 'Pa'], [5, 'Ju'], [6, 'Sh'], [7, 'Ya']];
 
 /** Xarita havolasidan (Yandex/Google) yoki "41.06, 71.82" ko'rinishidagi matndan koordinata */
 function parseCoords(text) {
@@ -49,10 +51,15 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
         phone: f.phone || null, description: f.description || null,
         own_delivery_fee: Number(f.own_delivery_fee) || 0, min_order: Number(f.min_order) || 0,
         work_from: String(f.work_from).slice(0, 5), work_to: String(f.work_to).slice(0, 5),
+        work_days: f.work_days, break_from: f.break_from ? String(f.break_from).slice(0, 5) : null,
+        break_to: f.break_to ? String(f.break_to).slice(0, 5) : null, license_no: (f.license_no || '').trim() || null,
       });
     } catch (err) { toast(errText(err), 'err'); } finally { setBusy(false); }
   };
   const hasPoint = f.lat && f.lng;
+  const pharmacy = cats.find((c) => String(c.id) === String(f.category_id))?.section === 'pharmacy';
+  const day = (d) => () => setF({ ...f, work_days: f.work_days.includes(d) ? f.work_days.filter((x) => x !== d) : [...f.work_days, d].sort() });
+  const always = () => setF({ ...f, work_from: '00:00', work_to: '23:59', work_days: [1, 2, 3, 4, 5, 6, 7], break_from: '', break_to: '' });
   return (
     <form onSubmit={submit}>
       <Card style={{ padding: 22, marginBottom: 14 }}>
@@ -67,6 +74,11 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
             ))}
           </select>
         </Field>
+        {pharmacy && (
+          <Field label="Litsenziya raqami *" hint="Dorixona faoliyati uchun litsenziya. O'zgartirsangiz — administrator qayta tekshiradi">
+            <Input value={f.license_no || ''} onChange={set('license_no')} maxLength={60} required placeholder="Masalan: LS-0012345" />
+          </Field>
+        )}
         <Field label="Tavsif" hint="Nima sotasiz, qanday afzalliklaringiz bor"><textarea className="field" rows={3} value={f.description || ''} onChange={set('description')} maxLength={1000} /></Field>
         <Field label="Do'kon telefoni"><Input value={f.phone || ''} onChange={set('phone')} placeholder="+998 90 123 45 67" maxLength={20} /></Field>
       </Card>
@@ -90,6 +102,18 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
         <div className="row">
           <div style={{ flex: 1 }}><Field label="Ochiladi"><Input type="time" value={String(f.work_from).slice(0, 5)} onChange={set('work_from')} /></Field></div>
           <div style={{ flex: 1 }}><Field label="Yopiladi"><Input type="time" value={String(f.work_to).slice(0, 5)} onChange={set('work_to')} /></Field></div>
+        </div>
+        <Field label="Ish kunlari">
+          <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+            {DAYS.map(([d, l]) => (
+              <button key={d} type="button" className={`btn ${f.work_days.includes(d) ? '' : 'ghost'}`} style={{ minWidth: 48 }} onClick={day(d)}>{l}</button>
+            ))}
+            <button type="button" className="btn plain" onClick={always}>24/7 (kecha-kunduz)</button>
+          </div>
+        </Field>
+        <div className="row">
+          <div style={{ flex: 1 }}><Field label="Tanaffus boshlanishi" hint="Ixtiyoriy — tushlik vaqtida bron qabul qilinmaydi"><Input type="time" value={String(f.break_from || '').slice(0, 5)} onChange={set('break_from')} /></Field></div>
+          <div style={{ flex: 1 }}><Field label="Tanaffus tugashi"><Input type="time" value={String(f.break_to || '').slice(0, 5)} onChange={set('break_to')} /></Field></div>
         </div>
         <label className="row" style={{ marginBottom: 10 }}><Switch on={f.pickup} onChange={flag('pickup')} /> Mijoz o'zi olib ketadi</label>
         <label className="row" style={{ marginBottom: 10 }}><Switch on={f.platform_delivery} onChange={flag('platform_delivery')} /> Platforma kuryeri yetkazadi (narxni tizim hisoblaydi, mijoz kuryerga to'laydi)</label>
@@ -125,6 +149,9 @@ export function ShopSettings({ shop, onSaved }) {
   initial.lat = String(shop.lat); initial.lng = String(shop.lng);
   initial.own_delivery_fee = String(Math.round(shop.own_delivery_fee || 0));
   initial.min_order = String(Math.round(shop.min_order || 0));
+  initial.break_from = shop.break_from ? String(shop.break_from).slice(0, 5) : '';
+  initial.break_to = shop.break_to ? String(shop.break_to).slice(0, 5) : '';
+  initial.license_no = shop.license_no || '';
   const upload = (kind) => async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -132,7 +159,7 @@ export function ShopSettings({ shop, onSaved }) {
     try {
       const fd = new FormData(); fd.append('file', file);
       await api.post(`/market/shops/${shop.id}/${kind}`, fd);
-      toast(kind === 'logo' ? 'Logo yangilandi' : 'Muqova yangilandi'); onSaved();
+      toast({ logo: 'Logo yangilandi', cover: 'Muqova yangilandi', license: 'Litsenziya yuklandi' }[kind]); onSaved();
     } catch (err) { toast(errText(err), 'err'); } finally { setLogoBusy(false); e.target.value = ''; }
   };
   return (
@@ -154,10 +181,18 @@ export function ShopSettings({ shop, onSaved }) {
           {shop.cover_url ? <img src={shop.cover_url} alt="" style={{ width: '100%', maxWidth: 520, aspectRatio: '16/7', borderRadius: 16, objectFit: 'cover', display: 'block', marginBottom: 8 }} /> : null}
           <input type="file" accept="image/*" disabled={logoBusy} onChange={upload('cover')} />
         </div>
+        {shop.section === 'pharmacy' && (
+          <div style={{ marginTop: 18 }}>
+            <b>Litsenziya hujjati</b> {shop.license_file ? <span className="badge green">Yuklangan</span> : <span className="badge orange">Yuklanmagan</span>}
+            <div className="faint" style={{ fontSize: 12, margin: '4px 0 6px' }}>Rasm yoki PDF. Faqat administrator ko'radi, mijozlarga ko'rinmaydi.</div>
+            <input type="file" accept="image/*,application/pdf" disabled={logoBusy} onChange={upload('license')} />
+          </div>
+        )}
       </Card>
       <ShopForm key={shop.id} initial={initial} submitLabel="Saqlash" onSubmit={async (body) => {
-        await api.put(`/market/shops/${shop.id}`, body);
-        toast('Saqlandi');
+        const { data } = await api.put(`/market/shops/${shop.id}`, body);
+        toast(data.status === 'pending' && shop.status === 'approved'
+          ? "Saqlandi. Dorixona ma'lumotlari administrator tekshiruviga yuborildi" : 'Saqlandi');
         onSaved();
       }} />
     </div>

@@ -227,7 +227,14 @@ function Fees() {
           Haydovchi o'zi tanlaydi: har buyurtma uchun to'lash yoki paket. Paket balansdan sotib olinadi va muddati davomida
           taksi buyurtmalari uchun xizmat haqi yechilmaydi.
         </div>
-        {plans.map((p) => <PlanRow key={p.id} p={p} onSave={savePlan} />)}
+        {plans.filter((p) => (p.kind || 'taxi') === 'taxi').map((p) => <PlanRow key={p.id} p={p} onSave={savePlan} />)}
+      </div>
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Do'kon va dorixona paketlari</h3>
+        <div className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
+          Do'kon egasi kabinetida (Balans) sotib oladi. Paket davomida yakunlangan bronlar uchun foiz yechilmaydi.
+        </div>
+        {plans.filter((p) => p.kind === 'market').map((p) => <PlanRow key={p.id} p={p} onSave={savePlan} />)}
       </div>
       <form className="card" onSubmit={saveCard}>
         <h3 style={{ marginTop: 0 }}>To'ldirish uchun karta</h3>

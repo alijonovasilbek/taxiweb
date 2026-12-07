@@ -30,7 +30,7 @@ export default function Balance({ feePercent }) {
   if (!b) return <div className="muted">Yuklanmoqda…</div>;
   return (
     <div>
-      <Header title="Balans" sub={`Har yakunlangan bron uchun mahsulot summasining ${feePercent}% balansdan yechiladi`} />
+      <Header title="Balans" sub={`Har yakunlangan bron uchun mahsulot summasining ${feePercent}% balansdan yechiladi — yoki paket oling`} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 14, marginBottom: 16 }}>
         <Card style={{ padding: 22 }}>
           <div className="muted">Joriy balans</div>
@@ -54,6 +54,7 @@ export default function Balance({ feePercent }) {
           </form>
         </Card>
       </div>
+      <Package onBought={load} />
       {b.topups.length > 0 && (
         <Card style={{ padding: '8px 18px', marginBottom: 14 }}>
           <h3>Cheklar</h3>
@@ -73,5 +74,36 @@ export default function Balance({ feePercent }) {
         ))}
       </Card>
     </div>
+  );
+}
+
+/** Muddatli paket: faol bo'lsa bronlar uchun foiz yechilmaydi. Faol paket ustiga olinsa — muddati uzayadi. */
+function Package({ onBought }) {
+  const [pk, setPk] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const load = useCallback(() => api.get('/market/packages').then(({ data }) => setPk(data)).catch(() => {}), []);
+  useEffect(() => { load(); }, [load]);
+  if (!pk || !pk.plans.length) return null;
+  const buy = async (plan) => {
+    if (!window.confirm(`${plan.days} kunlik paket — ${fmtMoney(plan.price)}. Balansdan yechilsinmi?`)) return;
+    setBusy(plan.id);
+    try { const { data } = await api.post(`/market/packages/${plan.id}/buy`); setPk(data); toast('Paket faollashtirildi'); onBought(); }
+    catch (e) { toast(errText(e), 'err'); } finally { setBusy(null); }
+  };
+  return (
+    <Card style={{ padding: 22, marginBottom: 14 }}>
+      <div className="between" style={{ marginBottom: 10 }}>
+        <h3 style={{ margin: 0 }}>Xizmat haqi paketi</h3>
+        {pk.active ? <Badge color="green">Faol · {fmtDate(pk.ends_at)} gacha</Badge> : <Badge color="gray">Paket yo'q — har bron uchun {pk.fee_percent}%</Badge>}
+      </div>
+      <div className="muted" style={{ marginBottom: 12 }}>Paket davomida yakunlangan bronlar uchun foiz yechilmaydi. Ko'p sotadigan do'konlarga foydali.</div>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 10 }}>
+        {pk.plans.map((p) => (
+          <Btn key={p.id} kind={pk.active ? 'ghost' : undefined} disabled={busy === p.id} onClick={() => buy(p)}>
+            {p.days} kun — {fmtMoney(p.price)}{pk.active ? ' (uzaytirish)' : ''}
+          </Btn>
+        ))}
+      </div>
+    </Card>
   );
 }

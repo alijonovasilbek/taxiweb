@@ -28,11 +28,12 @@ export default function Market() {
       )}
       <div style={{ marginBottom: 16 }}>
         <Tabs value={tab} onChange={setTab} items={[['shops', "Do'konlar", sum?.shops_pending], ['orders', 'Bronlar'],
-          ['categories', 'Kategoriyalar'], ['settings', 'Sozlamalar']]} />
+          ['categories', 'Kategoriyalar'], ['banners', 'Bannerlar'], ['settings', 'Sozlamalar']]} />
       </div>
       {tab === 'shops' && <Shops onChange={loadSum} />}
       {tab === 'orders' && <Orders />}
       {tab === 'categories' && <Categories />}
+      {tab === 'banners' && <Banners />}
       {tab === 'settings' && <Settings />}
     </div>
   );
@@ -116,13 +117,22 @@ function ShopDrawer({ id, onClose, onDone }) {
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 14 }}>
         {m.logo_url ? <img src={m.logo_url} alt="" style={{ width: 56, height: 56, borderRadius: 12, objectFit: 'cover' }} />
           : <div className="app-icon" style={{ width: 56, height: 56, borderRadius: 12, background: 'var(--soft)' }}><I n="shop" size={24} /></div>}
-        <div><Badge color={c}>{l}</Badge><div className="muted" style={{ marginTop: 4 }}>{m.category || 'Kategoriya tanlanmagan'}</div></div>
+        <div><Badge color={c}>{l}</Badge> <SectionBadge s={m.section} /><div className="muted" style={{ marginTop: 4 }}>{m.category || 'Kategoriya tanlanmagan'}</div></div>
       </div>
+      {m.section === 'pharmacy' && (
+        <div className={`notice ${m.license_no && m.license_link ? 'green' : 'orange'}`} style={{ marginBottom: 14 }}>
+          <b>Litsenziya:</b> {m.license_no || 'raqam kiritilmagan'}{' · '}
+          {m.license_link ? <a href={m.license_link} target="_blank" rel="noreferrer">hujjatni ochish</a>
+            : 'hujjat yuklanmagan'}
+          <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>Tasdiqlashdan oldin litsenziya raqami va hujjatini tekshiring.</div>
+        </div>
+      )}
       <KV rows={[
         ['Egasi', `${m.owner_name || ''} ${m.owner_last || ''} · ${m.owner_phone || '—'}`],
         ["Do'kon telefoni", m.phone],
         ['Manzil', <a key="a" href={`https://yandex.uz/maps/?pt=${m.lng},${m.lat}&z=17`} target="_blank" rel="noreferrer">{m.address}</a>],
-        ['Ish vaqti', `${time(m.work_from)} – ${time(m.work_to)}${m.is_open ? '' : ' (yopiq)'}`],
+        ['Ish vaqti', `${time(m.work_from)} – ${time(m.work_to)}${m.break_from ? `, tanaffus ${time(m.break_from)}–${time(m.break_to)}` : ''}${m.is_open ? '' : ' (yopiq)'}`],
+        ['Ish kunlari', (m.work_days || []).length === 7 ? 'Har kuni' : (m.work_days || []).map((d) => ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'][d - 1]).join(', ')],
         ['Topshirish', [m.pickup && "O'zi olib ketadi", m.platform_delivery && 'Platforma kuryeri', m.own_delivery && `O'z kuryeri (${fmtMoney(m.own_delivery_fee)})`].filter(Boolean).join(', ')],
         ['Minimal buyurtma', fmtMoney(m.min_order)],
         ['Tavsif', m.description],
@@ -292,6 +302,58 @@ function Settings() {
       <Field label="Do'kon/mijoz javob berish muddati, daqiqa" hint="Shu vaqtda javob bo'lmasa bron avtomatik bekor bo'ladi"><Input {...num('confirm_min')} /></Field>
       <Field label="Qidiruv radiusi, km"><Input {...num('radius_km')} /></Field>
       <Btn disabled={busy} onClick={save}><I n="check" /> Saqlash</Btn>
+    </Card>
+  );
+}
+
+function Banners() {
+  const [rows, setRows] = useState([]);
+  const [f, setF] = useState({ section: 'market', title: '', subtitle: '', merchant_id: '' });
+  const [shops, setShops] = useState([]);
+  const load = useCallback(() => api.get('/market/banners').then(({ data }) => setRows(data)).catch((e) => toast(errText(e), 'err')), []);
+  useEffect(() => { load(); api.get('/market/merchants', { params: { status: 'approved' } }).then(({ data }) => setShops(data)).catch(() => {}); }, [load]);
+  const body = (b, patch = {}) => ({ section: b.section, title: b.title, subtitle: b.subtitle || null,
+    merchant_id: b.merchant_id ? Number(b.merchant_id) : null, is_active: b.is_active ?? true, sort_order: b.sort_order || 0, ...patch });
+  const add = async () => {
+    if (f.title.trim().length < 2) return toast('Sarlavha kiriting', 'err');
+    try { await api.post('/market/banners', body(f)); setF({ ...f, title: '', subtitle: '', merchant_id: '' }); load(); } catch (e) { toast(errText(e), 'err'); }
+  };
+  const save = async (b, patch) => { try { await api.put(`/market/banners/${b.id}`, body(b, patch)); load(); } catch (e) { toast(errText(e), 'err'); } };
+  const image = async (b, file) => {
+    if (!file) return;
+    const fd = new FormData(); fd.append('file', file);
+    try { await api.post(`/market/banners/${b.id}/image`, fd); load(); } catch (e) { toast(errText(e), 'err'); }
+  };
+  const remove = async (b) => { if (!window.confirm("Banner o'chirilsinmi?")) return; await api.delete(`/market/banners/${b.id}`).catch(() => {}); load(); };
+  const shopsOf = (sec) => shops.filter((m) => (m.section || 'market') === sec);
+  return (
+    <Card style={{ padding: 18, maxWidth: 900 }}>
+      <div className="muted" style={{ marginBottom: 14 }}>Bannerlar Market yoki Dorixonalar bosh sahifasining tepasida chiqadi. Do'kon tanlansa — bosilganda o'sha do'kon ochiladi.</div>
+      {rows.map((b) => (
+        <div key={b.id} className="kv-row" style={{ alignItems: 'center', gap: 10 }}>
+          {b.image_url ? <img src={b.image_url} alt="" style={{ width: 96, height: 48, borderRadius: 8, objectFit: 'cover' }} />
+            : <span style={{ width: 96, height: 48, borderRadius: 8, background: 'var(--soft)', display: 'inline-block' }} />}
+          <span className="k" style={{ flex: 1 }}>
+            <b>{b.title}</b> <SectionBadge s={b.section} />
+            <div className="faint" style={{ fontSize: 12 }}>{b.subtitle || ''}{b.merchant_name ? ` → ${b.merchant_name}` : ''}</div>
+          </span>
+          <label className="btn plain" style={{ cursor: 'pointer' }}><I n="image" /> Rasm<input type="file" accept="image/*" hidden onChange={(e) => image(b, e.target.files?.[0])} /></label>
+          <Switch on={b.is_active} onChange={() => save(b, { is_active: !b.is_active })} />
+          <Btn kind="ghost" onClick={() => remove(b)}><I n="trash" /></Btn>
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+        <select className="field" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value, merchant_id: '' })} style={{ width: 150 }}>
+          <option value="market">Market</option><option value="pharmacy">Dorixonalar</option>
+        </select>
+        <Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Sarlavha (masalan: Hafta chegirmalari)" style={{ flex: 1, minWidth: 200 }} />
+        <Input value={f.subtitle} onChange={(e) => setF({ ...f, subtitle: e.target.value })} placeholder="Qo'shimcha matn" style={{ flex: 1, minWidth: 160 }} />
+        <select className="field" value={f.merchant_id} onChange={(e) => setF({ ...f, merchant_id: e.target.value })} style={{ width: 200 }}>
+          <option value="">Do'konsiz</option>
+          {shopsOf(f.section).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+        <Btn onClick={add}><I n="plus" /> Qo'shish</Btn>
+      </div>
     </Card>
   );
 }
