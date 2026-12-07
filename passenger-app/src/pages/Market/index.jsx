@@ -392,18 +392,20 @@ export function MarketShop() {
           ))}
         </>
       )}
-      {detail && <ProductSheet p={detail} S={S} onClose={() => setDetail(null)} />}
+      {detail && <ProductSheet p={detail} S={S} open={m.open_now} qty={inCart ? cart.lines[detail.id]?.qty || 0 : 0}
+        onChange={(q) => change(detail, q)} onClose={() => setDetail(null)} />}
       <CartBar section={m.section || 'market'} />
     </Page>
   );
 }
 
 /** Mahsulot tafsiloti: barcha rasmlar (gorizontal varaqlash), tavsif, retsept va qoldiq */
-function ProductSheet({ p, S, onClose }) {
+function ProductSheet({ p, S, open, qty, onChange, onClose }) {
+  const st = step(p.unit);
   const pics = [p.image_url, ...(p.images || [])].filter(Boolean);
   const left = maxQty(p);
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 50, display: 'flex', alignItems: 'flex-end' }}>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 1000, display: 'flex', alignItems: 'flex-end' }}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--bg)', width: '100%', maxHeight: '90vh', overflowY: 'auto', borderRadius: '22px 22px 0 0' }}>
         {pics.length ? (
           <div style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory' }}>
@@ -421,6 +423,15 @@ function ProductSheet({ p, S, onClose }) {
           </div>
           {p.description && <div className="muted mt8">{p.description}</div>}
           {p.rx_required && <div className="hint">Bron qilishda shifokor retseptining rasmini yuklaysiz.</div>}
+          <div style={{ marginTop: 14, paddingBottom: 'env(safe-area-inset-bottom)' }}>
+            {!p.in_stock ? <span className="badge gray">Hozir yo'q</span> : qty ? (
+              <div className="between" style={{ background: 'var(--primary-soft)', borderRadius: 24, padding: 4 }}>
+                <button className="btn ghost" onClick={() => onChange(qty - st)}>−</button>
+                <b style={{ fontSize: 17 }}>{qty}{p.unit === 'dona' ? '' : ` ${p.unit}`}</b>
+                <button className="btn ghost" disabled={qty + st > left} onClick={() => onChange(qty + st)}>+</button>
+              </div>
+            ) : <button className="btn block" disabled={!open} onClick={() => onChange(1)}><I n="plus" size={16} /> Savatga</button>}
+          </div>
         </div>
       </div>
     </div>
