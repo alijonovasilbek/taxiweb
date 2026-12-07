@@ -89,7 +89,7 @@ def _dt(v):
 
 async def package_info(conn: asyncpg.Connection, user_id: int) -> dict:
     """To'lov turi: paketlar ro'yxati va haydovchining faol paketi (bo'lmasa — har buyurtma uchun to'laydi)."""
-    plans = await conn.fetch("SELECT id, days, price FROM fee_plans WHERE is_active ORDER BY days")
+    plans = await conn.fetch("SELECT id, days, price FROM fee_plans WHERE is_active AND kind='taxi' ORDER BY days")
     act = await active_package(conn, user_id)
     end = await package_end(conn, user_id)
     return {
@@ -254,7 +254,8 @@ async def admin_balances(search: str | None = None, page: int = Query(1, ge=1), 
                    EXISTS(SELECT 1 FROM drivers d WHERE d.telegram_id=u.telegram_id) AS is_driver,
                    (SELECT COUNT(*) FROM vehicles v WHERE v.owner_id=u.id) AS vehicles,
                    (SELECT MAX(created_at) FROM balance_tx b WHERE b.user_id=u.id) AS last_tx,
-                   (SELECT MAX(ends_at) FROM fee_subscriptions f WHERE f.user_id=u.id AND f.ends_at > NOW()) AS package_until
+                   (SELECT MAX(ends_at) FROM fee_subscriptions f WHERE f.user_id=u.id AND f.kind='taxi'
+                     AND f.ends_at > NOW()) AS package_until
             FROM users u WHERE {where} ORDER BY u.balance ASC, u.id DESC LIMIT $2 OFFSET $3""",
         search or None, limit, (page - 1) * limit)
     total = await conn.fetchval(f"SELECT COUNT(*) FROM users u WHERE {where}", search or None)
@@ -309,10 +310,10 @@ class PlanIn(BaseModel):
 @router.get("/admin/fee-plans")
 async def admin_plans(admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     rows = await conn.fetch(
-        """SELECT p.id, p.days, p.price, p.is_active,
+        """SELECT p.id, p.kind, p.days, p.price, p.is_active,
                   (SELECT COUNT(DISTINCT s.user_id) FROM fee_subscriptions s
                     WHERE s.plan_id=p.id AND s.ends_at > NOW()) AS active_users
-           FROM fee_plans p ORDER BY p.days""")
+           FROM fee_plans p ORDER BY p.kind DESC, p.days""")
     return {"items": [{**dict(r), "price": float(r["price"])} for r in rows]}
 
 

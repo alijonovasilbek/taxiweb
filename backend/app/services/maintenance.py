@@ -57,21 +57,29 @@ async def package_reminders() -> None:
         soon = await conn.fetch(
             """UPDATE fee_subscriptions s SET notified_soon=true
                WHERE NOT notified_soon AND ends_at > NOW() AND ends_at <= NOW() + INTERVAL '1 day'
-                 AND NOT EXISTS(SELECT 1 FROM fee_subscriptions n WHERE n.user_id=s.user_id AND n.ends_at > s.ends_at)
-               RETURNING user_id, ends_at""")
+                 AND NOT EXISTS(SELECT 1 FROM fee_subscriptions n WHERE n.user_id=s.user_id AND n.kind=s.kind
+                                AND n.ends_at > s.ends_at)
+               RETURNING user_id, ends_at, kind""")
         ended = await conn.fetch(
             """UPDATE fee_subscriptions s SET notified_end=true
                WHERE NOT notified_end AND ends_at <= NOW()
-                 AND NOT EXISTS(SELECT 1 FROM fee_subscriptions n WHERE n.user_id=s.user_id AND n.ends_at > s.ends_at)
-               RETURNING user_id""")
+                 AND NOT EXISTS(SELECT 1 FROM fee_subscriptions n WHERE n.user_id=s.user_id AND n.kind=s.kind
+                                AND n.ends_at > s.ends_at)
+               RETURNING user_id, kind""")
     for r in soon:
+        where = "do'kon kabineti → Balans" if r["kind"] == "market" else "Profil → Balans → To'lov turi"
         await notify(r["user_id"], "balance", "⏳ Paket tugayapti",
-                     f"Paketingiz {r['ends_at'].astimezone().strftime('%d.%m %H:%M')} da tugaydi. "
-                     "Uzaytirish uchun: Profil → Balans → To'lov turi.", {}, event="balance_changed")
+                     f"{'Do‘kon paketingiz' if r['kind'] == 'market' else 'Paketingiz'} "
+                     f"{r['ends_at'].astimezone().strftime('%d.%m %H:%M')} da tugaydi. Uzaytirish uchun: {where}.",
+                     {}, event="balance_changed")
     for r in ended:
-        await notify(r["user_id"], "balance", "Paket tugadi",
-                     "Endi har bir taksi buyurtmasi uchun xizmat haqi balansdan yechiladi. "
-                     "Yangi paket: Profil → Balans → To'lov turi.", {}, event="balance_changed")
+        if r["kind"] == "market":
+            text = ("Endi har bir yakunlangan bron uchun foiz balansdan yechiladi. "
+                    "Yangi paket: do'kon kabineti → Balans.")
+        else:
+            text = ("Endi har bir taksi buyurtmasi uchun xizmat haqi balansdan yechiladi. "
+                    "Yangi paket: Profil → Balans → To'lov turi.")
+        await notify(r["user_id"], "balance", "Paket tugadi", text, {}, event="balance_changed")
 
 
 async def cleanup() -> None:

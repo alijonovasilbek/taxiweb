@@ -133,7 +133,10 @@ async def charge_fees(conn: asyncpg.Connection, order: asyncpg.Record) -> None:
     """Yakunlangan buyurtma: do'kon egasidan foiz, platforma kuryeridan xizmat haqi. Bir marta (unikal indeks)."""
     try:
         owner = await conn.fetchval("SELECT owner_id FROM merchants WHERE id=$1", order["merchant_id"])
-        pct = await setting_num(conn, "market_fee_percent", "3")
+        from app.services.balance import active_package
+        # Do'kon paketi faol bo'lsa — foiz yechilmaydi
+        pct = Decimal(0) if await active_package(conn, owner, kind="market") else \
+            await setting_num(conn, "market_fee_percent", "3")
         fee = (Decimal(order["items_total"]) * pct / 100).quantize(Decimal(1), rounding=ROUND_HALF_UP)
         from app.socket_manager import sio
         if owner and fee > 0:

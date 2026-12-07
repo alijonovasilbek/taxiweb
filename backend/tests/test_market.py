@@ -3,7 +3,7 @@ yoki kuryer yetkazishi → xizmat haqlari, huquqlar va muddat tugashi."""
 from app import database
 from tests.test_authz import _me
 from tests.test_balance_chat import _admin, _sql
-from tests.test_services_flow import CHORTOQ, client, h, login, loop, run, taxi_vehicle  # noqa: F401
+from tests.test_services_flow import PNG, CHORTOQ, client, h, login, loop, run, taxi_vehicle  # noqa: F401
 
 SHOP = {"name": "Test do'kon", "address": "Chortoq, markaz", "lat": CHORTOQ["lat"], "lng": CHORTOQ["lng"],
         "work_from": "00:00", "work_to": "23:59", "pickup": True, "platform_delivery": True}
@@ -227,7 +227,9 @@ def test_pharmacy_section_is_separate_from_market(client):
     assert all(c["section"] == "pharmacy" for c in cats)
     market_cats = run(client.get("/api/market/categories", headers=h(buyer))).json()
     assert pharm_cat["id"] not in [c["id"] for c in market_cats]
-    pharmacy = _shop(client, owner, name="Test dorixona", category_id=pharm_cat["id"])
+    r = run(client.post("/api/market/shops", headers=h(owner), json={**SHOP, "category_id": pharm_cat["id"]}))
+    assert r.status_code == 422  # litsenziyasiz dorixona ochib bo'lmaydi
+    pharmacy = _shop(client, owner, name="Test dorixona", category_id=pharm_cat["id"], license_no="L-001")
     shop = _shop(client, owner)
     pill = _product(client, owner, pharmacy["id"], "Paratsetamol", 3000)
     bread = _product(client, owner, shop["id"], "Paratsetamol noni", 3000)
