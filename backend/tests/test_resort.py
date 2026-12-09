@@ -154,3 +154,50 @@ def test_admin_creates_resort_for_owner_by_phone(client):
                            json={**body, "owner_phone": "+998000000000"})).status_code == 404
     shops = run(client.get("/api/market/my-shops", headers=h(owner))).json()["shops"]
     assert shops[0]["section"] == "resort"
+
+
+def test_units_floor_plan_pick_auto_assign_and_move(client):
+    owner, guest, other = login(client, "Qavatchi"), login(client, "Mehmon1"), login(client, "Mehmon2")
+    mid = _resort(client, owner)["id"]
+    room = _room(client, owner, mid, quantity=99)
+    base = f"/api/resorts/shops/{mid}/units"
+    r = run(client.post(f"{base}/bulk", headers=h(owner), json={"room_id": room["id"], "floor_from": 2, "floor_to": 3, "per_floor": 3}))
+    assert r.status_code == 201 and r.json() == {"created": 6, "skipped": 0}
+    # Takror — o'tkazib yuboriladi; xona turi soni faol xonalarga tenglandi
+    assert run(client.post(f"{base}/bulk", headers=h(owner), json={"room_id": room["id"], "floor_from": 2, "floor_to": 2, "per_floor": 3})).json()["skipped"] == 3
+    # Boshqa korpusda ham 201-xona bo'lishi mumkin (raqam korpus ichida noyob)
+    lux = _room(client, owner, mid, name="Lyuks B", building="B")
+    rb = run(client.post(f"{base}/bulk", headers=h(owner), json={"room_id": lux["id"], "floor_from": 2, "floor_to": 2, "per_floor": 1}))
+    assert rb.json()["created"] == 1
+    units = [u for u in run(client.get(base, headers=h(owner))).json()["units"] if u["building"] == "A"]
+    assert sorted(u["number"] for u in units) == ["201", "202", "203", "301", "302", "303"]
+    assert all(u["building"] == "A" for u in units)
+    by = {u["number"]: u["id"] for u in units}
+    # 303 — ta'mirda (yopiq)
+    u303 = next(u for u in units if u["number"] == "303")
+    run(client.put(f"{base}/{u303['id']}", headers=h(owner), json={"room_id": room["id"], "number": "303", "floor": 3, "is_active": False}))
+    rooms = run(client.get(f"/api/resorts/{mid}/rooms", params={"check_in": _day(5), "check_out": _day(7)}, headers=h(guest))).json()
+    assert next(x for x in rooms if x["id"] == room["id"])["quantity"] == 5
+    # Mijoz aniq xonani tanlaydi
+    b = _book(client, guest, room["id"], 5, 7, unit_ids=[by["302"]])
+    assert b.status_code == 201, b.text
+    assert [u["number"] for u in b.json()["units"]] == ["302"]
+    # Shu xona band — ikkinchi mijoz ololmaydi; tanlamasa — tizim birinchi bo'sh xonani beradi
+    assert _book(client, other, room["id"], 6, 8, unit_ids=[by["302"]]).status_code == 409
+    auto = _book(client, other, room["id"], 6, 8).json()
+    assert [u["number"] for u in auto["units"]] == ["201"]
+    plan = run(client.get(f"/api/resorts/{mid}/units", params={"check_in": _day(6), "check_out": _day(7), "building": "A"})).json()
+    st = {u["number"]: u["status"] for u in plan["units"]}
+    assert st == {"301": "free", "302": "busy", "303": "closed", "201": "busy", "202": "free", "203": "free"}
+    assert [u["floor"] for u in plan["units"]][0] == 3  # yuqori qavat birinchi
+    # Egasi bronni boshqa xonaga o'tkazadi (band xonaga — yo'q)
+    mv = f"/api/resorts/shops/{mid}/bookings/{auto['id']}/units"
+    assert run(client.post(mv, headers=h(owner), json={"unit_ids": [by["302"]]})).status_code == 409
+    r = run(client.post(mv, headers=h(owner), json={"unit_ids": [by["203"]]}))
+    assert r.status_code == 200 and [u["number"] for u in r.json()["units"]] == ["203"]
+    # Faol bronli xonani o'chirib bo'lmaydi; bekor qilingach — bo'shaydi
+    assert run(client.delete(f"{base}/{by['302']}", headers=h(owner))).status_code == 409
+    run(client.post(f"/api/resorts/bookings/{b.json()['id']}/cancel", headers=h(guest), json={}))
+    assert run(client.delete(f"{base}/{by['302']}", headers=h(owner))).status_code == 200
+    lst = run(client.get(f"/api/resorts/shops/{mid}/bookings", headers=h(owner))).json()
+    assert next(x for x in lst if x["id"] == auto["id"])["unit_numbers"] == ["203"]

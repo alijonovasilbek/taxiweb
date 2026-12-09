@@ -368,7 +368,7 @@ async def save_plan(mid: int, body: PlanIn, admin=Depends(get_admin_user), conn:
 async def resort_bookings(status: str | None = Query(None, pattern="^(pending|confirmed|completed|rejected|cancelled)$"),
                           admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     rows = await conn.fetch(
-        """SELECT b.*, r.name AS room_name, m.name AS merchant_name, u.first_name AS client_name,
+        """SELECT b.*, r.name AS room_name, m.name AS merchant_name, u.first_name AS client_name, (SELECT array_agg(un.number ORDER BY un.number) FROM resort_units un WHERE un.id = ANY(b.unit_ids)) AS unit_numbers,
                   COALESCE(b.phone, u.phone) AS client_phone
            FROM resort_bookings b JOIN resort_rooms r ON r.id=b.room_id JOIN merchants m ON m.id=b.merchant_id
            JOIN users u ON u.id=b.client_id WHERE ($1::text IS NULL OR b.status=$1)

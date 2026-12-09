@@ -130,6 +130,31 @@ class BookingIn(BaseModel):
     rooms: int = Field(1, ge=1, le=10)
     phone: str | None = Field(None, max_length=20)
     comment: str | None = Field(None, max_length=500)
+    # Qavat sxemasidan tanlangan aniq xonalar (bo'sh bo'lsa — tizim bo'sh xonani o'zi beradi)
+    unit_ids: list[int] = Field(default_factory=list, max_length=10)
+
+
+class UnitIn(BaseModel):
+    room_id: int
+    number: str = Field(min_length=1, max_length=12)
+    floor: int = Field(1, ge=-3, le=60)
+    building: str | None = Field(None, max_length=40)
+    is_active: bool = True
+    note: str | None = Field(None, max_length=200)
+
+
+class UnitsBulkIn(BaseModel):
+    """Bir yo'la xonalar: masalan 2–4-qavat, har qavatda 10 ta → 201…210, 301…310, 401…410."""
+    room_id: int
+    building: str | None = Field(None, max_length=40)
+    floor_from: int = Field(ge=-3, le=60)
+    floor_to: int = Field(ge=-3, le=60)
+    per_floor: int = Field(ge=1, le=60)
+    start: int = Field(1, ge=0, le=99)
+
+
+class UnitsIn(BaseModel):
+    unit_ids: list[int] = Field(min_length=1, max_length=10)
 
 
 class NoteIn(BaseModel):
@@ -181,6 +206,34 @@ async def booked_rooms(conn, room_id: int, cin: date, cout: date, exclude: int |
              AND ($5::int IS NULL OR id <> $5)""", room_id, list(ACTIVE), cin, cout, exclude))
 
 
+async def busy_units(conn, mid: int, cin: date, cout: date, exclude: int | None = None) -> dict[int, int]:
+    """Sana oralig'ida band xonalar: {xona_id: bron_id} (pending/confirmed, kesishgan)."""
+    rows = await conn.fetch(
+        """SELECT u AS unit_id, id FROM resort_bookings, unnest(unit_ids) AS u
+           WHERE merchant_id=$1 AND status = ANY($2::text[]) AND check_in < $4 AND check_out > $3
+             AND ($5::int IS NULL OR id <> $5)""", mid, list(ACTIVE), cin, cout, exclude)
+    return {r["unit_id"]: r["id"] for r in rows}
+
+
+async def free_units(conn, room, cin: date, cout: date, exclude: int | None = None) -> list[asyncpg.Record]:
+    busy = await busy_units(conn, room["merchant_id"], cin, cout, exclude)
+    rows = await conn.fetch(
+        "SELECT * FROM resort_units WHERE room_id=$1 AND is_active ORDER BY floor, length(number), number", room["id"])
+    return [u for u in rows if u["id"] not in busy]
+
+
+async def has_units(conn, room_id: int) -> bool:
+    return bool(await conn.fetchval("SELECT EXISTS(SELECT 1 FROM resort_units WHERE room_id=$1)", room_id))
+
+
+async def sync_quantity(conn, room_id: int) -> None:
+    """Xona turida alohida xonalar bo'lsa — soni = faol xonalar soni."""
+    if await has_units(conn, room_id):
+        await conn.execute(
+            """UPDATE resort_rooms SET quantity=(SELECT COUNT(*) FROM resort_units WHERE room_id=$1 AND is_active)
+               WHERE id=$1""", room_id)
+
+
 def _check_dates(cin: date, cout: date) -> int:
     if cin < today():
         raise HTTPException(422, "Kelish sanasi o'tib ketgan")
@@ -213,6 +266,9 @@ async def _booking_full(conn, bid: int, viewer: str = "client") -> dict:
         raise HTTPException(404, "Bron topilmadi")
     d = row_to_dict(b)
     d["status_name"] = STATUS_NAMES.get(d["status"], d["status"])
+    d["units"] = rows_to_list(await conn.fetch(
+        """SELECT id, number, floor, building FROM resort_units WHERE id = ANY($1::int[])
+           ORDER BY floor, number""", list(b["unit_ids"] or [])))
     if viewer == "client":
         for k in ("client_name", "client_last", "client_phone"):
             d.pop(k, None)
@@ -280,6 +336,32 @@ async def resort_plan(mid: int, conn: asyncpg.Connection = Depends(get_db)):
     return {"id": m["id"], "name": m["name"], "plan": _plan(m["plan"]), "rooms": rooms}
 
 
+@router.get("/{mid}/units")
+async def resort_units(mid: int, check_in: date | None = None, check_out: date | None = None,
+                       building: str | None = Query(None, max_length=40), conn: asyncpg.Connection = Depends(get_db)):
+    """Qavat sxemasi: xonalar va sana oralig'idagi holati (free — bo'sh, busy — band, closed — yopiq).
+    Ochiq (3D xarita sahifasi tokensiz ishlaydi); kim bron qilgani ko'rsatilmaydi."""
+    await _resort(conn, mid)
+    cin = check_in or today()
+    cout = check_out or (cin + timedelta(days=1))
+    if cout <= cin or (cout - cin).days > 60:
+        raise HTTPException(422, "Sanalar noto'g'ri")
+    busy = await busy_units(conn, mid, cin, cout)
+    rows = await conn.fetch(
+        """SELECT u.id, u.number, u.floor, COALESCE(u.building, r.building) AS building, u.is_active,
+                  r.id AS room_id, r.name AS room_name, r.price, r.capacity
+           FROM resort_units u JOIN resort_rooms r ON r.id=u.room_id
+           WHERE u.merchant_id=$1 AND r.is_active AND ($2::text IS NULL OR COALESCE(u.building, r.building)=$2)
+           ORDER BY u.floor DESC, length(u.number), u.number""", mid, building)
+    units = []
+    for u in rows:
+        d = row_to_dict(u)
+        d["status"] = "closed" if not u["is_active"] else "busy" if u["id"] in busy else "free"
+        d.pop("is_active")
+        units.append(d)
+    return {"check_in": cin.isoformat(), "check_out": cout.isoformat(), "nights": (cout - cin).days, "units": units}
+
+
 _VIEW_CACHE: dict[str, str] = {}
 
 
@@ -320,6 +402,8 @@ async def resort_rooms(mid: int, check_in: date | None = None, check_out: date |
         r["fits"] = r["capacity"] >= guests
         if nights:
             r["free"] = max(0, r["quantity"] - await booked_rooms(conn, r["id"], check_in, check_out))
+            if await has_units(conn, r["id"]):
+                r["free"] = min(r["free"], len(await free_units(conn, r, check_in, check_out)))
             r["nights"] = nights
             r["total"] = float(Decimal(r["price"]) * nights)
     return rows
@@ -341,13 +425,30 @@ async def create_booking(body: BookingIn, user=Depends(current_user), conn: asyn
         if free < body.rooms:
             raise HTTPException(409, "Bu sanalarga bo'sh xona qolmadi" if free <= 0
                                 else f"Bu sanalarga faqat {free} ta bo'sh xona bor")
+        unit_ids: list[int] = []
+        if await has_units(conn, room["id"]):
+            fu = await free_units(conn, room, body.check_in, body.check_out)
+            if body.unit_ids:
+                want = list(dict.fromkeys(body.unit_ids))
+                if len(want) != body.rooms:
+                    raise HTTPException(422, "Tanlangan xonalar soni bron soniga teng bo'lsin")
+                ok = {u["id"] for u in fu}
+                if not set(want) <= ok:
+                    raise HTTPException(409, "Tanlangan xona bu sanalarda band — boshqasini tanlang")
+                unit_ids = want
+            else:
+                if len(fu) < body.rooms:
+                    raise HTTPException(409, "Bu sanalarga bo'sh xona qolmadi")
+                unit_ids = [u["id"] for u in fu[:body.rooms]]
+        elif body.unit_ids:
+            raise HTTPException(422, "Bu xona turida xona raqamlari kiritilmagan")
         total = Decimal(room["price"]) * nights * body.rooms
         b = await conn.fetchrow(
             """INSERT INTO resort_bookings(merchant_id, room_id, client_id, check_in, check_out, guests, rooms, nights,
-                   price, total, phone, comment)
-               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *""",
+                   price, total, phone, comment, unit_ids)
+               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *""",
             m["id"], room["id"], user["id"], body.check_in, body.check_out, body.guests, body.rooms, nights,
-            room["price"], total, body.phone or user.get("phone"), (body.comment or "").strip() or None)
+            room["price"], total, body.phone or user.get("phone"), (body.comment or "").strip() or None, unit_ids)
     await _emit(conn, b)
     await _notify_staff(conn, b, "🏨 Yangi bron",
                         f"#{b['id']} · {room['name']} × {b['rooms']} · {_dates(b)} ({nights} kecha), "
@@ -361,7 +462,7 @@ async def my_bookings(limit: int = Query(50, le=100), user=Depends(current_user)
                       conn: asyncpg.Connection = Depends(get_db)):
     rows = await conn.fetch(
         """SELECT b.id, b.status, b.check_in, b.check_out, b.nights, b.guests, b.rooms, b.total, b.created_at,
-                  (b.rating IS NOT NULL) AS rated, r.name AS room_name, r.image_url AS room_image,
+                  (b.rating IS NOT NULL) AS rated, r.name AS room_name, r.image_url AS room_image, (SELECT array_agg(un.number ORDER BY un.number) FROM resort_units un WHERE un.id = ANY(b.unit_ids)) AS unit_numbers,
                   m.id AS merchant_id, m.name AS merchant_name, m.logo_url
            FROM resort_bookings b JOIN resort_rooms r ON r.id=b.room_id JOIN merchants m ON m.id=b.merchant_id
            WHERE b.client_id=$1 ORDER BY b.created_at DESC LIMIT $2""", user["id"], limit)
@@ -466,6 +567,9 @@ async def update_room(mid: int, rid: int, body: RoomIn, user=Depends(current_use
                building=$9, is_active=$10, sort_order=$11 WHERE id=$1 AND merchant_id=$2 RETURNING *""",
         rid, mid, d["name"].strip(), d["description"], d["price"], d["capacity"], d["quantity"], d["amenities"],
         d["building"], d["is_active"], d["sort_order"])
+    if await has_units(conn, rid):
+        await sync_quantity(conn, rid)
+        r = await conn.fetchrow("SELECT * FROM resort_rooms WHERE id=$1", rid)
     return _room_out(r)
 
 
@@ -516,6 +620,117 @@ async def room_del_image(mid: int, rid: int, url: str = Query(..., max_length=25
     return _room_out(r)
 
 
+def _unit_number(floor: int, i: int) -> str:
+    return f"{floor}{i:02d}" if floor > 0 else f"{'P' if floor == 0 else 'B' + str(-floor)}-{i:02d}"
+
+
+@router.get("/shops/{mid}/units")
+async def shop_units(mid: int, day: date | None = None, user=Depends(current_user),
+                     conn: asyncpg.Connection = Depends(get_db)):
+    """Egasi uchun: barcha xonalar va tanlangan kundagi (yoki bugungi) bandlik — qaysi bron, kim."""
+    await _staff_resort(conn, mid, user)
+    d0 = day or today()
+    busy = await busy_units(conn, mid, d0, d0 + timedelta(days=1))
+    rows = await conn.fetch(
+        """SELECT u.*, COALESCE(u.building, r.building) AS building, r.name AS room_name
+           FROM resort_units u JOIN resort_rooms r ON r.id=u.room_id WHERE u.merchant_id=$1
+           ORDER BY COALESCE(u.building, r.building) NULLS LAST, u.floor DESC, length(u.number), u.number""", mid)
+    bids = list(set(busy.values()))
+    info = {b["id"]: b for b in await conn.fetch(
+        """SELECT b.id, b.status, b.check_in, b.check_out, u.first_name FROM resort_bookings b
+           JOIN users u ON u.id=b.client_id WHERE b.id = ANY($1::int[])""", bids)}
+    out = []
+    for u in rows:
+        d = row_to_dict(u)
+        bid = busy.get(u["id"])
+        d["status"] = "closed" if not u["is_active"] else "busy" if bid else "free"
+        if bid and bid in info:
+            b = info[bid]
+            d["booking"] = {"id": bid, "status": b["status"], "check_in": b["check_in"].isoformat(),
+                            "check_out": b["check_out"].isoformat(), "client_name": b["first_name"]}
+        out.append(d)
+    return {"day": d0.isoformat(), "units": out}
+
+
+async def _unit_room(conn, mid: int, room_id: int) -> asyncpg.Record:
+    return await _room(conn, mid, room_id)
+
+
+@router.post("/shops/{mid}/units/bulk", status_code=201)
+async def units_bulk(mid: int, body: UnitsBulkIn, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    await _staff_resort(conn, mid, user)
+    room = await _unit_room(conn, mid, body.room_id)
+    lo, hi = sorted((body.floor_from, body.floor_to))
+    want = [(f, _unit_number(f, body.start + i)) for f in range(lo, hi + 1) for i in range(body.per_floor)]
+    have = await conn.fetchval("SELECT COUNT(*) FROM resort_units WHERE merchant_id=$1", mid)
+    if have + len(want) > 2000:
+        raise HTTPException(422, "Bitta sanatoriyada 2000 tagacha xona")
+    building = (body.building or room["building"] or None)
+    created = 0
+    async with conn.transaction():
+        for floor, number in want:
+            ok = await conn.fetchval(
+                """INSERT INTO resort_units(merchant_id, room_id, building, floor, number) VALUES($1,$2,$3,$4,$5)
+                   ON CONFLICT DO NOTHING RETURNING id""", mid, room["id"], building, floor, number)
+            created += 1 if ok else 0
+        await sync_quantity(conn, room["id"])
+    return {"created": created, "skipped": len(want) - created}
+
+
+@router.post("/shops/{mid}/units", status_code=201)
+async def add_unit(mid: int, body: UnitIn, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    await _staff_resort(conn, mid, user)
+    room = await _unit_room(conn, mid, body.room_id)
+    try:
+        u = await conn.fetchrow(
+            """INSERT INTO resort_units(merchant_id, room_id, building, floor, number, is_active, note)
+               VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *""", mid, room["id"], body.building or room["building"],
+            body.floor, body.number.strip(), body.is_active, (body.note or "").strip() or None)
+    except asyncpg.UniqueViolationError:
+        raise HTTPException(409, f"Bu korpusda {body.number} raqamli xona allaqachon bor")
+    await sync_quantity(conn, room["id"])
+    return row_to_dict(u)
+
+
+@router.put("/shops/{mid}/units/{uid}")
+async def update_unit(mid: int, uid: int, body: UnitIn, user=Depends(current_user),
+                      conn: asyncpg.Connection = Depends(get_db)):
+    await _staff_resort(conn, mid, user)
+    old = await conn.fetchrow("SELECT * FROM resort_units WHERE id=$1 AND merchant_id=$2", uid, mid)
+    if not old:
+        raise HTTPException(404, "Xona topilmadi")
+    room = await _unit_room(conn, mid, body.room_id)
+    if room["id"] != old["room_id"] and await conn.fetchval(
+            """SELECT EXISTS(SELECT 1 FROM resort_bookings WHERE $1 = ANY(unit_ids) AND status = ANY($2::text[]))""",
+            uid, list(ACTIVE)):
+        raise HTTPException(409, "Bu xonada faol bron bor — turini keyin o'zgartiring")
+    try:
+        u = await conn.fetchrow(
+            """UPDATE resort_units SET room_id=$3, building=$4, floor=$5, number=$6, is_active=$7, note=$8
+               WHERE id=$1 AND merchant_id=$2 RETURNING *""", uid, mid, room["id"], body.building or room["building"],
+            body.floor, body.number.strip(), body.is_active, (body.note or "").strip() or None)
+    except asyncpg.UniqueViolationError:
+        raise HTTPException(409, f"Bu korpusda {body.number} raqamli xona allaqachon bor")
+    await sync_quantity(conn, old["room_id"])
+    await sync_quantity(conn, room["id"])
+    return row_to_dict(u)
+
+
+@router.delete("/shops/{mid}/units/{uid}")
+async def delete_unit(mid: int, uid: int, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    await _staff_resort(conn, mid, user)
+    u = await conn.fetchrow("SELECT * FROM resort_units WHERE id=$1 AND merchant_id=$2", uid, mid)
+    if not u:
+        raise HTTPException(404, "Xona topilmadi")
+    if await conn.fetchval(
+            """SELECT EXISTS(SELECT 1 FROM resort_bookings WHERE $1 = ANY(unit_ids) AND status = ANY($2::text[]))""",
+            uid, list(ACTIVE)):
+        raise HTTPException(409, "Bu xonada faol bron bor — avval bronni boshqa xonaga o'tkazing")
+    await conn.execute("DELETE FROM resort_units WHERE id=$1", uid)
+    await sync_quantity(conn, u["room_id"])
+    return {"success": True}
+
+
 @router.get("/shops/{mid}/plan")
 async def shop_plan(mid: int, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
     """Egasi o'z rejasini ko'radi (tahrirlashni admin qiladi) — korpusni xona turiga bog'lash uchun."""
@@ -531,7 +746,7 @@ async def shop_bookings(mid: int, status: str = Query("active", pattern="^(activ
     await _staff_resort(conn, mid, user)
     cond = {"active": "b.status = ANY($2::text[])", "done": "NOT (b.status = ANY($2::text[]))", "all": "$2::text[] IS NOT NULL"}
     rows = await conn.fetch(
-        f"""SELECT b.*, r.name AS room_name, u.first_name AS client_name, u.last_name AS client_last,
+        f"""SELECT b.*, r.name AS room_name, u.first_name AS client_name, u.last_name AS client_last, (SELECT array_agg(un.number ORDER BY un.number) FROM resort_units un WHERE un.id = ANY(b.unit_ids)) AS unit_numbers,
                    COALESCE(b.phone, u.phone) AS client_phone
             FROM resort_bookings b JOIN resort_rooms r ON r.id=b.room_id JOIN users u ON u.id=b.client_id
             WHERE b.merchant_id=$1 AND {cond[status]}
@@ -568,6 +783,25 @@ async def _move(conn, b, new: str, allowed: tuple[str, ...], note: str | None = 
         raise HTTPException(409, "Bron holati o'zgargan — sahifani yangilang")
     await _emit(conn, row)
     return row
+
+
+@router.post("/shops/{mid}/bookings/{bid}/units")
+async def shop_booking_units(mid: int, bid: int, body: UnitsIn, user=Depends(current_user),
+                             conn: asyncpg.Connection = Depends(get_db)):
+    """Bronga xonalarni biriktirish yoki almashtirish (shu xona turidan, shu sanalarda bo'sh)."""
+    async with conn.transaction():
+        b = await _shop_booking(conn, mid, bid, user)
+        if b["status"] not in ACTIVE:
+            raise HTTPException(409, "Faqat faol bron xonasini o'zgartirish mumkin")
+        room = await conn.fetchrow("SELECT * FROM resort_rooms WHERE id=$1 FOR UPDATE", b["room_id"])
+        want = list(dict.fromkeys(body.unit_ids))
+        if len(want) != b["rooms"]:
+            raise HTTPException(422, f"Bronda {b['rooms']} ta xona — shuncha xona tanlang")
+        ok = {u["id"] for u in await free_units(conn, room, b["check_in"], b["check_out"], exclude=bid)}
+        if not set(want) <= ok:
+            raise HTTPException(409, "Tanlangan xona bu sanalarda band yoki boshqa turga tegishli")
+        await conn.execute("UPDATE resort_bookings SET unit_ids=$2, updated_at=NOW() WHERE id=$1", bid, want)
+    return await _booking_full(conn, bid, viewer="staff")
 
 
 @router.post("/shops/{mid}/bookings/{bid}/confirm")

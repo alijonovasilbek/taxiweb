@@ -404,7 +404,7 @@ function ResortBookings() {
       <Table loading={loading} rows={rows} empty="Bronlar yo'q"
         columns={[
           { title: '#', render: (b) => b.id },
-          { title: 'Sanatoriya', render: (b) => <div><b>{b.merchant_name}</b><div className="muted" style={{ fontSize: 12 }}>{b.room_name} × {b.rooms}</div></div> },
+          { title: 'Sanatoriya', render: (b) => <div><b>{b.merchant_name}</b><div className="muted" style={{ fontSize: 12 }}>{b.room_name} × {b.rooms}{b.unit_numbers?.length ? ` · ${b.unit_numbers.join(', ')}-xona` : ''}</div></div> },
           { title: 'Mijoz', render: (b) => <Person id={b.client_id} name={b.client_name} sub={b.client_phone} /> },
           { title: 'Sanalar', render: (b) => <span>{day(b.check_in)} – {day(b.check_out)}<div className="faint" style={{ fontSize: 12 }}>{b.nights} kecha · {b.guests} kishi</div></span> },
           { title: 'Summa', render: (b) => fmtMoney(b.total) },

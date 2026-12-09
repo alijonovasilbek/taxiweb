@@ -8,7 +8,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView as RNWebView, type WebViewMessageEvent } from 'react-native-webview';
 
-import { useBuildingPick, viewUrl } from '../../../api/resort';
+import { useBuildingPick, viewUrl, type UnitPick } from '../../../api/resort';
 import { Icon, T } from '../../../components/ui';
 import { font, useTheme } from '../../../theme';
 
@@ -18,21 +18,25 @@ export default function ResortView() {
   const t = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
+  const { id, name, ci, co } = useLocalSearchParams<{ id: string; name?: string; ci?: string; co?: string }>();
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const onMessage = (e: WebViewMessageEvent) => {
-    let m: { type?: string; building?: string; label?: string | null };
+    let m: { type?: string; building?: string; label?: string | null; unit?: UnitPick };
     try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
     if (m.type === 'rooms' && m.building) {
       useBuildingPick.getState().set(m.building, m.label ?? null);
+      router.back();
+    } else if (m.type === 'unit' && m.unit) {
+      // Qavat sxemasidan aniq xona — sanatoriya sahifasida bron oynasi shu xona bilan ochiladi
+      useBuildingPick.getState().setUnit(m.unit);
       router.back();
     }
   };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <WebView
-        source={{ uri: viewUrl(Number(id), t.scheme === 'dark', insets.top + 56), headers: { 'ngrok-skip-browser-warning': '1' } }}
+        source={{ uri: viewUrl(Number(id), t.scheme === 'dark', insets.top + 56, ci, co), headers: { 'ngrok-skip-browser-warning': '1' } }}
         onMessage={onMessage}
         originWhitelist={['*']}
         javaScriptEnabled

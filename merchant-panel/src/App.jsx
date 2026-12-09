@@ -12,7 +12,7 @@ import { Apply, ShopSettings } from './pages/Shop';
 import Staff from './pages/Staff';
 import Stats from './pages/Stats';
 import Balance from './pages/Balance';
-import { ResortBookings, ResortMap, Rooms } from './pages/Resort';
+import { ResortBookings, ResortMap, Rooms, Units } from './pages/Resort';
 
 const SHOP_KEY = 'merchant_shop';
 
@@ -39,6 +39,7 @@ function Sidebar({ shops, shop, onPick, badge }) {
   const resort = shop?.section === 'resort';
   const items = resort ? [
     { path: '/', label: 'Bronlar', icon: 'calendar', badge },
+    { path: '/units', label: 'Xonalar', icon: 'hash' },
     { path: '/rooms', label: 'Xona turlari', icon: 'package' },
     { path: '/map', label: '3D xarita', icon: 'map' },
     owner && { path: '/settings', label: 'Sanatoriya', icon: 'shop' },
@@ -139,6 +140,7 @@ function Shell() {
           <Routes>
             <Route path="/" element={<ResortBookings shop={shop} tick={tick} onChange={load} />} />
             <Route path="/bookings/:bid" element={<ResortBookings shop={shop} tick={tick} onChange={load} />} />
+            <Route path="/units" element={<Units shop={shop} />} />
             <Route path="/rooms" element={<Rooms shop={shop} />} />
             <Route path="/map" element={<ResortMap shop={shop} />} />
             <Route path="/settings" element={<ShopSettings shop={shop} onSaved={load} />} />

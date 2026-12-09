@@ -19,6 +19,7 @@ export type Booking = {
   room_name: string; room_image: string | null; capacity?: number; building?: string | null;
   merchant_name: string; merchant_phone?: string | null; merchant_address?: string; lat?: number; lng?: number;
   logo_url: string | null; check_in_time?: string; check_out_time?: string; rated?: boolean;
+  units?: { id: number; number: string; floor: number; building: string | null }[]; unit_numbers?: string[] | null;
 };
 
 export const ACTIVE_BOOKING: BookingStatus[] = ['pending', 'confirmed'];
@@ -33,7 +34,8 @@ export const rk = {
 };
 
 /** 3D hudud xaritasi sahifasi (WebView) */
-export const viewUrl = (id: number, dark: boolean, top = 0) => `${API_URL}/api/resorts/${id}/view?top=${Math.round(top)}${dark ? '&dark=1' : ''}`;
+export const viewUrl = (id: number, dark: boolean, top = 0, cin?: string | null, cout?: string | null) =>
+  `${API_URL}/api/resorts/${id}/view?top=${Math.round(top)}${dark ? '&dark=1' : ''}${cin && cout ? `&ci=${cin}&co=${cout}` : ''}`;
 
 export function useRooms(id: number, cin: string | null, cout: string | null, guests: number) {
   return useQuery({
@@ -61,6 +63,18 @@ export const dayText = (s: string) => { const d = parseISO(s); return `${d.getDa
 export const nightsText = (n: number) => `${n} kecha`;
 
 /** 3D xaritada bino bosilganda — sanatoriya sahifasi shu bino xonalarini ko'rsatadi (qaytilganda o'qiladi) */
-export const useBuildingPick = create<{ building: string | null; label: string | null; set: (b: string | null, l?: string | null) => void }>((set) => ({
-  building: null, label: null, set: (building, label = null) => set({ building, label }),
+/** 3D xaritada qavat sxemasidan tanlangan aniq xona */
+export type UnitPick = { id: number; number: string; room_id: number; room_name: string; building: string };
+export const useBuildingPick = create<{
+  building: string | null; label: string | null; unit: UnitPick | null;
+  set: (b: string | null, l?: string | null) => void; setUnit: (u: UnitPick | null) => void;
+}>((set) => ({
+  building: null, label: null, unit: null,
+  set: (building, label = null) => set({ building, label }),
+  setUnit: (unit) => set({ unit }),
 }));
+/** Bron xonalari matni: «302, 303-xona» */
+export const unitsText = (b: Pick<Booking, 'units' | 'unit_numbers'>) => {
+  const n = b.units?.map((u) => u.number) ?? b.unit_numbers ?? [];
+  return n.length ? `${n.join(', ')}-xona` : '';
+};

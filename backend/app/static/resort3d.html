@@ -31,7 +31,7 @@
   #hint { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); background:rgba(0,0,0,.6); color:#fff;
     padding:8px 14px; border-radius:16px; font-size:13px; white-space:nowrap; transition:opacity .6s; pointer-events:none; }
   #card { position:absolute; left:10px; right:10px; bottom:10px; background:var(--card); border-radius:18px; padding:14px 16px;
-    box-shadow:0 8px 30px rgba(0,0,0,.25); display:none; max-height:45%; overflow:auto; }
+    box-shadow:0 8px 30px rgba(0,0,0,.25); display:none; max-height:58%; overflow:auto; }
   #card h3 { margin:0 0 2px; font-size:17px; }
   #card .t { color:var(--muted); font-size:13px; }
   #card .i { margin-top:8px; font-size:14px; line-height:1.4; white-space:pre-wrap; }
@@ -39,6 +39,17 @@
   #card .room b { white-space:nowrap; }
   #card .x { position:absolute; right:10px; top:10px; width:30px; height:30px; border-radius:15px; border:none;
     background:var(--line); color:var(--text); font-size:16px; cursor:pointer; }
+  #card .fl { display:flex; align-items:flex-start; gap:6px; margin-top:6px; }
+  #card .fl > span { line-height:34px; }
+  #card .fl > span { width:30px; flex:none; font-size:11px; color:var(--muted); font-weight:700; text-align:right; }
+  #card .cells { display:flex; gap:5px; flex-wrap:wrap; }
+  #card .u { min-width:44px; height:34px; padding:0 4px; border-radius:9px; border:2px solid transparent; font-size:13px; font-weight:800;
+    cursor:pointer; color:#fff; flex:none; }
+  #card .u.free { background:#22a356; } #card .u.busy { background:#e5484d; cursor:default; opacity:.9; }
+  #card .u.closed { background:#9a9aa2; cursor:default; } #card .u.on { border-color:var(--text); transform:scale(1.06); }
+  #card .lg { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:10px 0 2px; }
+  #card .lg i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:-1px; }
+  #card .pick { margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--line); font-size:14px; }
   #card .go { margin-top:10px; width:100%; height:42px; border:none; border-radius:21px; background:var(--brand); color:#fff;
     font-size:15px; font-weight:700; cursor:pointer; }
 </style>
@@ -57,6 +68,12 @@
 const TYPES = /*__TYPES__*/{};
 const Q = new URLSearchParams(location.search);
 const PREVIEW = Q.get('preview') === '1';
+// Ilova tanlagan sanalar (qavat sxemasida band/bo'sh shu oraliq bo'yicha); berilmasa — bugun
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const CI = ISO.test(Q.get('ci') || '') ? Q.get('ci') : null;
+// Ilova ichida ochilgan (bron qilish tugmasi bor); egasi kabinetida — faqat ko'rish (?pick=0)
+const PICK = Q.get('pick') !== '0';
+const CO = ISO.test(Q.get('co') || '') ? Q.get('co') : null;
 if (Q.get('dark') === '1') document.body.classList.add('dark');
 // Ilova o'z tugmalarini tepada ko'rsatadi — kompas va tugmalar pastroqqa suriladi (?top=piksel)
 const TOP = Math.min(200, Math.max(0, Number(Q.get('top')) || 0));
@@ -486,15 +503,49 @@ function start(THREE, OrbitControls) {
     const T = TYPES[o.type] || TYPES.other;
     const rooms = (data.rooms || []).filter((r) => r.building === o.id);
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    $('cardBody').innerHTML = `<h3>${esc(o.label || T.label)}</h3>
+    const head = `<h3>${esc(o.label || T.label)}</h3>
       <div class="t">${esc(T.label)}${T.kind === 'block' ? ` · ${Math.max(1, o.floors || 1)} qavat` : ''} · ${Math.round(o.w)}×${Math.round(o.d)} m</div>
-      ${o.info ? `<div class="i">${esc(o.info)}</div>` : ''}
-      ${rooms.map((r) => `<div class="room"><span>${esc(r.name)} · ${r.capacity} kishi</span><b>${money(r.price)}/kecha</b></div>`).join('')}
+      ${o.info ? `<div class="i">${esc(o.info)}</div>` : ''}`;
+    const typesHtml = `${rooms.map((r) => `<div class="room"><span>${esc(r.name)} · ${r.capacity} kishi</span><b>${money(r.price)}/kecha</b></div>`).join('')}
       ${rooms.length && !PREVIEW ? '<button class="go" id="goRooms">Xonalarni ko\'rish</button>' : ''}`;
+    const bindGo = () => {
+      const go = $('goRooms');
+      if (go) go.onclick = () => post({ type: 'rooms', building: o.id, label: o.label || null });
+    };
+    $('cardBody').innerHTML = head + (T.kind === 'block' && !PREVIEW ? '<div class="t" style="margin-top:10px">Xonalar yuklanmoqda…</div>' : typesHtml);
     $('card').style.display = 'block';
-    const go = $('goRooms');
-    if (go) go.onclick = () => post({ type: 'rooms', building: o.id, label: o.label || null });
+    bindGo();
     post({ type: 'object', id: o.id });
+    if (T.kind !== 'block' || PREVIEW) return;
+    // Qavat sxemasi: har bir xona — yashil (bo'sh), qizil (band), kulrang (yopiq)
+    const qs = new URLSearchParams({ building: o.id });
+    if (CI && CO) { qs.set('check_in', CI); qs.set('check_out', CO); }
+    fetch('units?' + qs, { headers: H }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
+      if (selected !== o) return;
+      if (!d.units.length) { $('cardBody').innerHTML = head + typesHtml; bindGo(); return; }
+      const floors = [...new Set(d.units.map((u) => u.floor))];
+      const n = (st) => d.units.filter((u) => u.status === st).length;
+      const day = (x) => { const [, m, dd] = x.split('-'); return `${Number(dd)}.${m}`; };
+      $('cardBody').innerHTML = head + `
+        <div class="lg"><span><i style="background:#22a356"></i>Bo'sh ${n('free')}</span><span><i style="background:#e5484d"></i>Band ${n('busy')}</span>
+          ${n('closed') ? `<span><i style="background:#9a9aa2"></i>Yopiq ${n('closed')}</span>` : ''}
+          <span>${CI ? `${day(d.check_in)}–${day(d.check_out)}` : 'bugun'}</span></div>
+        ${floors.map((f) => `<div class="fl"><span>${f > 0 ? f + '-q' : f === 0 ? 'P' : 'B' + (-f)}</span><div class="cells">${
+          d.units.filter((u) => u.floor === f).map((u) => `<button class="u ${u.status}" data-id="${u.id}" ${u.status === 'free' ? '' : 'disabled'}>${esc(u.number)}</button>`).join('')
+        }</div></div>`).join('')}
+        <div id="pick"></div>`;
+      $('cardBody').querySelectorAll('.u.free').forEach((btn) => {
+        btn.onclick = () => {
+          $('cardBody').querySelectorAll('.u.on').forEach((x) => x.classList.remove('on'));
+          btn.classList.add('on');
+          const u = d.units.find((x) => String(x.id) === btn.dataset.id);
+          $('pick').innerHTML = `<div class="pick"><b>${esc(u.number)}-xona</b> · ${esc(u.room_name)} · ${u.capacity} kishigacha<br><b>${money(u.price)}</b> / kecha</div>
+            ${PICK ? '<button class="go" id="goUnit">Shu xonani bron qilish</button>' : ''}`;
+          const g = $('goUnit');
+          if (g) g.onclick = () => post({ type: 'unit', unit: { id: u.id, number: u.number, room_id: u.room_id, room_name: u.room_name, building: o.id } });
+        };
+      });
+    }).catch(() => { if (selected === o) { $('cardBody').innerHTML = head + typesHtml; bindGo(); } });
   }
   $('cardX').onclick = () => select(null);
 

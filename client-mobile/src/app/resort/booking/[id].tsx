@@ -9,7 +9,7 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { api } from '../../../api/client';
 import { getSocket } from '../../../api/socket';
-import { BOOKING_TONE, dayText, iso, rk, useBooking } from '../../../api/resort';
+import { BOOKING_TONE, dayText, iso, rk, unitsText, useBooking } from '../../../api/resort';
 import { Thumb } from '../../../components/Thumb';
 import { Input } from '../../../components/form';
 import { BackHeader, Badge, Button, Card, ErrorNote, Icon, money, Screen, T } from '../../../components/ui';
@@ -77,7 +77,7 @@ export default function ResortBookingScreen() {
           <Thumb url={b.room_image || b.logo_url} icon="bed" size={56} />
           <View style={{ flex: 1, gap: 2 }}>
             <T style={{ fontFamily: font.heavy, fontSize: 16 }} numberOfLines={1}>{b.merchant_name}</T>
-            <T kind="small">{b.room_name} × {b.rooms}</T>
+            <T kind="small">{b.room_name} × {b.rooms}{unitsText(b) ? ` · ${unitsText(b)}` : ''}</T>
           </View>
           <Badge text={b.status_name} tone={BOOKING_TONE[b.status]} />
         </View>

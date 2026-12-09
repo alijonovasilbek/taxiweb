@@ -223,11 +223,17 @@ export function ResortPage() {
       if (e.data?.type === 'rooms' && e.data.building) {
         setView3d(false);
         setParams({ building: e.data.building, ...(e.data.label ? { label: e.data.label } : {}) }, { replace: true });
+      } else if (e.data?.type === 'unit' && e.data.unit) {
+        // Qavat sxemasidan aniq xona — bron oynasi shu xona bilan
+        const u = e.data.unit;
+        const r = (rooms || []).find((x) => x.id === u.room_id);
+        setView3d(false);
+        if (r) setPick({ room: r, need: 1, unit: u });
       }
     };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
-  }, [view3d, setParams]);
+  }, [view3d, setParams, rooms]);
   if (!m) return <Page title="Sanatoriya"><Spinner /></Page>;
   const list = (rooms || []).filter((r) => !building || r.building === building);
   const nights = nightsOf(cin, cout);
@@ -293,11 +299,11 @@ export function ResortPage() {
           </div>
         );
       })}
-      {pick && <BookModal resortId={resortId} room={pick.room} need={pick.need} cin={cin} cout={cout} guests={guests}
+      {pick && <BookModal resortId={resortId} room={pick.room} need={pick.need} unit={pick.unit} cin={cin} cout={cout} guests={guests}
         onClose={() => setPick(null)} onDone={(b) => navigate(`/resort/bookings/${b.id}`)} />}
       {view3d && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'var(--bg)' }}>
-          <iframe title="3D xarita" src={`/api/resorts/${m.id}/view?top=52${dark ? '&dark=1' : ''}`} style={{ width: '100%', height: '100%', border: 0, display: 'block' }} />
+          <iframe title="3D xarita" src={`/api/resorts/${m.id}/view?top=52${dark ? '&dark=1' : ''}${valid ? `&ci=${cin}&co=${cout}` : ''}`} style={{ width: '100%', height: '100%', border: 0, display: 'block' }} />
           <button className="close-btn" onClick={() => setView3d(false)}
             style={{ position: 'absolute', top: 'calc(12px + env(safe-area-inset-top))', left: 12, width: 44, height: 44, background: 'var(--card)', boxShadow: '0 4px 14px rgba(0,0,0,.2)' }}>
             <I n="back" size={22} />
@@ -308,10 +314,10 @@ export function ResortPage() {
   );
 }
 
-function BookModal({ resortId, room, need, cin, cout, guests, onClose, onDone }) {
+function BookModal({ resortId, room, need, unit, cin, cout, guests, onClose, onDone }) {
   const { toast } = useAppStore();
   const free = room.free ?? room.quantity;
-  const [count, setCount] = useState(Math.min(need, Math.max(1, free)));
+  const [count, setCount] = useState(unit ? 1 : Math.min(need, Math.max(1, free)));
   const [phone, setPhone] = useState('');
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -320,7 +326,7 @@ function BookModal({ resortId, room, need, cin, cout, guests, onClose, onDone })
     setBusy(true);
     try {
       const { data } = await api.post('/resorts/bookings', {
-        room_id: room.id, check_in: cin, check_out: cout, guests, rooms: count, phone: phone.trim() || null, comment: comment.trim() || null,
+        room_id: room.id, check_in: cin, check_out: cout, guests, rooms: count, unit_ids: unit ? [unit.id] : [], phone: phone.trim() || null, comment: comment.trim() || null,
       });
       toast('Bron yuborildi', 'Sanatoriya tasdiqlagach xabar olasiz');
       onDone(data);
@@ -332,14 +338,19 @@ function BookModal({ resortId, room, need, cin, cout, guests, onClose, onDone })
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h3 style={{ marginTop: 0 }}>{room.name}</h3>
         <div className="faint" style={{ marginBottom: 12 }}>{dayText(cin)} – {dayText(cout)} · {nights} kecha · {guests} kishi</div>
-        <div className="between" style={{ marginBottom: 12 }}>
+        {unit ? (
+          <div className="between card" style={{ background: 'var(--fill)', marginBottom: 12 }}>
+            <b>{unit.number}-xona · {unit.building} korpus</b>
+            {guests > room.capacity ? <span style={{ color: 'var(--red)', fontSize: 13 }}>{room.capacity} kishigacha</span> : null}
+          </div>
+        ) : <div className="between" style={{ marginBottom: 12 }}>
           <span>Xonalar soni</span>
           <span className="row" style={{ gap: 10 }}>
             <button className="close-btn" onClick={() => setCount(Math.max(need, count - 1))}>−</button>
             <b>{count}</b>
             <button className="close-btn" onClick={() => setCount(Math.min(Math.max(need, free), count + 1))}>+</button>
           </span>
-        </div>
+        </div>}
         <Field label="Telefon (ixtiyoriy)"><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" maxLength={20} placeholder="Profildagi raqam ishlatiladi" /></Field>
         <Field label="Izoh"><textarea className="input" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} placeholder="Kelish vaqti, istaklar…" /></Field>
         <div className="between card" style={{ background: 'var(--fill)' }}><span>Jami</span><b>{formatPrice(num(room.price) * nights * count)}</b></div>
@@ -364,7 +375,7 @@ export function ResortBookings() {
           <Thumb url={b.room_image || b.logo_url} size={48} />
           <div className="grow" style={{ minWidth: 0 }}>
             <div className="bold ellipsis">{b.merchant_name}</div>
-            <div className="faint ellipsis">{b.room_name} · {dayText(b.check_in)} – {dayText(b.check_out)}</div>
+            <div className="faint ellipsis">{b.room_name}{b.unit_numbers?.length ? ` (${b.unit_numbers.join(', ')}-xona)` : ''} · {dayText(b.check_in)} – {dayText(b.check_out)}</div>
           </div>
           <div style={{ textAlign: 'right' }}>
             <b>{formatPrice(b.total)}</b><br />
@@ -403,6 +414,7 @@ export function ResortBooking() {
   const canCancel = b.status === 'pending' || (b.status === 'confirmed' && !started);
   const rows = [
     ['Xona', `${b.room_name} × ${b.rooms}`],
+    ...(b.units?.length ? [['Xona raqami', b.units.map((u) => `${u.number}${u.building ? ` (${u.building})` : ''}`).join(', ')]] : []),
     ['Kelish', `${dayText(b.check_in)}, ${hm(b.check_in_time) || '14:00'} dan`],
     ['Ketish', `${dayText(b.check_out)}, ${hm(b.check_out_time) || '12:00'} gacha`],
     ['Mehmonlar', `${b.guests} kishi · ${b.nights} kecha`],

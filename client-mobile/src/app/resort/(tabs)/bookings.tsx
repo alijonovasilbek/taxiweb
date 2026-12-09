@@ -2,7 +2,7 @@
 import { useRouter } from 'expo-router';
 import { RefreshControl, View } from 'react-native';
 
-import { BOOKING_TONE, dayText, useBookings } from '../../../api/resort';
+import { BOOKING_TONE, dayText, unitsText, useBookings } from '../../../api/resort';
 import { Thumb } from '../../../components/Thumb';
 import { Badge, Card, Empty, money, Screen, T } from '../../../components/ui';
 import { font, useTheme } from '../../../theme';
@@ -22,7 +22,7 @@ export default function ResortBookings() {
             <Thumb url={b.room_image || b.logo_url} icon="bed" size={52} />
             <View style={{ flex: 1, gap: 2 }}>
               <T style={{ fontFamily: font.bold }} numberOfLines={1}>{b.merchant_name}</T>
-              <T kind="small" numberOfLines={1}>{b.room_name} · {dayText(b.check_in)} – {dayText(b.check_out)}</T>
+              <T kind="small" numberOfLines={1}>{b.room_name}{unitsText(b) ? ` (${unitsText(b)})` : ''} · {dayText(b.check_in)} – {dayText(b.check_out)}</T>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
               <T style={{ fontFamily: font.heavy }}>{money(b.total)}</T>

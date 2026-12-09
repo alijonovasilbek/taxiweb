@@ -4,13 +4,13 @@
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../../api/client';
 import { imageSrc, num, useMerchant } from '../../api/market';
-import { addDays, dayText, iso, MONTH_NAMES, nightsBetween, parseISO, rk, useBuildingPick, useRooms, type Booking, type Room } from '../../api/resort';
+import { addDays, dayText, iso, MONTH_NAMES, nightsBetween, parseISO, rk, useBuildingPick, useRooms, type Booking, type Room, type UnitPick } from '../../api/resort';
 import { Input } from '../../components/form';
 import { Cover } from '../../components/Thumb';
 import { Badge, Button, Empty, ErrorNote, Icon, money, T } from '../../components/ui';
@@ -30,13 +30,21 @@ export default function ResortScreen() {
   const [guests, setGuests] = useState(2);
   const [calendar, setCalendar] = useState(false);
   const [pick, setPick] = useState<Room | null>(null);
+  const [unit, setUnit] = useState<UnitPick | null>(null);
   const rooms = useRooms(mid, cin, cout, guests);
   const nights = nightsBetween(cin, cout);
   const [building, setBuilding] = useState<{ id: string; label: string | null } | null>(null);
   useFocusEffect(useCallback(() => {
     const cur = useBuildingPick.getState();
     if (cur.building) { setBuilding({ id: cur.building, label: cur.label }); cur.set(null); }
+    if (cur.unit) { setUnit(cur.unit); cur.setUnit(null); }
   }, []));
+  // 3D qavat sxemasidan xona tanlangan — xona turlari yuklangach bron oynasini ochamiz
+  useEffect(() => {
+    if (!unit || !rooms.data) return;
+    const r = rooms.data.find((x) => x.id === unit.room_id);
+    if (r) setPick(r); else setUnit(null);
+  }, [unit, rooms.data]);
   const list = useMemo(() => (rooms.data ?? []).filter((r) => !building || r.building === building.id), [rooms.data, building]);
 
   if (!m) {
@@ -69,7 +77,7 @@ export default function ResortScreen() {
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {m.has_plan ? (
-              <Pressable onPress={() => router.push({ pathname: '/resort/view/[id]', params: { id: String(m.id), name: m.name } })}
+              <Pressable onPress={() => router.push({ pathname: '/resort/view/[id]', params: { id: String(m.id), name: m.name, ci: cin, co: cout } })}
                 style={[s.action, { backgroundColor: t.ink, flex: 1.4 }]}>
                 <Icon n="cube" size={20} color={t.onInk} />
                 <Text style={[s.actionText, { color: t.onInk }]}>3D xarita</Text>
@@ -127,15 +135,15 @@ export default function ResortScreen() {
           {rooms.isLoading ? <T kind="muted">Yuklanmoqda…</T> : null}
           {rooms.error ? <ErrorNote error={rooms.error} /> : null}
           {rooms.data && list.length === 0 ? <Empty icon="bed" title="Xona topilmadi" text={building ? 'Bu binoda xona turi kiritilmagan' : "Sanatoriya hali xona turlarini qo'shmagan"} /> : null}
-          {list.map((r) => <RoomCard key={r.id} r={r} guests={guests} onPick={() => setPick(r)} />)}
+          {list.map((r) => <RoomCard key={r.id} r={r} guests={guests} onPick={() => { setUnit(null); setPick(r); }} />)}
         </View>
       </ScrollView>
 
       <RangeCalendar visible={calendar} start={cin} end={cout} onClose={() => setCalendar(false)}
         onDone={(a, b) => { setCin(a); setCout(b); setCalendar(false); }} />
       {pick ? (
-        <BookSheet room={pick} mid={mid} cin={cin} cout={cout} guests={guests} onClose={() => setPick(null)}
-          onBooked={(b) => { setPick(null); router.push({ pathname: '/resort/booking/[id]', params: { id: String(b.id) } }); }} />
+        <BookSheet room={pick} unit={unit} mid={mid} cin={cin} cout={cout} guests={guests} onClose={() => { setPick(null); setUnit(null); }}
+          onBooked={(b) => { setPick(null); setUnit(null); router.push({ pathname: '/resort/booking/[id]', params: { id: String(b.id) } }); }} />
       ) : null}
     </View>
   );
@@ -246,15 +254,15 @@ function RangeCalendar({ visible, start, end, onClose, onDone }: {
   );
 }
 
-function BookSheet({ room, mid, cin, cout, guests, onClose, onBooked }: {
-  room: Room; mid: number; cin: string; cout: string; guests: number; onClose: () => void; onBooked: (b: Booking) => void;
+function BookSheet({ room, unit, mid, cin, cout, guests, onClose, onBooked }: {
+  room: Room; unit: UnitPick | null; mid: number; cin: string; cout: string; guests: number; onClose: () => void; onBooked: (b: Booking) => void;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const free = room.free ?? room.quantity;
   const need = Math.max(1, Math.ceil(guests / Math.max(1, room.capacity)));
-  const [count, setCount] = useState(Math.min(need, Math.max(1, free)));
+  const [count, setCount] = useState(unit ? 1 : Math.min(need, Math.max(1, free)));
   const [phone, setPhone] = useState('');
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -267,7 +275,7 @@ function BookSheet({ room, mid, cin, cout, guests, onClose, onBooked }: {
     try {
       const b = await api<Booking>('/resorts/bookings', {
         method: 'POST',
-        body: { room_id: room.id, check_in: cin, check_out: cout, guests, rooms: count, phone: phone.trim() || null, comment: comment.trim() || null },
+        body: { room_id: room.id, check_in: cin, check_out: cout, guests, rooms: count, unit_ids: unit ? [unit.id] : [], phone: phone.trim() || null, comment: comment.trim() || null },
       });
       void qc.invalidateQueries({ queryKey: rk.bookings });
       void qc.invalidateQueries({ queryKey: ['resort-rooms', mid] });
@@ -284,10 +292,18 @@ function BookSheet({ room, mid, cin, cout, guests, onClose, onBooked }: {
       <View style={[s.sheet, { backgroundColor: t.card, paddingBottom: insets.bottom + 16, gap: 12 }]}>
         <T kind="h2">{room.name}</T>
         <T kind="muted">{dayText(cin)} – {dayText(cout)} · {nights} kecha · {guests} kishi</T>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <T style={{ flex: 1 }}>Xonalar soni</T>
-          <Stepper value={count} min={need} max={Math.max(need, free)} onChange={setCount} />
-        </View>
+        {unit ? (
+          <View style={[s.total, { backgroundColor: t.fill }]}>
+            <Icon n="bed" size={20} />
+            <T style={{ flex: 1, fontFamily: font.bold }}>{unit.number}-xona · {unit.building} korpus</T>
+            {guests > room.capacity ? <T kind="small" style={{ color: t.redInk }}>{room.capacity} kishigacha</T> : null}
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <T style={{ flex: 1 }}>Xonalar soni</T>
+            <Stepper value={count} min={need} max={Math.max(need, free)} onChange={setCount} />
+          </View>
+        )}
         <Input value={phone} onChangeText={setPhone} placeholder="Telefon (ixtiyoriy — profildagi raqam ishlatiladi)" keyboardType="phone-pad" maxLength={20} />
         <Input value={comment} onChangeText={setComment} placeholder="Izoh: kelish vaqti, istaklar…" multiline maxLength={500} />
         <View style={[s.total, { backgroundColor: t.fill }]}>
