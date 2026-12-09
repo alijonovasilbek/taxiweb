@@ -116,7 +116,7 @@ PLACE_KINDS = ("home", "work")
 @router.put("/me/places/{kind}")
 async def save_place(kind: str, body: SavedPlace, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
     if kind not in PLACE_KINDS:
-        raise HTTPException(400, "Faqat home yoki work")
+        raise HTTPException(400, "Faqat «Uy» yoki «Ish» manzili")
     row = await conn.fetchrow(
         "UPDATE users SET saved_places = saved_places || jsonb_build_object($2::text, $3::jsonb), updated_at=NOW() "
         "WHERE id=$1 RETURNING saved_places", user["id"], kind, json.dumps(body.model_dump()),
@@ -187,3 +187,21 @@ async def public_profile(user_id: int, user=Depends(current_user), conn: asyncpg
         user_id,
     )
     return {**dict(row), "vehicles": rows_to_list(vehicles), "reviews": [dict(r) for r in reviews]}
+
+
+# ── Akkauntni o'chirish (Google Play talabi) ───────────────────────────────
+@router.get("/me/delete-check")
+async def delete_check(user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    from app.services.account_delete import blockers
+    balance = await conn.fetchval("SELECT balance FROM users WHERE id=$1", user["id"])
+    return {"blockers": await blockers(conn, user["id"]), "balance": float(balance or 0)}
+
+
+@router.delete("/me")
+async def delete_me(user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    from app.services.account_delete import blockers, delete_account
+    b = await blockers(conn, user["id"])
+    if b:
+        raise HTTPException(409, "Avval yakunlang: " + "; ".join(b))
+    await delete_account(conn, user["id"])
+    return {"success": True}

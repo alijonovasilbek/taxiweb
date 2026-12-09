@@ -85,3 +85,29 @@ export async function pollTelegramLogin(code: string): Promise<'pending' | Token
   const detail = typeof r.data?.detail === 'string' ? r.data.detail : `Xatolik (${r.status})`;
   throw new ApiError(r.status, detail, r.data);
 }
+
+// ── SMS bilan kirish (Telegram'siz). Server sozlanmagan bo'lsa (methods.sms=false) — tugma ko'rinmaydi ──
+export async function loginMethods(): Promise<{ sms: boolean }> {
+  try {
+    return await api<{ sms: boolean }>('/auth/app/methods', { auth: false });
+  } catch {
+    return { sms: false };
+  }
+}
+
+export type SmsTicket = { phone: string; new_user: boolean; expires_in: number; resend_after: number };
+
+export async function smsStart(phone: string): Promise<SmsTicket> {
+  return api<SmsTicket>('/auth/app/sms/start', { method: 'POST', auth: false, body: { phone } });
+}
+
+export async function smsVerify(phone: string, code: string, firstName?: string): Promise<Tokens> {
+  return api<Tokens>('/auth/app/sms/verify', {
+    method: 'POST',
+    auth: false,
+    body: {
+      phone, code, first_name: firstName?.trim() || undefined,
+      device_id: await getDeviceId(), device_name: deviceName().slice(0, 120),
+    },
+  });
+}

@@ -10,13 +10,13 @@ router = APIRouter(prefix="/ratings", tags=["ratings"])
 @router.post("", status_code=201)
 async def create(body: RatingRequest, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
     if not (1 <= body.rating <= 5):
-        raise HTTPException(400, "Rating must be 1-5")
+        raise HTTPException(400, "Baho 1 dan 5 gacha bo'lishi kerak")
     order = await conn.fetchrow("SELECT * FROM orders WHERE id=$1 AND status='completed'", body.order_id)
     if not order:
-        raise HTTPException(400, "Order not completed")
+        raise HTTPException(400, "Buyurtma hali yakunlanmagan")
     existing = await conn.fetchrow("SELECT id FROM ratings WHERE order_id=$1 AND rater_id=$2", body.order_id, user["id"])
     if existing:
-        raise HTTPException(409, "Already rated")
+        raise HTTPException(409, "Siz allaqachon baho bergansiz")
 
     # Faqat shu buyurtma ishtirokchisi baho qo'ya oladi (begona odam reytingni buzolmasin)
     if body.target_role == "driver":

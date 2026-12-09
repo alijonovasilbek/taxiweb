@@ -190,7 +190,7 @@ async def accept_order(conn: asyncpg.Connection, order_id: int, driver_id: int):
             """UPDATE drivers SET is_on_ride=true
                WHERE id=$1 AND status='approved' AND is_online AND NOT is_on_ride RETURNING id""", driver_id)
         if not drv:
-            raise ValueError("Driver not available")
+            raise ValueError("Siz hozir buyurtma qabul qila olmaysiz (oflayn yoki band)")
         # Faqat shu haydovchiga taklif qilingan va muddati o'tmagan buyurtmani qabul qilish mumkin
         offer = await conn.fetchval(
             """UPDATE order_offers SET status='accepted', answered_at=NOW()
@@ -204,7 +204,7 @@ async def accept_order(conn: asyncpg.Connection, order_id: int, driver_id: int):
                    (SELECT user_id FROM drivers WHERE id=$1), -1)
                RETURNING *""", driver_id, order_id)
         if not row:
-            raise ValueError("Order not available")  # tranzaksiya bekor → haydovchi band qilinmaydi
+            raise ValueError("Bu buyurtma boshqa haydovchiga o'tib ketdi yoki bekor qilindi")  # tranzaksiya bekor → haydovchi band qilinmaydi
     _wake(order_id)
 
     driver = await conn.fetchrow("SELECT * FROM drivers WHERE id=$1", driver_id)

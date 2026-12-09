@@ -296,3 +296,33 @@ async def provider_home(user=Depends(current_user), conn: asyncpg.Connection = D
         "unread_notifications": unread,
         "active_deliveries": active_deliveries,
     }
+
+
+# ── Google Play: akkauntni o'chirish bo'yicha ochiq sahifa (ilovasiz ham so'rov qoldirish yo'li) ──
+_DELETE_PAGE = """<!doctype html><html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Chortoq — akkauntni o'chirish</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:28px 18px;color:#1f1a1c;line-height:1.55}
+h1{color:#8c1d40;font-size:24px}h2{font-size:17px;margin-top:26px}li{margin:6px 0}.box{background:#f6eef1;border-radius:12px;padding:14px 16px}</style>
+</head><body>
+<h1>Chortoq — akkauntni o'chirish</h1>
+<p>«Chortoq» va «Chortoq Haydovchi» ilovalaridagi akkauntingizni va shaxsiy ma'lumotlaringizni o'chirishingiz mumkin.</p>
+<h2>1-usul: ilovaning o'zida</h2>
+<ol><li>Ilovani oching → <b>Profil</b>.</li><li>Pastda <b>«Akkauntni o'chirish»</b> ni bosing.</li><li>Tasdiqlang. Akkaunt darhol o'chiriladi.</li></ol>
+<h2>2-usul: ilovasiz</h2>
+<p class="box">Telegram'da <b>@__BOT__</b> botiga <b>«Akkauntimni o'chiring»</b> deb, ro'yxatdan o'tgan telefon raqamingiz bilan yozing.
+So'rov 7 kun ichida bajariladi.</p>
+<h2>Nima o'chiriladi</h2>
+<ul><li>Ism, telefon raqami, Telegram ma'lumotlari, login va parol</li><li>Saqlangan manzillar, joylashuv, sozlamalar</li>
+<li>Yuklangan hujjatlar va transport ma'lumotlari</li><li>Qurilmalar va bildirishnoma kalitlari</li></ul>
+<h2>Nima saqlanib qoladi</h2>
+<p>Yakunlangan buyurtmalar va to'lovlar yozuvi (ismsiz, «O'chirilgan foydalanuvchi» nomi bilan) — soliq va buxgalteriya hisobi uchun
+qonunda belgilangan muddatgacha. Balansdagi mablag' qaytarilmaydi — o'chirishdan oldin foydalaning.</p>
+</body></html>"""
+
+
+@router.get("/account-delete", include_in_schema=False)
+async def account_delete_page():
+    from fastapi.responses import HTMLResponse
+    from app.config import settings
+    bot = (getattr(settings, "bot_username", "") or "chortoqgotaxibot").lstrip("@")
+    return HTMLResponse(_DELETE_PAGE.replace("__BOT__", bot), headers={"Cache-Control": "public, max-age=3600"})

@@ -14,7 +14,7 @@ async def payme_create(body: PaymentCreateRequest, user=Depends(get_current_user
     # Faqat buyurtma egasi (yo'lovchi) to'lov havolasini yarata oladi
     order = await conn.fetchrow("SELECT * FROM orders WHERE id=$1 AND passenger_id=$2", body.order_id, user["id"])
     if not order:
-        raise HTTPException(404, "Order not found")
+        raise HTTPException(404, "Buyurtma topilmadi")
     amount = round(float(order["estimated_price"]) * 100)
     import json, base64
     params = base64.b64encode(json.dumps({"m": settings.payme_merchant_id, "ac": {"order_id": body.order_id}, "a": amount}).encode()).decode()
@@ -35,7 +35,7 @@ async def click_create(body: PaymentCreateRequest, user=Depends(get_current_user
     order = await conn.fetchrow("SELECT estimated_price FROM orders WHERE id=$1 AND passenger_id=$2",
                                 body.order_id, user["id"])
     if not order:
-        raise HTTPException(404, "Order not found")
+        raise HTTPException(404, "Buyurtma topilmadi")
     url = (f"https://my.click.uz/services/pay?service_id={settings.click_service_id}"
            f"&merchant_id={settings.click_merchant_id}"
            f"&amount={order['estimated_price']}&transaction_param={body.order_id}")
@@ -55,7 +55,7 @@ async def telegram_create(body: PaymentCreateRequest, user=Depends(get_current_u
     # Faqat buyurtma egasi (yo'lovchi) to'lov havolasini yarata oladi
     order = await conn.fetchrow("SELECT * FROM orders WHERE id=$1 AND passenger_id=$2", body.order_id, user["id"])
     if not order:
-        raise HTTPException(404, "Order not found")
+        raise HTTPException(404, "Buyurtma topilmadi")
     return {"order_id": body.order_id, "amount": float(order["estimated_price"]), "currency": "UZS"}
 
 

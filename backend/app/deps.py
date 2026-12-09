@@ -14,6 +14,8 @@ async def get_user_row(payload: dict, conn: asyncpg.Connection) -> asyncpg.Recor
         row = await conn.fetchrow("SELECT * FROM users WHERE telegram_id=$1", payload["telegram_id"])
     if not row:
         raise HTTPException(401, "Foydalanuvchi topilmadi")
+    if row.get("deleted_at"):
+        raise HTTPException(401, "Akkaunt o'chirilgan")
     if row["is_blocked"]:
         raise HTTPException(403, "Hisobingiz bloklangan")
     return row

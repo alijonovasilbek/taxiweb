@@ -82,7 +82,7 @@ async def update_driver_credentials(driver_id: int, body: dict, admin=Depends(ge
         driver_id, driver_login, hash_password(password),
     )
     if not row:
-        raise HTTPException(404, "Not found")
+        raise HTTPException(404, "Topilmadi")
     return serialize_driver(row)
 
 
@@ -90,7 +90,7 @@ async def update_driver_credentials(driver_id: int, body: dict, admin=Depends(ge
 async def get_driver(driver_id: int, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     row = await conn.fetchrow("SELECT * FROM drivers WHERE id=$1", driver_id)
     if not row:
-        raise HTTPException(404, "Not found")
+        raise HTTPException(404, "Topilmadi")
     count = await conn.fetchval("SELECT COUNT(*) FROM orders WHERE driver_id=$1", driver_id)
     return {**serialize_driver(row), "total_rides_count": count}
 

@@ -100,10 +100,10 @@ async def driver_active(user=Depends(get_current_user), conn: asyncpg.Connection
 async def get_by_id(order_id: int, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
     row = await conn.fetchrow("SELECT * FROM orders WHERE id=$1", order_id)
     if not row:
-        raise HTTPException(404, "Order not found")
+        raise HTTPException(404, "Buyurtma topilmadi")
     driver_id = await _driver_id(conn, user)
     if row["passenger_id"] != user.get("id") and (not driver_id or row["driver_id"] != driver_id):
-        raise HTTPException(404, "Order not found")  # boshqaning buyurtmasi borligini ham oshkor qilmaymiz
+        raise HTTPException(404, "Buyurtma topilmadi")  # boshqaning buyurtmasi borligini ham oshkor qilmaymiz
     return await _with_driver(conn, row)
 
 
@@ -135,7 +135,7 @@ async def _with_driver(conn: asyncpg.Connection, row) -> dict:
 async def accept(order_id: int, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
     driver = await conn.fetchrow("SELECT * FROM drivers WHERE telegram_id=$1", user.get("telegram_id"))
     if not driver:
-        raise HTTPException(404, "Driver not found")
+        raise HTTPException(404, "Haydovchi topilmadi")
     await ensure_enabled(conn, "taxi")
     try:
         await accept_order(conn, order_id, driver["id"])
@@ -157,7 +157,7 @@ async def reject(order_id: int, body: CancelOrderRequest, user=Depends(get_curre
 async def arrived(order_id: int, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
     driver = await conn.fetchrow("SELECT id FROM drivers WHERE telegram_id=$1", user.get("telegram_id"))
     if not driver:
-        raise HTTPException(404, "Driver not found")
+        raise HTTPException(404, "Haydovchi topilmadi")
     row = await conn.fetchrow(
         "UPDATE orders SET status='driver_arrived',arrived_at=NOW() WHERE id=$1 AND driver_id=$2 RETURNING passenger_id",
         order_id, driver["id"],
@@ -173,7 +173,7 @@ async def arrived(order_id: int, user=Depends(get_current_user), conn: asyncpg.C
 async def start_ride(order_id: int, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
     driver = await conn.fetchrow("SELECT id FROM drivers WHERE telegram_id=$1", user.get("telegram_id"))
     if not driver:
-        raise HTTPException(404, "Driver not found")
+        raise HTTPException(404, "Haydovchi topilmadi")
     row = await conn.fetchrow(
         "UPDATE orders SET status='in_progress',started_at=NOW() WHERE id=$1 AND driver_id=$2 RETURNING passenger_id",
         order_id, driver["id"],
@@ -189,7 +189,7 @@ async def start_ride(order_id: int, user=Depends(get_current_user), conn: asyncp
 async def complete(order_id: int, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
     driver = await conn.fetchrow("SELECT id FROM drivers WHERE telegram_id=$1", user.get("telegram_id"))
     if not driver:
-        raise HTTPException(404, "Driver not found")
+        raise HTTPException(404, "Haydovchi topilmadi")
     await complete_order(conn, order_id, driver["id"])
     return {"success": True}
 
@@ -209,7 +209,7 @@ async def cancel(order_id: int, body: CancelOrderRequest, as_driver: bool = Fals
     if cancelled_by == "driver":
         driver = await conn.fetchrow("SELECT id FROM drivers WHERE telegram_id=$1", user.get("telegram_id"))
         if not driver:
-            raise HTTPException(404, "Driver not found")
+            raise HTTPException(404, "Haydovchi topilmadi")
         row = await conn.fetchrow(
             """UPDATE orders
                SET status='cancelled', cancelled_at=NOW(), cancel_reason=$2, cancel_reason_code=$4, cancelled_by='driver'
@@ -231,7 +231,7 @@ async def cancel(order_id: int, body: CancelOrderRequest, as_driver: bool = Fals
         )
 
     if not row:
-        raise HTTPException(409, "Order cannot be cancelled")
+        raise HTTPException(409, "Bu buyurtmani endi bekor qilib bo'lmaydi")
 
     await close_offers(conn, order_id)
     if row["driver_id"]:

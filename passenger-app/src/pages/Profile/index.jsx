@@ -7,6 +7,7 @@ import { Field, NavBar, Toggle, ModeSwitch } from '../../components/ui';
 import { I, ServiceIcon } from '../../components/icons';
 import { apiError } from '../../utils/formatters';
 import { usePhoneShare } from '../../hooks/usePhoneShare';
+import { ask, say } from '../../utils/dialog';
 
 const SQ = {
   bell: '#ff3b30', truck: '#8c1c3a', calendar: '#ff9500', provider: '#c98a1f', star: '#ffcc00', taxi: '#34c759',
@@ -200,8 +201,42 @@ export default function Profile() {
           <Field label="O'zim haqimda"><textarea className="textarea" value={form.bio} placeholder="Tajriba, xizmatlar..." onChange={(e) => setForm({ ...form, bio: e.target.value })} /></Field>
           <button className="btn block" disabled={saving} onClick={save}>{saving ? 'Saqlanmoqda...' : 'Saqlash'}</button>
         </div>
+
+        <DeleteAccount />
       </div>
       <NavBar />
     </div>
+  );
+}
+
+
+/** Akkauntni o'chirish: avval to'sqinliklar tekshiriladi, ikki marta tasdiq, keyin Mini App yopiladi. */
+function DeleteAccount() {
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const { data: c } = await api.get('/users/me/delete-check');
+      if (c.blockers.length) { await say(`Hozir o'chirib bo'lmaydi. Avval yakunlang:\n• ${c.blockers.join('\n• ')}`); return; }
+      const money = c.balance > 0 ? ` Balansdagi ${Math.round(c.balance).toLocaleString('ru-RU')} so'm qaytarilmaydi.` : '';
+      if (!(await ask(`Ism, telefon, saqlangan manzillar, hujjatlar va transport ma'lumotlari o'chiriladi. Qaytarib bo'lmaydi.${money}`))) return;
+      if (!(await ask("Ishonchingiz komilmi? Akkaunt butunlay o'chiriladi."))) return;
+      await api.delete('/users/me');
+      await say("Akkaunt o'chirildi.");
+      const w = window.Telegram?.WebApp;
+      if (w?.close) w.close(); else window.location.reload();
+    } catch (e) {
+      await say(apiError(e));
+    } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <div className="section-title">Akkaunt</div>
+      <div className="card">
+        <button className="btn block" style={{ background: 'transparent', color: 'var(--red)', border: '1.5px solid var(--red)' }}
+          disabled={busy} onClick={run}>{busy ? 'Tekshirilmoqda...' : "Akkauntni o'chirish"}</button>
+        <div className="hint" style={{ marginTop: 6 }}>Shaxsiy ma'lumotlaringiz o'chiriladi. Yakunlangan buyurtmalar tarixi ismsiz saqlanadi.</div>
+      </div>
+    </>
   );
 }

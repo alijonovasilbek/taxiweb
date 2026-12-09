@@ -19,7 +19,7 @@ def verify_webapp_data(raw: str, max_age: int = 300) -> dict:
     params = dict(parse_qsl(raw, keep_blank_values=True))
     received_hash = params.pop("hash", None)
     if not received_hash:
-        raise HTTPException(status_code=401, detail="No hash in initData")
+        raise HTTPException(status_code=401, detail="Telegram ma'lumotlari noto'g'ri")
 
     try:
         auth_date = int(params.get("auth_date", 0))
@@ -89,7 +89,7 @@ def decode_token(token: str, secret: str | None = None) -> dict:
     try:
         return jwt.decode(token, secret or settings.jwt_secret, algorithms=["HS256"])
     except JWTError:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+        raise HTTPException(status_code=401, detail="Sessiya tugagan. Qaytadan kiring")
 
 
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)) -> dict:
@@ -115,5 +115,5 @@ async def get_admin_user(credentials: HTTPAuthorizationCredentials = Depends(bea
     secret = settings.admin_jwt_secret or settings.jwt_secret
     payload = decode_token(credentials.credentials, secret)
     if payload.get("telegram_id") not in settings.admin_ids:
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=403, detail="Ruxsat yo'q")
     return payload

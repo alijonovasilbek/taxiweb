@@ -63,6 +63,17 @@ ADMIN_TELEGRAM_IDS=...
 YANDEX_MAPS_API_KEY=...
 YANDEX_GEOCODER_API_KEY=...
 DEV_MODE=false
+
+# SMS bilan kirish (Eskiz.uz). Bo'sh qolsa — ilovada SMS tugmasi ko'rinmaydi
+SMS_PROVIDER=eskiz
+ESKIZ_EMAIL=...
+ESKIZ_PASSWORD=...
+ESKIZ_FROM=4546
+# Eskiz'da shablon sifatida tasdiqlatiladi — matn aynan shu bo'lsin
+SMS_LOGIN_TEXT=Chortoq ilovasiga kirish kodi: {code}. Kodni hech kimga bermang.
+
+# Xatolarni kuzatish (ixtiyoriy): sentry.io → loyiha → DSN
+SENTRY_DSN=
 ```
 
 - Sirlarni har safar yangidan yarating (`openssl rand -hex 64`); lokal kompyuterdagi qiymatlarni ko'chirmang.
@@ -131,6 +142,10 @@ crontab -e
 
 Zaxiralarni vaqti-vaqti bilan serverdan tashqariga ham ko'chirib turing.
 
+**Hozirgi Oracle serverda (Docker'siz)** — systemd taymer: `chortoq-backup.timer` har kuni 03:00 (Toshkent)
+`/opt/chortoq/backup.sh` ni ishga tushiradi → `/opt/chortoq/backups/db-*.dump` va `uploads-*.tgz`, 14 kun saqlanadi.
+Qo'lda: `sudo systemctl start chortoq-backup`. Tiklash: `sudo cat db-….dump | sudo -u postgres pg_restore -d <yangi_baza>`.
+
 ## 10. Ishga tushirishdan oldingi ro'yxat
 
 - [ ] `DEV_MODE=false` (prod faylida majburan o'chiq)
@@ -140,3 +155,5 @@ Zaxiralarni vaqti-vaqti bilan serverdan tashqariga ham ko'chirib turing.
 - [ ] BotFather'da Mini App URL yangilangan, lokal backend shu token bilan o'chirilgan
 - [ ] Android APK'lar yangi `API_URL` bilan qayta yig'ilgan
 - [ ] Zaxira cron ishlayapti (`ls /opt/backups` ertasi kuni)
+- [ ] Eskiz.uz: akkaunt, shablon tasdiqlangan, `SMS_PROVIDER=eskiz` — kirish ekranida «Telefon raqam (SMS)» tugmasi chiqadi
+- [ ] Google Play → «Data safety» → akkauntni o'chirish havolasi: `https://<domen>/api/account-delete`

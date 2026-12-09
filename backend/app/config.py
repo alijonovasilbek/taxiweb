@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     telegram_bot_token: str
     telegram_payment_token: str = ""
 
+    # SMS bilan kirish (Eskiz.uz). Bo'sh bo'lsa — ilovada SMS tugmasi ko'rinmaydi
+    sms_provider: str = ""          # "eskiz"
+    eskiz_email: str = ""
+    eskiz_password: str = ""
+    eskiz_from: str = "4546"
+    # Eskiz shablonni oldindan tasdiqlaydi — matn aynan shunday bo'lishi kerak ({code} o'rniga kod qo'yiladi)
+    sms_login_text: str = "Chortoq ilovasiga kirish kodi: {code}. Kodni hech kimga bermang."
+
     yandex_maps_api_key: str = ""
     yandex_geocoder_api_key: str = ""
     yandex_router_api_key: str = ""

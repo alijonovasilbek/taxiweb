@@ -20,7 +20,7 @@ async def get_active_tariff(conn: asyncpg.Connection, tariff_id: int | None = No
         return dict(row)
     row = await conn.fetchrow("SELECT * FROM tariffs WHERE is_active ORDER BY sort_order, level, id LIMIT 1")
     if not row:
-        raise ValueError("No active tariff configured")
+        raise ValueError("Taksi tarifi sozlanmagan")
     return dict(row)
 
 

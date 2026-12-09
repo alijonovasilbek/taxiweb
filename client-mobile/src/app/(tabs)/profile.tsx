@@ -7,6 +7,7 @@ import { api } from '../../api/client';
 import { useCredentials, useMe, useSessions } from '../../api/hooks';
 import { Field, Input } from '../../components/form';
 import { Button, Card, ErrorNote, Icon, Row, Screen, T } from '../../components/ui';
+import { DeleteAccountRow } from '../../components/DeleteAccount';
 import { DRIVER_APP_URL, SUPPORT } from '../../config';
 import { appVersion } from '../../lib/device';
 import { useAuth } from '../../store/auth';
@@ -83,6 +84,7 @@ export default function Profile() {
 
       <Card>
         <Row icon="logout" title="Chiqish" tint={t.red} onPress={() => confirmLogout(false)} />
+        <DeleteAccountRow />
       </Card>
 
       <View style={{ alignItems: 'center', gap: 4, marginTop: 8 }}>

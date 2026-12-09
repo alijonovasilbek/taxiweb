@@ -35,7 +35,7 @@ async def register(body: DriverRegisterRequest, user=Depends(get_current_user), 
     tg_id = user.get("telegram_id")
     existing = await conn.fetchrow("SELECT id FROM drivers WHERE telegram_id=$1", tg_id)
     if existing:
-        raise HTTPException(409, "Already registered")
+        raise HTTPException(409, "Siz allaqachon ro'yxatdan o'tgansiz")
 
     user_row = await conn.fetchrow("SELECT id FROM users WHERE telegram_id=$1", tg_id)
     user_id = user_row["id"] if user_row else None
@@ -60,7 +60,7 @@ async def register(body: DriverRegisterRequest, user=Depends(get_current_user), 
 async def get_me(user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
     row = await get_driver_row(conn, user)
     if not row:
-        raise HTTPException(404, "Driver not found")
+        raise HTTPException(404, "Haydovchi topilmadi")
     tariff = await conn.fetchval("SELECT name FROM tariffs WHERE id=$1", row["tariff_id"]) if row["tariff_id"] else None
     return {**serialize_driver(row), "tariff_name": tariff or "Ekonom"}
 
@@ -69,7 +69,7 @@ async def get_me(user=Depends(get_current_user), conn: asyncpg.Connection = Depe
 async def update_status(body: DriverStatusRequest, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
     driver = await get_driver_row(conn, user)
     if not driver or driver["status"] != "approved":
-        raise HTTPException(403, "Not approved")
+        raise HTTPException(403, "Haydovchi hali tasdiqlanmagan")
     if body.is_online:
         from app.services.service_switch import ensure_enabled
         await ensure_enabled(conn, "taxi")
@@ -89,7 +89,7 @@ async def update_status(body: DriverStatusRequest, user=Depends(get_current_user
 async def get_earnings(user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
     driver = await get_driver_row(conn, user)
     if not driver:
-        raise HTTPException(404, "Driver not found")
+        raise HTTPException(404, "Haydovchi topilmadi")
     did = driver["id"]
     # Oxirgi 7 kun (bugun bilan): har kunning daromadi va safarlari — "Daromad" ekranidagi ustunlar
     days = {r["d"]: r for r in await conn.fetch(
@@ -124,7 +124,7 @@ async def get_earnings(user=Depends(get_current_user), conn: asyncpg.Connection 
 async def get_rides(user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
     driver = await get_driver_row(conn, user)
     if not driver:
-        raise HTTPException(404, "Driver not found")
+        raise HTTPException(404, "Haydovchi topilmadi")
     rows = await conn.fetch("SELECT * FROM orders WHERE driver_id=$1 ORDER BY created_at DESC LIMIT 50", driver["id"])
     return [dict(r) for r in rows]
 
@@ -139,7 +139,7 @@ async def upload_documents(
     os.makedirs(settings.upload_dir, exist_ok=True)
     driver = await get_driver_row(conn, user)
     if not driver:
-        raise HTTPException(404, "Driver not found")
+        raise HTTPException(404, "Haydovchi topilmadi")
 
     updates = {}
     for field, file in [("license_photo_url", license), ("car_doc_photo_url", car_doc)]:

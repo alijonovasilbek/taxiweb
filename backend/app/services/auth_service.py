@@ -9,7 +9,7 @@ async def authenticate_auto(init_data: str, conn: asyncpg.Connection, admin_ids:
     tg_user = verify_telegram_init_data(init_data)
     tg_id = tg_user.get("id")
     if not tg_id:
-        raise HTTPException(status_code=400, detail="No user in initData")
+        raise HTTPException(status_code=400, detail="Telegram foydalanuvchisi aniqlanmadi")
 
     if tg_id in admin_ids:
         from app.config import settings
@@ -42,7 +42,7 @@ async def authenticate_auto(init_data: str, conn: asyncpg.Connection, admin_ids:
             tg_id, tg_user.get("username"), tg_user.get("first_name", ""), tg_user.get("last_name"),
         )
         if user["is_blocked"]:
-            raise HTTPException(status_code=403, detail="User is blocked")
+            raise HTTPException(status_code=403, detail="Akkauntingiz bloklangan. Qo'llab-quvvatlashga yozing")
 
     token = create_token({"id": user["id"], "telegram_id": tg_id, "role": "passenger"})
     return {"token": token, "role": "passenger", "user": row_to_dict(user)}
@@ -52,7 +52,7 @@ async def authenticate_passenger(init_data: str, conn: asyncpg.Connection) -> di
     tg_user = verify_telegram_init_data(init_data)
     tg_id = tg_user.get("id")
     if not tg_id:
-        raise HTTPException(status_code=400, detail="No user in initData")
+        raise HTTPException(status_code=400, detail="Telegram foydalanuvchisi aniqlanmadi")
 
     user = await conn.fetchrow("SELECT * FROM users WHERE telegram_id=$1", tg_id)
     if not user:
@@ -71,7 +71,7 @@ async def authenticate_passenger(init_data: str, conn: asyncpg.Connection) -> di
             tg_id, tg_user.get("username"), tg_user.get("first_name", ""), tg_user.get("last_name"),
         )
         if user["is_blocked"]:
-            raise HTTPException(status_code=403, detail="User is blocked")
+            raise HTTPException(status_code=403, detail="Akkauntingiz bloklangan. Qo'llab-quvvatlashga yozing")
 
     token = create_token({"id": user["id"], "telegram_id": tg_id, "role": "passenger"})
     return {"token": token, "role": "passenger", "user": row_to_dict(user)}
@@ -81,7 +81,7 @@ async def authenticate_driver(init_data: str, conn: asyncpg.Connection) -> dict:
     tg_user = verify_telegram_init_data(init_data)
     tg_id = tg_user.get("id")
     if not tg_id:
-        raise HTTPException(status_code=400, detail="No user in initData")
+        raise HTTPException(status_code=400, detail="Telegram foydalanuvchisi aniqlanmadi")
 
     driver = await conn.fetchrow("SELECT * FROM drivers WHERE telegram_id=$1", tg_id)
     token = create_token({

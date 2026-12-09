@@ -6,8 +6,10 @@ import socketio
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.exceptions import RequestValidationError
 
 from app.log import init_sentry, log
+from app.errors_uz import validation_handler
 
 init_sentry()
 from app.config import settings
@@ -89,6 +91,9 @@ app = FastAPI(
     docs_url="/api/docs",
     redoc_url="/api/redoc",
 )
+
+app.add_exception_handler(RequestValidationError, validation_handler)
+
 
 @app.middleware("http")
 async def security_headers(request, call_next):

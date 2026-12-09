@@ -153,3 +153,75 @@ async def sessions(user=Depends(get_current_user), conn: asyncpg.Connection = De
         """SELECT id, device_id, device_name, created_at, last_used_at FROM app_sessions
            WHERE user_id=$1 AND revoked_at IS NULL ORDER BY last_used_at DESC""", user["id"])
     return [{**dict(r), "current": r["id"] == user.get("sid")} for r in rows]
+
+
+# ── SMS bilan kirish (Telegram'siz foydalanuvchilar uchun) ──────────────────
+class SmsStartIn(BaseModel):
+    phone: str = Field(min_length=9, max_length=20)
+
+
+class SmsVerifyIn(BaseModel):
+    phone: str = Field(min_length=9, max_length=20)
+    code: str = Field(min_length=5, max_length=5, pattern=r"^\d{5}$")
+    first_name: str | None = Field(None, min_length=2, max_length=60)
+    device_id: str = DEVICE_ID
+    device_name: str | None = Field(None, max_length=120)
+
+
+@router.get("/methods")
+async def methods():
+    """Ilova qaysi kirish usullarini ko'rsatishini shu yerdan biladi."""
+    from app.services import sms
+    return {"telegram": True, "password": True, "sms": sms.enabled()}
+
+
+async def _sms_user(conn: asyncpg.Connection, phone: str):
+    return await conn.fetchrow(
+        # Faqat tasdiqlangan raqam: tasdiqlanmagan (qo'lda yozilgan) raqam egasi bo'lmagan odamning akkaunti bo'lishi mumkin
+        "SELECT * FROM users WHERE phone=$1 AND phone_verified AND deleted_at IS NULL ORDER BY id LIMIT 1", phone)
+
+
+@router.post("/sms/start", dependencies=[Depends(rate_limit("app-sms", 30, 600))])
+async def sms_start(body: SmsStartIn, conn: asyncpg.Connection = Depends(get_db)):
+    from app.redis_client import get_redis
+    from app.routers.users import normalize_phone
+    from app.services import sms
+    if not sms.enabled():
+        raise HTTPException(503, "SMS orqali kirish hozircha ishlamayapti. Telegram yoki login/parol bilan kiring.")
+    phone = normalize_phone(body.phone)
+    if not phone.startswith("+998") or len(phone) != 13:
+        raise HTTPException(400, "O'zbekiston raqamini kiriting: +998 XX XXX XX XX")
+    r = get_redis()
+    if r is None:
+        raise HTTPException(503, "Xizmat vaqtincha ishlamayapti")
+    code = await sms.issue_code(r, phone)
+    if code is None:
+        raise HTTPException(429, "Kod yaqinda yuborildi. 1 daqiqadan so'ng qayta so'rang.")
+    if not await sms.send(phone, settings.sms_login_text.format(code=code)):
+        await r.delete(f"sms:code:{phone}", f"sms:cool:{phone}")
+        raise HTTPException(502, "SMS yuborilmadi. Birozdan so'ng qayta urinib ko'ring.")
+    user = await _sms_user(conn, phone)
+    return {"phone": phone, "new_user": user is None, "expires_in": sms.CODE_TTL, "resend_after": sms.RESEND_AFTER}
+
+
+@router.post("/sms/verify", dependencies=[Depends(rate_limit("app-sms-v", 60, 600))])
+async def sms_verify(body: SmsVerifyIn, conn: asyncpg.Connection = Depends(get_db)):
+    from app.redis_client import get_redis
+    from app.routers.users import normalize_phone
+    from app.services import sms
+    phone = normalize_phone(body.phone)
+    user = await _sms_user(conn, phone)
+    if user is None and not (body.first_name or "").strip():
+        raise HTTPException(422, "Ismingizni kiriting")
+    r = get_redis()
+    if r is None or not await sms.check_code(r, phone, body.code):
+        raise HTTPException(401, "Kod noto'g'ri yoki muddati o'tgan")
+    if user is None:
+        # Telegram'siz foydalanuvchi: telegram_id manfiy va takrorlanmas (Telegram ID'lari doim musbat)
+        user = await conn.fetchrow(
+            """INSERT INTO users(telegram_id, first_name, phone, phone_verified)
+               VALUES(-(10000000000000 + nextval('users_id_seq')), $1, $2, TRUE) RETURNING *""",
+            body.first_name.strip(), phone)
+    elif user["is_blocked"]:
+        raise HTTPException(403, "Hisobingiz bloklangan")
+    return await app_auth.create_session(conn, dict(user), body.device_id, body.device_name)
