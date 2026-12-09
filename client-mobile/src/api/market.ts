@@ -8,7 +8,7 @@ import { getItem, setItem } from '../lib/storage';
 import { api } from './client';
 
 /** Bo'limlar: Market (do'konlar) va Dorixonalar — bitta tizim, kategoriya bo'limi bo'yicha ajratiladi */
-export type Section = 'market' | 'pharmacy';
+export type Section = 'market' | 'pharmacy' | 'resort';
 export const SECTIONS = {
   market: {
     base: '/market', title: 'Market', sub: "Yaqin do'konlardan bron qiling", shops: "Do'konlar", shop: "Do'kon",
@@ -22,12 +22,18 @@ export const SECTIONS = {
     empty: "Yaqin atrofda dorixona yo'q", emptyText: "Dorixonalar ulanishi bilan shu yerda paydo bo'ladi",
     ordersEmpty: 'Dorixonadan dori tanlab bron qiling', pickHint: 'Dorixonadan dori tanlang',
   },
+  resort: {
+    base: '/resort', title: 'Sanatoriyalar', sub: "Sanatoriya va dam olish maskanlarida xona bron qiling", shops: 'Sanatoriyalar', shop: 'Sanatoriya',
+    icon: 'leaf', marker: 'resort', item: 'bed', search: 'Sanatoriya yoki dam olish maskani', mapTitle: 'Sanatoriyalar xaritasi',
+    empty: "Hozircha sanatoriya yo'q", emptyText: "Sanatoriyalar ulanishi bilan shu yerda paydo bo'ladi",
+    ordersEmpty: 'Sanatoriyadan xona tanlab bron qiling', pickHint: 'Xona turini tanlang',
+  },
 } as const;
 
 /** Joriy bo'lim — yo'ldan (/pharmacy/... → dorixonalar) */
 export function useSection(): Section {
   const path = usePathname();
-  return path.startsWith('/pharmacy') ? 'pharmacy' : 'market';
+  return path.startsWith('/pharmacy') ? 'pharmacy' : path.startsWith('/resort') ? 'resort' : 'market';
 }
 
 export const mk = {
@@ -51,6 +57,8 @@ export type Merchant = {
   min_order: string | number; rating: string | number; rating_count: number; orders_done: number; open_now: boolean;
   distance_km?: number; products?: number; section?: Section; is_fav?: boolean; always_open?: boolean;
   work_days?: number[]; break_from?: string | null; break_to?: string | null; license_no?: string | null;
+  /** sanatoriya */ amenities?: string[] | null; check_in_time?: string | null; check_out_time?: string | null;
+  has_plan?: boolean; min_price?: string | number | null;
 };
 /** Ro'yxat filtri: hozir ochiq · 24/7 · sevimlilar */
 export type ShopFilter = 'open' | 'always' | 'fav' | null;

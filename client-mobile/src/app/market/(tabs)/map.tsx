@@ -13,7 +13,7 @@ import { DEFAULT_CENTER } from '../../../config';
 import { MapView, type MapHandle, type MapMarker } from '../../../components/MapView';
 import { myLocation } from '../../../components/PlacePicker';
 import { Thumb } from '../../../components/Thumb';
-import { Badge, Icon, T, TAB_SPACE } from '../../../components/ui';
+import { Badge, Icon, money, T, TAB_SPACE } from '../../../components/ui';
 import { font, useTheme } from '../../../theme';
 
 export default function MarketMap() {
@@ -30,9 +30,9 @@ export default function MarketMap() {
   const shops = useMerchants(section, cat, '', here.data);
   const list = useMemo(() => shops.data ?? [], [shops.data]);
   const markers = useMemo<MapMarker[]>(() => [
-    ...list.map((m) => ({ id: String(m.id), type: S.marker, lat: m.lat, lng: m.lng, title: m.name, on: m.open_now })),
+    ...list.map((m) => ({ id: String(m.id), type: S.marker, lat: m.lat, lng: m.lng, title: m.name, on: section === 'resort' || m.open_now })),
     ...(here.data ? [{ id: 'me', type: 'pickup' as const, ...here.data }] : []),
-  ], [list, here.data, S.marker]);
+  ], [list, here.data, S.marker, section]);
   const shop = list.find((m) => m.id === picked) ?? null;
   // Xarita tayyor bo'lgach VA ro'yxat kelgach — barcha belgilarni ko'rsatish (kategoriya almashganda ham).
   // Avval onReady paytida ro'yxat hali bo'sh bo'lgani uchun xarita joylashuvga qotib qolardi.
@@ -81,16 +81,25 @@ export default function MarketMap() {
           <Icon n="locate" size={22} color={t.primary} />
         </Pressable>
         {shop ? (
-          <Pressable onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(shop.id) } })}
+          <Pressable onPress={() => router.push(section === 'resort'
+            ? { pathname: '/resort/[id]', params: { id: String(shop.id) } }
+            : { pathname: '/market/shop/[id]', params: { id: String(shop.id) } })}
             style={[s.card, { backgroundColor: t.card, borderColor: t.line }]}>
             <Thumb url={shop.logo_url || shop.cover_url || null} icon={shop.category_icon || S.icon} size={60} />
             <View style={{ flex: 1, gap: 3 }}>
               <T style={{ fontFamily: font.heavy, fontSize: 16 }} numberOfLines={1}>{shop.name}</T>
               <T kind="small" numberOfLines={1}>{shop.category || S.shop}{shop.distance_km != null ? ` · ${shop.distance_km} km` : ''} · {shop.address}</T>
-              <View style={{ flexDirection: 'row', gap: 6 }}>
-                <Badge text={shop.open_now ? 'Ochiq' : 'Yopiq'} tone={shop.open_now ? 'green' : 'neutral'} />
-                {shop.platform_delivery || shop.own_delivery ? <Badge text="Yetkazadi" tone="brand" /> : null}
-              </View>
+              {section === 'resort' ? (
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {shop.min_price != null ? <Badge text={`${money(shop.min_price)} / kecha dan`} tone="brand" /> : null}
+                  {shop.has_plan ? <Badge text="3D xarita" tone="green" /> : null}
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <Badge text={shop.open_now ? 'Ochiq' : 'Yopiq'} tone={shop.open_now ? 'green' : 'neutral'} />
+                  {shop.platform_delivery || shop.own_delivery ? <Badge text="Yetkazadi" tone="brand" /> : null}
+                </View>
+              )}
             </View>
             <View style={[s.go, { backgroundColor: t.primary }]}><Icon n="next" size={20} color={t.onPrimary} /></View>
           </Pressable>

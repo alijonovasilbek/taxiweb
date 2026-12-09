@@ -63,7 +63,8 @@ function NotificationTaps() {
     if (status !== 'signedIn') return;
     const open = (data: Record<string, any> | undefined) => {
       if (!data) return;
-      if (data.market_order_id) router.push({ pathname: '/market/order/[id]', params: { id: String(data.market_order_id) } });
+      if (data.resort_booking_id) router.push({ pathname: '/resort/booking/[id]', params: { id: String(data.resort_booking_id) } });
+      else if (data.market_order_id) router.push({ pathname: '/market/order/[id]', params: { id: String(data.market_order_id) } });
       else if (data.order_id) router.push({ pathname: '/ride/[id]', params: { id: String(data.order_id) } });
       else if (data.request_id) router.push({ pathname: '/request/[id]', params: { id: String(data.request_id) } });
       else if (data.trip_id) router.push({ pathname: '/trip/[id]', params: { id: String(data.trip_id) } });

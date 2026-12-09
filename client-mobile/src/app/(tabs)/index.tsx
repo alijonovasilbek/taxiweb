@@ -168,6 +168,16 @@ export default function Home() {
           <Icon n="next" size={18} color={t.muted} />
         </Pressable>
 
+        <Pressable onPress={() => router.push('/resort')}
+          style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
+          <IconTile n="leaf" size={48} iconSize={24} bg={t.blueSoft} color={t.blueInk} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[s.tileTitle, { color: t.text }]}>Sanatoriyalar</Text>
+            <Text style={[s.tileText, { color: t.muted }]}>Sanatoriya va dam olish maskanlari — hududni 3D xaritada ko'ring, xona bron qiling</Text>
+          </View>
+          <Icon n="next" size={18} color={t.muted} />
+        </Pressable>
+
         <Pressable onPress={() => router.push('/search')}
           style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
           <IconTile n="search" size={48} iconSize={22} />
