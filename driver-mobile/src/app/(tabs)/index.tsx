@@ -197,13 +197,23 @@ export default function Home() {
         </Card>
       ) : null}
 
+      {data?.stopped_services?.length ? (
+        <Card>
+          <Empty
+            icon="vehicles"
+            title={`${data.stopped_services.map((s) => SERVICE_NAMES[s] ?? s).join(', ')} xizmati vaqtincha to'xtatilgan`}
+            text="Administrator qayta yoqmaguncha bu bo'limda buyurtma olib bo'lmaydi. Yoqilganda bo'lim o'zi qaytadi."
+          />
+        </Card>
+      ) : null}
+
       {data && data.pending_vehicles > 0 ? (
         <Card>
           <Row icon="vehicles" title="Transportingiz tekshirilmoqda" subtitle="Admin tasdiqlagach tegishli bo'lim ochiladi" onPress={() => router.push('/vehicles')} />
         </Card>
       ) : null}
 
-      {data && data.sections.length === 0 && !isLoading ? (
+      {data && data.sections.length === 0 && !data.stopped_services?.length && !isLoading ? (
         <Card>
           <Empty
             icon="vehicles"

@@ -18,6 +18,8 @@ export type ProviderHome = {
     provider_rating: number | null;
   };
   sections: Section[];
+  /** Admin vaqtincha to'xtatgan servislar (shu ijrochiga tegishlilari) */
+  stopped_services?: string[];
   pending_vehicles: number;
   taxi: {
     id: number;

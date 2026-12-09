@@ -10,6 +10,7 @@ from app.socket_manager import sio
 import asyncpg
 
 from app.services import cancel_reasons
+from app.services.service_switch import ensure_enabled
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -24,6 +25,7 @@ async def _driver_id(conn: asyncpg.Connection, user: dict) -> int | None:
 
 @router.post("", status_code=201)
 async def create(body: CreateOrderRequest, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
+    await ensure_enabled(conn, "taxi")
     active = await conn.fetchval(
         "SELECT id FROM orders WHERE passenger_id=$1 AND status IN ('searching','accepted','driver_arrived','in_progress') LIMIT 1",
         user["id"],
@@ -134,6 +136,7 @@ async def accept(order_id: int, user=Depends(get_current_user), conn: asyncpg.Co
     driver = await conn.fetchrow("SELECT * FROM drivers WHERE telegram_id=$1", user.get("telegram_id"))
     if not driver:
         raise HTTPException(404, "Driver not found")
+    await ensure_enabled(conn, "taxi")
     try:
         await accept_order(conn, order_id, driver["id"])
     except ValueError as e:

@@ -540,7 +540,11 @@ async def toggle_service(code: str, body: dict, admin=Depends(get_admin_user), c
     )
     if not row:
         raise HTTPException(404, "Topilmadi")
-    return dict(row)
+    out = dict(row)
+    if code == "taxi" and not row["is_active"]:
+        from app.services.service_switch import stop_taxi
+        out["stopped"] = await stop_taxi(conn)
+    return out
 
 
 @router.get("/service-tariffs")

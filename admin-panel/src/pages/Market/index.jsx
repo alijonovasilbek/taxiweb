@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api';
 import { I } from '../../components/icons';
 import ResortPlan from './ResortPlan';
+import MapPicker from '../../components/MapPicker';
 import {
   Badge, Btn, Card, Drawer, Field, Header, Input, KV, Modal, Pager, Person, SearchInput, Stat, Switch, Table, Tabs,
   errText, fmtDate, fmtMoney, toast, useList,
@@ -419,8 +420,9 @@ function ResortBookings() {
 /** Admin sanatoriyani o'zi qo'shadi: egasi ilovada ro'yxatdan o'tgan bo'lishi kerak (telefoni bo'yicha topiladi) */
 function AddResort({ onClose, onDone }) {
   const [cats, setCats] = useState([]);
-  const [f, setF] = useState({ owner_phone: '', category_id: '', name: '', description: '', phone: '', address: '', coords: '' });
+  const [f, setF] = useState({ owner_phone: '', category_id: '', name: '', description: '', phone: '', address: '', lat: null, lng: null });
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
   useEffect(() => {
     api.get('/market/categories').then(({ data }) => {
       const rc = data.filter((c) => c.section === 'resort' && c.is_active);
@@ -431,10 +433,8 @@ function AddResort({ onClose, onDone }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault();
-    const m = f.coords.match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);
-    if (!m) return toast('Koordinatani kiriting: masalan 41.0762, 71.8318', 'err');
-    let [lat, lng] = [Number(m[1]), Number(m[2])];
-    if (lat > 50 && lng < 50) [lat, lng] = [lng, lat]; // "uzunlik, kenglik" tartibida kiritilsa
+    if (f.lat == null || f.lng == null) return toast('Joylashuvni xaritadan tanlang', 'err');
+    const { lat, lng } = f;
     setBusy(true);
     try {
       const { data } = await api.post('/market/resorts', {
@@ -447,6 +447,7 @@ function AddResort({ onClose, onDone }) {
     return null;
   };
   return (
+    <>
     <Modal title="Sanatoriya qo'shish" onClose={onClose} width={520}>
       <form onSubmit={submit}>
         <Field label="Egasining telefoni" hint="Egasi Chortoq ilovasida shu raqam bilan ro'yxatdan o'tgan bo'lishi kerak">
@@ -461,8 +462,11 @@ function AddResort({ onClose, onDone }) {
         <Field label="Tavsif"><textarea className="field" rows={3} value={f.description} onChange={set('description')} maxLength={1000} style={{ width: '100%' }} /></Field>
         <Field label="Qabulxona telefoni"><Input value={f.phone} onChange={set('phone')} maxLength={20} /></Field>
         <Field label="Manzil"><Input value={f.address} onChange={set('address')} required minLength={3} /></Field>
-        <Field label="Koordinata (kenglik, uzunlik)" hint="Yandex xaritada joyni bosing va koordinatani nusxalang">
-          <Input value={f.coords} onChange={set('coords')} placeholder="41.0762, 71.8318" required />
+        <Field label="Joylashuv" hint="Xaritada bosing yoki qidiruvdan toping — manzil avtomatik to'ldiriladi">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Btn kind={f.lat == null ? undefined : 'ghost'} type="button" onClick={() => setPicking(true)}><I n="map" /> {f.lat == null ? 'Xaritadan tanlash' : "O'zgartirish"}</Btn>
+            {f.lat != null && <a className="faint" style={{ fontSize: 12 }} href={`https://yandex.uz/maps/?pt=${f.lng},${f.lat}&z=17`} target="_blank" rel="noreferrer">{f.lat.toFixed(5)}, {f.lng.toFixed(5)}</a>}
+          </div>
         </Field>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <Btn kind="ghost" type="button" onClick={onClose}>Bekor</Btn>
@@ -470,5 +474,8 @@ function AddResort({ onClose, onDone }) {
         </div>
       </form>
     </Modal>
+    {picking && <MapPicker lat={f.lat} lng={f.lng} onClose={() => setPicking(false)}
+      onPick={(p) => setF((x) => ({ ...x, lat: p.lat, lng: p.lng, address: x.address.trim() ? x.address : (p.address || '') }))} />}
+    </>
   );
 }

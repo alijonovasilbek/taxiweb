@@ -15,6 +15,7 @@ from app.schemas.services import TripIn, TripStatus, BookingIn, CancelIn
 from app.services.notify import notify, notify_many
 from app.services.yandex_service import get_route
 from app.services import seats as seat_svc, service_pricing
+from app.services.service_switch import ensure_enabled
 from app.utils import row_to_dict, rows_to_list, to_local_naive, local_now, LOCAL_NOW_SQL
 
 router = APIRouter(prefix="/carpool", tags=["carpool"])
@@ -73,6 +74,7 @@ async def seat_layouts(user=Depends(current_user)):
 
 @router.post("/trips", status_code=201)
 async def create_trip(body: TripIn, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    await ensure_enabled(conn, "carpool")
     departure = to_local_naive(body.departure_at)
     if departure < local_now() - timedelta(minutes=5):
         raise HTTPException(400, "Jo'nash vaqti o'tib ketgan")
@@ -273,6 +275,7 @@ async def update_trip_status(trip_id: int, body: TripStatus, user=Depends(curren
 
 @router.post("/trips/{trip_id}/book", status_code=201)
 async def book_trip(trip_id: int, body: BookingIn, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    await ensure_enabled(conn, "carpool")
     trip = await _trip(conn, trip_id)
     if trip["driver_id"] == user["id"]:
         raise HTTPException(400, "O'z qatnovingizni bron qila olmaysiz")

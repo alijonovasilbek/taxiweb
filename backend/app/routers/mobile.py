@@ -169,6 +169,22 @@ def _sections(categories: set[str], is_taxi: bool) -> list[str]:
     return out
 
 
+def _provider_services(categories: set[str], is_taxi: bool) -> set[str]:
+    services = set()
+    for c in categories:
+        services |= set(VEHICLE_CATEGORIES.get(c, {}).get("services", []))
+    return (services | {"taxi"}) if is_taxi else services
+
+
+def _live_sections(sections: list[str], off: set[str], prov: set[str]) -> list[str]:
+    """Admin o'chirgan servislar bo'limi ko'rinmaydi (So'rovlar — ijrochining yuk/texnika servislari hammasi o'chsa)."""
+    def alive(s: str) -> bool:
+        if s == "requests":
+            return bool(({"cargo", "equipment"} & prov) - off)
+        return s not in off
+    return [s for s in sections if alive(s)]
+
+
 async def _cached_feed_count(conn, uid: int) -> int:
     """Lenta hisoblash og'ir — natija 60 soniya keshlanadi (bosh sahifa tez-tez yangilanadi). KAMCHILIKLAR-ANDROID #23"""
     from app.redis_client import get_redis
@@ -258,13 +274,18 @@ async def provider_home(user=Depends(current_user), conn: asyncpg.Connection = D
     active_deliveries = await conn.fetchval(
         "SELECT COUNT(*) FROM market_orders WHERE courier_id=$1 AND status IN ('confirmed','ready','delivering')", uid)
 
+    from app.services.service_switch import disabled_codes
+    off = await disabled_codes(conn)
+    prov = _provider_services(cats, is_taxi)
     return {
         "phone_required": not (user["phone"] and user.get("phone_verified")),
         "user": {"id": uid, "first_name": user["first_name"], "phone": user["phone"],
                  "phone_verified": user.get("phone_verified"), "roles": user["roles"],
                  "eligible_roles": sorted(await eligible_roles(conn, uid)),
                  "provider_rating": float(user["provider_rating"] or 0) if user.get("provider_rating") is not None else None},
-        "sections": _sections(cats, is_taxi),
+        "sections": _live_sections(_sections(cats, is_taxi), off, prov),
+        # Admin to'xtatgan servislar (ijrochining o'ziga tegishlilari) — ilova "vaqtincha to'xtatilgan" deb ko'rsatadi
+        "stopped_services": sorted(off & prov),
         "pending_vehicles": pending_vehicles,
         "taxi": dict(driver) if driver else None,
         "active_order": active_order,

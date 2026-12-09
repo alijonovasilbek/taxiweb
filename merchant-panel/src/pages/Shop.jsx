@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { I } from '../components/icons';
 import { Btn, Card, Field, Header, Input, Switch, errText, toast } from '../components/ui';
+import MapPicker from '../components/MapPicker';
 
 const EMPTY = {
   name: '', category_id: '', description: '', phone: '', address: '', lat: '', lng: '', work_from: '08:00', work_to: '21:00',
@@ -12,21 +13,11 @@ const EMPTY = {
 };
 const DAYS = [[1, 'Du'], [2, 'Se'], [3, 'Ch'], [4, 'Pa'], [5, 'Ju'], [6, 'Sh'], [7, 'Ya']];
 
-/** Xarita havolasidan (Yandex/Google) yoki "41.06, 71.82" ko'rinishidagi matndan koordinata */
-function parseCoords(text) {
-  const s = decodeURIComponent(text || '');
-  let m = s.match(/[?&](?:ll|pt)=(-?\d+\.\d+),(-?\d+\.\d+)/); // Yandex: lng,lat
-  if (m) return { lat: m[2], lng: m[1] };
-  m = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || s.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/) || s.match(/^\s*(-?\d+\.\d+)\s*[,; ]\s*(-?\d+\.\d+)\s*$/);
-  if (m) return { lat: m[1], lng: m[2] };
-  return null;
-}
-
 function ShopForm({ initial, submitLabel, onSubmit }) {
   const [f, setF] = useState(initial);
   const [cats, setCats] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [link, setLink] = useState('');
+  const [picking, setPicking] = useState(false);
   useEffect(() => { api.get('/market/categories', { params: { section: 'all' } }).then(({ data }) => setCats(data)).catch(() => {}); }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const flag = (k) => () => setF({ ...f, [k]: !f[k] });
@@ -36,11 +27,6 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
     navigator.geolocation.getCurrentPosition(
       (p) => { setF((x) => ({ ...x, lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) })); toast('Joylashuv olindi'); },
       () => toast("Joylashuvga ruxsat berilmadi", 'err'), { enableHighAccuracy: true, timeout: 15000 });
-  };
-  const fromLink = (v) => {
-    setLink(v);
-    const c = parseCoords(v);
-    if (c) { setF((x) => ({ ...x, lat: c.lat, lng: c.lng })); toast('Koordinatalar olindi'); }
   };
   const submit = async (e) => {
     e.preventDefault();
@@ -91,16 +77,15 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
         <h3 style={{ marginTop: 0 }}>Manzil</h3>
         <Field label="Manzil (matn) *"><Input value={f.address} onChange={set('address')} placeholder="Chortoq, Navoiy ko'chasi 12, bozor yonida" required /></Field>
         <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
-          <Btn type="button" kind="ghost" onClick={locate}><I n="nav" /> Hozirgi joylashuvim (do'konda turgan bo'lsangiz)</Btn>
-          {hasPoint && <a className="btn plain" href={`https://yandex.uz/maps/?pt=${f.lng},${f.lat}&z=17&l=map`} target="_blank" rel="noreferrer"><I n="map" /> Xaritada tekshirish</a>}
+          <Btn type="button" kind={hasPoint ? 'ghost' : undefined} onClick={() => setPicking(true)}><I n="map" /> {hasPoint ? "Xaritada o'zgartirish" : 'Xaritadan tanlash'}</Btn>
+          <Btn type="button" kind="ghost" onClick={locate}><I n="nav" /> Hozirgi joylashuvim (joyida turgan bo'lsangiz)</Btn>
         </div>
-        <Field label="Yoki xarita havolasini qo'ying" hint="Yandex yoki Google xaritada do'koningizni topib, havolani nusxalang">
-          <Input value={link} onChange={(e) => fromLink(e.target.value)} placeholder="https://yandex.uz/maps/?ll=…" />
-        </Field>
-        <div className="row">
-          <div style={{ flex: 1 }}><Field label="Kenglik (lat)"><Input value={f.lat} onChange={set('lat')} inputMode="decimal" /></Field></div>
-          <div style={{ flex: 1 }}><Field label="Uzunlik (lng)"><Input value={f.lng} onChange={set('lng')} inputMode="decimal" /></Field></div>
+        <div className="faint" style={{ fontSize: 12 }}>
+          {hasPoint ? <>Tanlangan nuqta: <a href={`https://yandex.uz/maps/?pt=${f.lng},${f.lat}&z=17&l=map`} target="_blank" rel="noreferrer">{Number(f.lat).toFixed(5)}, {Number(f.lng).toFixed(5)}</a></>
+            : 'Joy hali tanlanmagan — xaritada bosing yoki qidiruvdan toping'}
         </div>
+        {picking && <MapPicker lat={f.lat} lng={f.lng} onClose={() => setPicking(false)}
+          onPick={(p) => setF((x) => ({ ...x, lat: String(p.lat), lng: String(p.lng), address: String(x.address || '').trim() ? x.address : (p.address || '') }))} />}
       </Card>
       {resort && (
         <Card style={{ padding: 22, marginBottom: 14 }}>

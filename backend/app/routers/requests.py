@@ -78,6 +78,8 @@ async def create_request(body: RequestIn, user=Depends(current_user), conn: asyn
     )
     if active >= 10:
         raise HTTPException(429, "Faol so'rovlar soni juda ko'p")
+    from app.services.service_switch import ensure_enabled
+    await ensure_enabled(conn, body.service_type)
     if body.service_type == "cargo" and not body.to_point:
         raise HTTPException(422, "Yuk tashish uchun manzil (qayerga) majburiy")
     if body.vehicle_category and body.service_type not in VEHICLE_CATEGORIES[body.vehicle_category]["services"]:

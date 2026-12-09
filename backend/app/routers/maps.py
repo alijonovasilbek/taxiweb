@@ -149,3 +149,50 @@ async def embed(lat: float = 41.0694, lng: float = 71.8237, dark: bool = False):
             .replace("__LNG__", str(lng)).replace("__BG__", "#1c1c1e" if dark else "#e9e6df"))
     # Sahifa kichik va o'zgarmas — telefon keshlaydi, xarita keyingi ochilishda tezroq chiqadi
     return HTMLResponse(html, headers={"Cache-Control": "public, max-age=3600"})
+
+
+# ── Panellar uchun joy tanlash (iframe): admin/kabinet koordinata yozmaydi — xaritada bosadi yoki qidiradi ──
+_PICK = """<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body,#m{margin:0;padding:0;width:100%;height:100%;background:#e9e6df;font-family:system-ui,sans-serif}
+[class*="map-open-block"],[class*="gototech"]{display:none!important}
+#hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;background:rgba(28,28,30,.86);color:#fff;
+  padding:7px 12px;border-radius:8px;font-size:12px;pointer-events:none;white-space:nowrap}</style>
+<script src="https://api-maps.yandex.ru/2.1/?lang=uz_UZ&apikey=__KEY__"></script></head>
+<body><div id="m"></div><div id="hint">Xaritani bosing yoki belgini suring · yuqorida qidiruv</div><script>
+var map, pm, seq=0;
+function send(o){ try{ parent.postMessage(Object.assign({type:'chortoq-pick'},o),'*'); }catch(e){} }
+function setPoint(c, addr){
+  pm.geometry.setCoordinates(c);
+  var my=++seq, lat=+c[0].toFixed(6), lng=+c[1].toFixed(6);
+  send({lat:lat,lng:lng,address:addr||null});
+  if(addr) return;
+  ymaps.geocode(c,{results:1}).then(function(r){ var g=r.geoObjects.get(0);
+    if(g && my===seq) send({lat:lat,lng:lng,address:g.getAddressLine()}); }, function(){});
+}
+if(!window.ymaps){ send({error:'Yandex xarita yuklanmadi'}); } else ymaps.ready(function(){
+  var start=[__LAT__,__LNG__], has=__HAS__;
+  map=new ymaps.Map('m',{center:start,zoom:has?17:14,controls:['zoomControl','typeSelector','geolocationControl']},{suppressMapOpenBlock:true});
+  var sc=new ymaps.control.SearchControl({options:{provider:'yandex#search',noPlacemark:true,size:'large',float:'left',placeholderContent:'Manzil yoki joy nomi'}});
+  map.controls.add(sc);
+  sc.events.add('resultselect',function(e){ sc.getResult(e.get('index')).then(function(g){
+    var c=g.geometry.getCoordinates(); map.setCenter(c,17,{duration:300});
+    setPoint(c, (g.properties.get('description')? g.properties.get('description')+', ':'')+g.properties.get('name')); }); });
+  pm=new ymaps.Placemark(start,{},{preset:'islands#redDotIcon',draggable:true,visible:has});
+  map.geoObjects.add(pm);
+  pm.events.add('dragend',function(){ setPoint(pm.geometry.getCoordinates()); });
+  map.events.add('click',function(e){ pm.options.set('visible',true); setPoint(e.get('coords')); });
+  send({ready:true});
+});
+</script></body></html>"""
+
+
+@router.get("/pick", include_in_schema=False)
+async def pick(lat: float | None = None, lng: float | None = None):
+    from fastapi.responses import HTMLResponse
+    from app.config import settings
+    has = lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180
+    html = (_PICK.replace("__KEY__", settings.yandex_maps_api_key)
+            .replace("__LAT__", str(lat if has else 41.0694)).replace("__LNG__", str(lng if has else 71.8237))
+            .replace("__HAS__", "true" if has else "false"))
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})

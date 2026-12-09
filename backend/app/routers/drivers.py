@@ -71,6 +71,8 @@ async def update_status(body: DriverStatusRequest, user=Depends(get_current_user
     if not driver or driver["status"] != "approved":
         raise HTTPException(403, "Not approved")
     if body.is_online:
+        from app.services.service_switch import ensure_enabled
+        await ensure_enabled(conn, "taxi")
         phone = await conn.fetchval(
             "SELECT phone FROM users WHERE telegram_id=$1 AND phone_verified", driver["telegram_id"])
         if not phone:
