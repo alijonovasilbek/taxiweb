@@ -8,6 +8,7 @@ const EMPTY = {
   name: '', category_id: '', description: '', phone: '', address: '', lat: '', lng: '', work_from: '08:00', work_to: '21:00',
   pickup: true, platform_delivery: true, own_delivery: false, own_delivery_fee: '0', min_order: '0',
   work_days: [1, 2, 3, 4, 5, 6, 7], break_from: '', break_to: '', license_no: '',
+  amenities: '', check_in_time: '14:00', check_out_time: '12:00',
 };
 const DAYS = [[1, 'Du'], [2, 'Se'], [3, 'Ch'], [4, 'Pa'], [5, 'Ju'], [6, 'Sh'], [7, 'Ya']];
 
@@ -53,21 +54,25 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
         work_from: String(f.work_from).slice(0, 5), work_to: String(f.work_to).slice(0, 5),
         work_days: f.work_days, break_from: f.break_from ? String(f.break_from).slice(0, 5) : null,
         break_to: f.break_to ? String(f.break_to).slice(0, 5) : null, license_no: (f.license_no || '').trim() || null,
+        amenities: String(f.amenities || '').split(',').map((x) => x.trim()).filter(Boolean),
+        check_in_time: String(f.check_in_time || '14:00').slice(0, 5), check_out_time: String(f.check_out_time || '12:00').slice(0, 5),
       });
     } catch (err) { toast(errText(err), 'err'); } finally { setBusy(false); }
   };
   const hasPoint = f.lat && f.lng;
-  const pharmacy = cats.find((c) => String(c.id) === String(f.category_id))?.section === 'pharmacy';
+  const section = cats.find((c) => String(c.id) === String(f.category_id))?.section;
+  const pharmacy = section === 'pharmacy';
+  const resort = section === 'resort';
   const day = (d) => () => setF({ ...f, work_days: f.work_days.includes(d) ? f.work_days.filter((x) => x !== d) : [...f.work_days, d].sort() });
   const always = () => setF({ ...f, work_from: '00:00', work_to: '23:59', work_days: [1, 2, 3, 4, 5, 6, 7], break_from: '', break_to: '' });
   return (
     <form onSubmit={submit}>
       <Card style={{ padding: 22, marginBottom: 14 }}>
-        <Field label="Do'kon nomi *"><Input value={f.name} onChange={set('name')} maxLength={120} required /></Field>
+        <Field label={resort ? 'Nomi *' : "Do'kon nomi *"}><Input value={f.name} onChange={set('name')} maxLength={120} required /></Field>
         <Field label="Kategoriya" hint="Dorixona bo'lsangiz — «Dorixonalar» guruhidan tanlang: mijozlar sizni alohida Dorixonalar bo'limida ko'radi">
           <select className="field" value={f.category_id || ''} onChange={set('category_id')}>
             <option value="">Tanlang</option>
-            {[['market', "Market (do'konlar)"], ['pharmacy', 'Dorixonalar']].map(([k, label]) => (
+            {[['market', "Market (do'konlar)"], ['pharmacy', 'Dorixonalar'], ['resort', 'Sanatoriyalar va dam olish']].map(([k, label]) => (
               <optgroup key={k} label={label}>
                 {cats.filter((c) => (c.section || 'market') === k).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </optgroup>
@@ -79,8 +84,8 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
             <Input value={f.license_no || ''} onChange={set('license_no')} maxLength={60} required placeholder="Masalan: LS-0012345" />
           </Field>
         )}
-        <Field label="Tavsif" hint="Nima sotasiz, qanday afzalliklaringiz bor"><textarea className="field" rows={3} value={f.description || ''} onChange={set('description')} maxLength={1000} /></Field>
-        <Field label="Do'kon telefoni"><Input value={f.phone || ''} onChange={set('phone')} placeholder="+998 90 123 45 67" maxLength={20} /></Field>
+        <Field label="Tavsif" hint={resort ? "Davolash yo'nalishlari, sharoitlar, ovqatlanish" : 'Nima sotasiz, qanday afzalliklaringiz bor'}><textarea className="field" rows={3} value={f.description || ''} onChange={set('description')} maxLength={1000} /></Field>
+        <Field label={resort ? 'Qabulxona telefoni' : "Do'kon telefoni"}><Input value={f.phone || ''} onChange={set('phone')} placeholder="+998 90 123 45 67" maxLength={20} /></Field>
       </Card>
       <Card style={{ padding: 22, marginBottom: 14 }}>
         <h3 style={{ marginTop: 0 }}>Manzil</h3>
@@ -97,7 +102,19 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
           <div style={{ flex: 1 }}><Field label="Uzunlik (lng)"><Input value={f.lng} onChange={set('lng')} inputMode="decimal" /></Field></div>
         </div>
       </Card>
-      <Card style={{ padding: 22, marginBottom: 14 }}>
+      {resort && (
+        <Card style={{ padding: 22, marginBottom: 14 }}>
+          <h3 style={{ marginTop: 0 }}>Joylashish tartibi</h3>
+          <div className="row">
+            <div style={{ flex: 1 }}><Field label="Kirish vaqti (check-in)"><Input type="time" value={String(f.check_in_time).slice(0, 5)} onChange={set('check_in_time')} /></Field></div>
+            <div style={{ flex: 1 }}><Field label="Chiqish vaqti (check-out)"><Input type="time" value={String(f.check_out_time).slice(0, 5)} onChange={set('check_out_time')} /></Field></div>
+          </div>
+          <Field label="Hudud qulayliklari" hint="Vergul bilan: Basseyn, Davolash muolajalari, Restoran, Wi-Fi, Avtoturargoh">
+            <Input value={f.amenities} onChange={set('amenities')} />
+          </Field>
+        </Card>
+      )}
+      {!resort && <Card style={{ padding: 22, marginBottom: 14 }}>
         <h3 style={{ marginTop: 0 }}>Ish tartibi va topshirish</h3>
         <div className="row">
           <div style={{ flex: 1 }}><Field label="Ochiladi"><Input type="time" value={String(f.work_from).slice(0, 5)} onChange={set('work_from')} /></Field></div>
@@ -120,7 +137,7 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
         <label className="row" style={{ marginBottom: 10 }}><Switch on={f.own_delivery} onChange={flag('own_delivery')} /> O'z kuryerimiz yetkazadi</label>
         {f.own_delivery && <Field label="O'z kuryeringiz yetkazish narxi, so'm"><Input value={f.own_delivery_fee} inputMode="numeric" onChange={(e) => setF({ ...f, own_delivery_fee: e.target.value.replace(/\D/g, '') })} /></Field>}
         <Field label="Minimal buyurtma, so'm" hint="0 — cheklov yo'q"><Input value={f.min_order} inputMode="numeric" onChange={(e) => setF({ ...f, min_order: e.target.value.replace(/\D/g, '') })} /></Field>
-      </Card>
+      </Card>}
       <Btn disabled={busy}><I n="check" /> {submitLabel}</Btn>
     </form>
   );
@@ -152,6 +169,9 @@ export function ShopSettings({ shop, onSaved }) {
   initial.break_from = shop.break_from ? String(shop.break_from).slice(0, 5) : '';
   initial.break_to = shop.break_to ? String(shop.break_to).slice(0, 5) : '';
   initial.license_no = shop.license_no || '';
+  initial.amenities = (shop.amenities || []).join(', ');
+  initial.check_in_time = String(shop.check_in_time || '14:00').slice(0, 5);
+  initial.check_out_time = String(shop.check_out_time || '12:00').slice(0, 5);
   const upload = (kind) => async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -164,7 +184,7 @@ export function ShopSettings({ shop, onSaved }) {
   };
   return (
     <div>
-      <Header title="Do'kon sozlamalari" sub={shop.name} />
+      <Header title={shop.section === 'resort' ? 'Sanatoriya sozlamalari' : "Do'kon sozlamalari"} sub={shop.name} />
       <Card style={{ padding: 22, marginBottom: 14 }}>
         <div className="row">
           {shop.logo_url ? <img src={shop.logo_url} alt="" style={{ width: 72, height: 72, borderRadius: 16, objectFit: 'cover' }} />

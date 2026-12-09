@@ -121,6 +121,7 @@ window.csCmd=function(c){ if(!map) return;
           : {preset:PRESET[m.type]||PRESET.point};
         if(m.type==='shop'){ o={preset:m.on===false?'islands#grayShoppingCircleIcon':'islands#redShoppingCircleIcon'}; }
         if(m.type==='pharmacy'){ o={preset:m.on===false?'islands#grayMedicalCircleIcon':'islands#greenMedicalCircleIcon'}; }
+        if(m.type==='resort'){ o={preset:'islands#blueLeisureCircleIcon'}; }
         marks[m.id]=new ymaps.Placemark([m.lat,m.lng],m.title?{iconCaption:m.title}:{},o);
         (function(id){ marks[id].events.add('click',function(e){ e.stopPropagation&&e.stopPropagation(); send({t:'marker',id:id}); }); })(m.id);
         map.geoObjects.add(marks[m.id]); } });

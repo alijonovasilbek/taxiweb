@@ -12,6 +12,7 @@ import { Apply, ShopSettings } from './pages/Shop';
 import Staff from './pages/Staff';
 import Stats from './pages/Stats';
 import Balance from './pages/Balance';
+import { ResortBookings, ResortMap, Rooms } from './pages/Resort';
 
 const SHOP_KEY = 'merchant_shop';
 
@@ -35,7 +36,15 @@ function beep() {
 function Sidebar({ shops, shop, onPick, badge }) {
   const { pathname } = useLocation();
   const owner = shop?.my_role === 'owner';
-  const items = [
+  const resort = shop?.section === 'resort';
+  const items = resort ? [
+    { path: '/', label: 'Bronlar', icon: 'calendar', badge },
+    { path: '/rooms', label: 'Xona turlari', icon: 'package' },
+    { path: '/map', label: '3D xarita', icon: 'map' },
+    owner && { path: '/settings', label: 'Sanatoriya', icon: 'shop' },
+    { path: '/staff', label: 'Xodimlar', icon: 'users' },
+    owner && { path: '/balance', label: 'Balans', icon: 'wallet' },
+  ].filter(Boolean) : [
     { path: '/', label: 'Bronlar', icon: 'orders', badge },
     { path: '/products', label: 'Mahsulotlar', icon: 'package' },
     { path: '/stats', label: 'Hisobot', icon: 'chart' },
@@ -50,7 +59,7 @@ function Sidebar({ shops, shop, onPick, badge }) {
         <span className="brand-mark"><Mark size={34} /></span>
         <div>
           <div className="n">chortoq <em>market</em></div>
-          <div className="s">Do'kon kabineti</div>
+          <div className="s">{resort ? 'Sanatoriya kabineti' : "Do'kon kabineti"}</div>
         </div>
       </div>
       {shops.length > 1 && (
@@ -63,7 +72,7 @@ function Sidebar({ shops, shop, onPick, badge }) {
       <nav className="side-scroll">
         {items.map((item) => (
           <Link key={item.path} to={item.path}
-            className={`side-link${(item.path === '/' ? pathname === '/' || pathname.startsWith('/orders') : pathname.startsWith(item.path)) ? ' active' : ''}`}>
+            className={`side-link${(item.path === '/' ? pathname === '/' || pathname.startsWith('/orders') || pathname.startsWith('/bookings') : pathname.startsWith(item.path)) ? ' active' : ''}`}>
             <span className="si"><I n={item.icon} size={16} /></span>{item.label}
             {item.badge > 0 && <span className="side-badge">{item.badge}</span>}
           </Link>
@@ -95,7 +104,12 @@ function Shell() {
       setTick((t) => t + 1);
       load();
     });
-    s.on('notification', (n) => { if (n?.type?.startsWith('market')) toast(n.title); });
+    s.on('resort_booking', (p) => {
+      if (p.status === 'pending') beep();
+      setTick((t) => t + 1);
+      load();
+    });
+    s.on('notification', (n) => { if (n?.type?.startsWith('market') || n?.type?.startsWith('resort')) toast(n.title); });
     return () => s.disconnect();
   }, [load]);
 
@@ -112,14 +126,27 @@ function Shell() {
       </main>
     );
   }
-  const badge = shops.reduce((a, s) => a + (s.id === shop.id ? s.new_orders : 0), 0);
+  const resort = shop.section === 'resort';
+  const badge = resort ? shop.new_bookings : shop.new_orders;
   return (
     <div>
       <Sidebar shops={shops} shop={shop} onPick={pick} badge={badge} />
       <main className="main">
-        {shop.status === 'pending' && <div className="notice orange"><b>Ariza ko'rib chiqilmoqda.</b> Administrator tasdiqlaguncha do'kon mijozlarga ko'rinmaydi. Bu vaqtda mahsulotlarni qo'shib qo'ying.</div>}
+        {shop.status === 'pending' && <div className="notice orange"><b>Ariza ko'rib chiqilmoqda.</b> Administrator tasdiqlaguncha mijozlarga ko'rinmaydi. Bu vaqtda {resort ? "xona turlarini" : 'mahsulotlarni'} qo'shib qo'ying.</div>}
         {shop.status === 'rejected' && <div className="notice red"><b>Ariza rad etildi:</b> {shop.admin_note || 'sababini admin bilan aniqlang'}. Ma'lumotlarni to'g'rilab saqlasangiz, ariza qayta yuboriladi.</div>}
         {shop.status === 'blocked' && <div className="notice red"><b>Do'kon bloklangan:</b> {shop.admin_note || 'administratorga murojaat qiling'}.</div>}
+        {resort ? (
+          <Routes>
+            <Route path="/" element={<ResortBookings shop={shop} tick={tick} onChange={load} />} />
+            <Route path="/bookings/:bid" element={<ResortBookings shop={shop} tick={tick} onChange={load} />} />
+            <Route path="/rooms" element={<Rooms shop={shop} />} />
+            <Route path="/map" element={<ResortMap shop={shop} />} />
+            <Route path="/settings" element={<ShopSettings shop={shop} onSaved={load} />} />
+            <Route path="/staff" element={<Staff shop={shop} />} />
+            <Route path="/balance" element={<Balance feePercent={data.settings.fee_percent} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        ) : (
         <Routes>
           <Route path="/" element={<Orders shop={shop} tick={tick} onChange={load} />} />
           <Route path="/orders/:oid" element={<Orders shop={shop} tick={tick} onChange={load} />} />
@@ -131,6 +158,7 @@ function Shell() {
           <Route path="/new" element={<Apply onDone={(s) => { pick(s.id); load(); }} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        )}
       </main>
       <Toasts />
     </div>

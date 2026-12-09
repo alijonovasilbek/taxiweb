@@ -19,11 +19,11 @@
   canvas { display:block; touch-action:none; }
   .msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px;
     color:var(--muted); font-size:15px; }
-  .btns { position:absolute; right:12px; top:12px; display:flex; flex-direction:column; gap:8px; }
+  .btns { position:absolute; right:12px; top:calc(12px + var(--top, 0px)); display:flex; flex-direction:column; gap:8px; }
   .btn { width:44px; height:44px; border-radius:22px; border:1px solid var(--line); background:var(--card); color:var(--text);
     font-size:18px; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,.12); cursor:pointer; }
   .btn.on { background:var(--brand); color:#fff; border-color:var(--brand); }
-  #compass { position:absolute; left:12px; top:12px; width:44px; height:44px; border-radius:22px; background:var(--card);
+  #compass { position:absolute; left:12px; top:calc(12px + var(--top, 0px)); width:44px; height:44px; border-radius:22px; background:var(--card);
     border:1px solid var(--line); box-shadow:0 3px 10px rgba(0,0,0,.12); display:flex; align-items:center; justify-content:center; }
   #compass i { display:block; width:0; height:0; border-left:7px solid transparent; border-right:7px solid transparent;
     border-bottom:18px solid #d33; position:relative; top:-5px; }
@@ -58,6 +58,9 @@ const TYPES = /*__TYPES__*/{};
 const Q = new URLSearchParams(location.search);
 const PREVIEW = Q.get('preview') === '1';
 if (Q.get('dark') === '1') document.body.classList.add('dark');
+// Ilova o'z tugmalarini tepada ko'rsatadi — kompas va tugmalar pastroqqa suriladi (?top=piksel)
+const TOP = Math.min(200, Math.max(0, Number(Q.get('top')) || 0));
+if (TOP) document.documentElement.style.setProperty('--top', TOP + 'px');
 const H = { 'ngrok-skip-browser-warning': '1' };
 const $ = (id) => document.getElementById(id);
 const say = (t) => { $('msg').style.display = t ? 'flex' : 'none'; $('msg').textContent = t || ''; };
@@ -359,7 +362,7 @@ function start(THREE, OrbitControls) {
   }
 
   // ── Sahna ──
-  let world = null, data = null, picks = [], labels = [], first = true, span = 100;
+  let world = null, data = null, picks = [], labels = [], first = true, lastSize = "", span = 100;
   const tmpBox = new THREE.Box3();
 
   function dispose(o) {
@@ -410,7 +413,9 @@ function start(THREE, OrbitControls) {
     scene.fog = new THREE.Fog(scene.background, span * 2.2, span * 5);
     controls.maxDistance = span * 2.6;
     controls.minDistance = 8;
-    if (first) { resetView(); first = false; }
+    const sizeKey = plan.w + "x" + plan.d;
+    if (first || sizeKey !== lastSize) { resetView(); first = false; }  // muharrirda hudud o'lchami o'zgarsa — qayta moslash
+    lastSize = sizeKey;
     say(objs.length ? '' : "Hudud rejasi hali chizilmagan");
     $('btns').style.display = $('compass').style.display = objs.length ? 'flex' : 'none';
     if (objs.length && !PREVIEW) {
@@ -488,7 +493,7 @@ function start(THREE, OrbitControls) {
       ${rooms.length && !PREVIEW ? '<button class="go" id="goRooms">Xonalarni ko\'rish</button>' : ''}`;
     $('card').style.display = 'block';
     const go = $('goRooms');
-    if (go) go.onclick = () => post({ type: 'rooms', building: o.id });
+    if (go) go.onclick = () => post({ type: 'rooms', building: o.id, label: o.label || null });
     post({ type: 'object', id: o.id });
   }
   $('cardX').onclick = () => select(null);
