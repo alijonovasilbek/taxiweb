@@ -4,7 +4,7 @@
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -39,12 +39,8 @@ export default function ResortScreen() {
     if (cur.building) { setBuilding({ id: cur.building, label: cur.label }); cur.set(null); }
     if (cur.unit) { setUnit(cur.unit); cur.setUnit(null); }
   }, []));
-  // 3D qavat sxemasidan xona tanlangan — xona turlari yuklangach bron oynasini ochamiz
-  useEffect(() => {
-    if (!unit || !rooms.data) return;
-    const r = rooms.data.find((x) => x.id === unit.room_id);
-    if (r) setPick(r); else setUnit(null);
-  }, [unit, rooms.data]);
+  // 3D qavat sxemasidan xona tanlangan — xona turlari yuklangach bron oynasi shu tur bilan ochiladi
+  const sheetRoom = pick ?? (unit ? rooms.data?.find((x) => x.id === unit.room_id) ?? null : null);
   const list = useMemo(() => (rooms.data ?? []).filter((r) => !building || r.building === building.id), [rooms.data, building]);
 
   if (!m) {
@@ -141,8 +137,8 @@ export default function ResortScreen() {
 
       <RangeCalendar visible={calendar} start={cin} end={cout} onClose={() => setCalendar(false)}
         onDone={(a, b) => { setCin(a); setCout(b); setCalendar(false); }} />
-      {pick ? (
-        <BookSheet room={pick} unit={unit} mid={mid} cin={cin} cout={cout} guests={guests} onClose={() => { setPick(null); setUnit(null); }}
+      {sheetRoom ? (
+        <BookSheet room={sheetRoom} unit={unit} mid={mid} cin={cin} cout={cout} guests={guests} onClose={() => { setPick(null); setUnit(null); }}
           onBooked={(b) => { setPick(null); setUnit(null); router.push({ pathname: '/resort/booking/[id]', params: { id: String(b.id) } }); }} />
       ) : null}
     </View>
