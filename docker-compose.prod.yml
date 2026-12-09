@@ -1,0 +1,57 @@
+# Server (production) uchun qo'shimcha sozlama — asosiy docker-compose.yml ustidan qo'llanadi:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Farqlari:
+#   • tashqariga faqat Caddy (80/443, avtomatik HTTPS) ochiq; baza, Redis, OSRM, backend va
+#     ilovalar portlari yopiq — ular faqat ichki docker tarmog'ida ko'rinadi;
+#   • Postgres paroli .env dagi POSTGRES_PASSWORD dan olinadi (standart parol ishlatilmaydi);
+#   • DEV_MODE majburan o'chiq.
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env da POSTGRES_PASSWORD yozilmagan}
+    ports: !reset []
+
+  redis:
+    ports: !reset []
+
+  osrm:
+    ports: !reset []
+
+  backend:
+    ports: !reset []
+    environment:
+      DEV_MODE: "false"
+      PAYME_IS_TEST: ${PAYME_IS_TEST:-true}
+
+  passenger:
+    ports: !reset []
+
+  driver:
+    ports: !reset []
+
+  admin:
+    ports: !reset []
+
+  gateway:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: taxigo_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?.env da DOMAIN yozilmagan}
+    volumes:
+      - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - gateway
+
+volumes:
+  caddy_data:
+  caddy_config:

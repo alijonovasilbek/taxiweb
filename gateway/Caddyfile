@@ -1,0 +1,5 @@
+# HTTPS: Caddy Let's Encrypt sertifikatini o'zi oladi va yangilaydi (DOMAIN — .env dan).
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy gateway:80
+}
