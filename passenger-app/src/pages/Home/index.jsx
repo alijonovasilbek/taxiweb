@@ -132,6 +132,15 @@ export default function Home() {
           <I n="arrow-ur" size={20} stroke={2.4} />
         </button>
 
+        <button className="home-equip" onClick={() => navigate('/resort')}>
+          <span className="ic" style={{ background: 'var(--blue-soft, rgba(37,99,235,.12))', color: 'var(--blue, #2563eb)' }}><I n="leaf" size={21} stroke={2.1} /></span>
+          <span className="grow">
+            <span className="t">Sanatoriyalar</span>
+            <span className="d">Hududni 3D xaritada ko'ring, xona bron qiling</span>
+          </span>
+          <I n="arrow-ur" size={20} stroke={2.4} />
+        </button>
+
         {allHidden && (
           <button className="card clickable row" style={{ border: 'none', textAlign: 'left', width: '100%', fontFamily: 'inherit', color: 'var(--text)' }}
             onClick={() => navigate('/profile')}>

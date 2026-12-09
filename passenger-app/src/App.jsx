@@ -30,6 +30,7 @@ const TaxiDriver = lazy(() => import('./pages/TaxiDriver'));
 import Onboarding from './pages/Onboarding';
 import { I, ServiceIcon } from './components/icons';
 import { MarketCart, MarketHome, MarketMap, MarketOrder, MarketOrders, MarketShop } from './pages/Market';
+import { ResortBooking, ResortBookings, ResortHome, ResortMap, ResortPage } from './pages/Resort';
 
 const NOTIFY_LINK = (n) => {
   const d = n.data || {};
@@ -121,6 +122,11 @@ export default function App() {
         <Route path="/pharmacy/map" element={<MarketMap />} />
         <Route path="/pharmacy/cart" element={<MarketCart />} />
         <Route path="/pharmacy/orders" element={<MarketOrders />} />
+        <Route path="/resort" element={<ResortHome />} />
+        <Route path="/resort/map" element={<ResortMap />} />
+        <Route path="/resort/bookings" element={<ResortBookings />} />
+        <Route path="/resort/bookings/:bookingId" element={<ResortBooking />} />
+        <Route path="/resort/:resortId" element={<ResortPage />} />
         <Route path="/provider" element={<Provider />} />
         <Route path="/taxi-driver" element={<TaxiDriver />} />
         <Route path="/vehicles" element={<Vehicles />} />

@@ -22,11 +22,12 @@ function addMarkers(map, ymaps, markers, onDragEndRef, markersRef, onMarkerRef) 
     const preset =
       m.type === 'shop'    ? (m.on === false ? 'islands#grayShoppingCircleIcon' : 'islands#redShoppingCircleIcon') :
       m.type === 'pharmacy' ? (m.on === false ? 'islands#grayMedicalCircleIcon' : 'islands#greenMedicalCircleIcon') :
+      m.type === 'resort'  ? 'islands#blueLeisureCircleIcon' :
       m.type === 'driver'  ? 'islands#blueCarIcon' :
       m.type === 'pickup'  ? 'islands#greenIcon' :
                              'islands#redIcon';
 
-    const place = m.type === 'shop' || m.type === 'pharmacy';
+    const place = m.type === 'shop' || m.type === 'pharmacy' || m.type === 'resort';
     const placemark = new ymaps.Placemark(
       [m.lat, m.lng],
       place ? { iconCaption: m.title || '' } : { balloonContent: m.label || '' },

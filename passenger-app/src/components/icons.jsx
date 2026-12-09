@@ -5,7 +5,7 @@ import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Star, MapPin, Map, Phone, MessageCircle, Calendar,
   Clock, Plus, X, Check, CheckCircle2, Sparkles, Bell, BellOff, Repeat, Ticket, Route as RouteIcon, Hand,
   Ruler, Inbox, Lock, Pencil, Trash2, FileText, Armchair, Weight, Lightbulb, SlidersHorizontal, Send, Rocket,
-  Banknote, CreditCard, Navigation, Wrench, UserX, Circle, Package2, PersonStanding, Flag, LocateFixed, ArrowUpRight, Sun, Moon, Store, ShoppingCart, Pill, Heart, Camera, Image as ImageIcon,
+  Banknote, CreditCard, Navigation, Wrench, UserX, Circle, Package2, PersonStanding, Flag, LocateFixed, ArrowUpRight, Sun, Moon, Store, ShoppingCart, Pill, Heart, Camera, Image as ImageIcon, Leaf, BedDouble, Box,
 } from 'lucide-react';
 
 /** Ekskavator — lucide'da yo'q, shu uslubda (24×24, chiziqli) */
@@ -32,6 +32,7 @@ const MAP = {
   cash: Banknote, card: CreditCard, nav: Navigation, wrench: Wrench, 'user-x': UserX, circle: Circle,
   parcel: Package2, car: Car, taxi: CarTaxiFront, truck: Truck, tractor: Tractor, users: Users, people: Users,
   person: PersonStanding, flag: Flag, locate: LocateFixed, 'arrow-ur': ArrowUpRight, excavator: Excavator, sun: Sun, moon: Moon, shop: Store, cart: ShoppingCart, pill: Pill, heart: Heart, camera: Camera, image: ImageIcon,
+  leaf: Leaf, bed: BedDouble, cube: Box,
 };
 
 /** Inline chiziqli ikonka (SF Symbols uslubida). Matn bilan bir qatorda turadi. */
