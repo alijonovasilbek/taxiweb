@@ -77,29 +77,158 @@ export function Stat({ icon, label, value, tile = GRAD.burgundy, sub }) {
   );
 }
 
-export function Table({ columns, rows, empty = 'Ma\'lumot topilmadi', onRowClick, loading = false }) {
+/* ── Jadval: saralash (sarlavhani bosish) va Excel'ga (CSV) eksport ─────────────────────────────
+   Ustunlar `render` bilan JSX qaytaradi — saralash/eksport uchun katakning ko'rinadigan matni olinadi
+   (react-dom/server faqat kerak bo'lganda yuklanadi). */
+const NUM = /^[-+]?\d+(?:[.,]\d+)?$/;
+const DATE = /^(\d{1,2})[./](\d{1,2})[./](\d{2,4})(?:,?\s+(\d{1,2}):(\d{2}))?/;
+
+function sortValue(text) {
+  const t = String(text || '').trim();
+  const d = t.match(DATE);
+  if (d) {
+    const y = d[3].length === 2 ? 2000 + Number(d[3]) : Number(d[3]);
+    return [1, new Date(y, Number(d[2]) - 1, Number(d[1]), Number(d[4] || 0), Number(d[5] || 0)).getTime()];
+  }
+  const n = t.replace(/[\s  ]/g, '').replace(/(so['ʻ‘’]?m|%|★|#)/gi, '');
+  if (NUM.test(n)) return [1, Number(n.replace(',', '.'))];
+  return [0, t.toLowerCase()];
+}
+
+const blank = (t) => !t || /^[—–-]$/.test(String(t).trim());
+
+function compareText(a, b) {
+  if (blank(a) || blank(b)) return blank(a) - blank(b); // bo'sh katak doim oxirida
+  const [ka, va] = sortValue(a);
+  const [kb, vb] = sortValue(b);
+  if (ka && kb) return va - vb;
+  return String(va).localeCompare(String(vb), 'uz');
+}
+
+export async function cellTexts(columns, rows) {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const parser = new DOMParser();
+  return rows.map((r) => columns.map((c) => {
+    try {
+      const v = c.render ? c.render(r) : r[c.key];
+      if (v === null || v === undefined || typeof v === 'boolean') return '';
+      if (typeof v !== 'object') return String(v).trim();
+      // DOMParser — rasmlar yuklanmaydi, skriptlar ishlamaydi
+      const doc = parser.parseFromString(`<body>${renderToStaticMarkup(<>{v}</>)}</body>`, 'text/html');
+      return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+    } catch {
+      return '';
+    }
+  }));
+}
+
+/** Server sahifalab beradigan ro'yxatning hamma sahifalarini yig'adi (eksport uchun, ko'pi bilan `max` qator) */
+export async function fetchAllPages(url, params = {}, key = 'items', max = 5000) {
+  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
+  const out = [];
+  for (let page = 1; page <= Math.ceil(max / 100); page += 1) {
+    const { data } = await api.get(url, { params: { ...clean, page, limit: 100 } });
+    const rows = data[key] || [];
+    out.push(...rows);
+    if (!rows.length || out.length >= (data.total ?? 0)) break;
+  }
+  return out.slice(0, max);
+}
+
+function downloadCsv(name, head, lines) {
+  const esc = (v) => (/[";\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v);
+  // Excel (uz/ru sozlamalarda) ";" ajratuvchini va UTF-8 BOM'ni to'g'ri o'qiydi
+  const body = [head, ...lines].map((r) => r.map((x) => esc(x ?? '')).join(';')).join('\r\n');
+  const blob = new Blob([`﻿${body}`], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+export function Table({ columns, rows, empty = 'Ma\'lumot topilmadi', onRowClick, loading = false, exportName, fetchAll }) {
   const skeleton = loading && rows.length === 0;
+  const [sort, setSort] = React.useState(null); // { i, dir: 1 | -1 }
+  const [order, setOrder] = React.useState(null); // saralangan indekslar
+  const [exporting, setExporting] = React.useState(false);
+  const cols = React.useRef(columns);
+  cols.current = columns;
+  const sortable = (c) => c.sort !== false && typeof c.title === 'string' && c.title.trim() !== '' && c.title !== '#';
+
+  React.useEffect(() => {
+    if (!sort) { setOrder(null); return undefined; }
+    let alive = true;
+    cellTexts([cols.current[sort.i]], rows).then((t) => {
+      if (!alive) return;
+      const idx = rows.map((_, i) => i);
+      idx.sort((a, b) => compareText(t[a][0], t[b][0]) * sort.dir);
+      setOrder(idx);
+    });
+    return () => { alive = false; };
+  }, [sort, rows]);
+
+  const shown = order && order.length === rows.length ? order.map((i) => rows[i]) : rows;
+  const clickHead = (i) => setSort((s) => (s && s.i === i ? (s.dir === 1 ? { i, dir: -1 } : null) : { i, dir: 1 }));
+
+  const doExport = async () => {
+    setExporting(true);
+    try {
+      const all = fetchAll ? await fetchAll() : shown;
+      const use = cols.current.filter((c) => typeof c.title === 'string' && c.title.trim() !== '');
+      const texts = await cellTexts(use, all);
+      downloadCsv(exportName, use.map((c) => c.title), texts);
+      toast(`${all.length} ta qator yuklab olindi`);
+    } catch (e) {
+      toast(errText(e), 'err');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
-    <div className={`table-wrap${loading ? ' busy' : ''}`}>
-      <table className="table">
-        <thead>
-          <tr>{columns.map((c) => <th key={c.key || c.title} style={c.thStyle}>{c.title}</th>)}</tr>
-        </thead>
-        <tbody>
-          {skeleton && Array.from({ length: 6 }, (_, i) => (
-            <tr key={`sk${i}`}>{columns.map((c, j) => <td key={c.key || c.title}><span className="sk" style={{ width: `${40 + ((i * 17 + j * 23) % 50)}%` }} /></td>)}</tr>
-          ))}
-          {rows.map((r, i) => (
-            <tr key={r.id ?? i} className={onRowClick ? 'clickable' : ''} onClick={onRowClick ? () => onRowClick(r) : undefined}>
-              {columns.map((c) => (
-                <td key={c.key || c.title} style={c.style}>{c.render ? c.render(r) : r[c.key]}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!loading && rows.length === 0 && <div className="empty"><span className="ei"><I n="search" size={22} /></span>{empty}</div>}
-    </div>
+    <>
+      {exportName && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+          <button type="button" className="btn ghost sm" disabled={exporting || (!rows.length && !fetchAll)} onClick={doExport}
+            title="Excel'da ochiladigan CSV fayl">
+            <I n="download" size={14} /> {exporting ? 'Tayyorlanmoqda…' : 'Excel'}
+          </button>
+        </div>
+      )}
+      <div className={`table-wrap${loading ? ' busy' : ''}`}>
+        <table className="table">
+          <thead>
+            <tr>{columns.map((c, i) => {
+              const on = sort && sort.i === i;
+              const can = sortable(c);
+              return (
+                <th key={c.key || c.title || i} style={{ ...c.thStyle, ...(can ? { cursor: 'pointer', userSelect: 'none' } : {}) }}
+                  onClick={can ? () => clickHead(i) : undefined} title={can ? 'Saralash' : undefined}
+                  aria-sort={on ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
+                  {c.title}{on ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}
+                </th>
+              );
+            })}</tr>
+          </thead>
+          <tbody>
+            {skeleton && Array.from({ length: 6 }, (_, i) => (
+              <tr key={`sk${i}`}>{columns.map((c, j) => <td key={c.key || c.title || j}><span className="sk" style={{ width: `${40 + ((i * 17 + j * 23) % 50)}%` }} /></td>)}</tr>
+            ))}
+            {shown.map((r, i) => (
+              <tr key={r.id ?? i} className={onRowClick ? 'clickable' : ''} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+                {columns.map((c, j) => (
+                  <td key={c.key || c.title || j} style={c.style}>{c.render ? c.render(r) : r[c.key]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!loading && rows.length === 0 && <div className="empty"><span className="ei"><I n="search" size={22} /></span>{empty}</div>}
+      </div>
+    </>
   );
 }
 
@@ -332,3 +461,6 @@ export function KV({ rows }) {
     </div>
   );
 }
+
+/** Yuklash xatosi jim yutilmasin: foydalanuvchi sababini ko'rsin (`.catch(loadErr)`) */
+export const loadErr = (e) => toast(`Yuklab bo'lmadi: ${errText(e)}`, 'err');

@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { I } from '../components/icons';
-import { Badge, Btn, Card, Drawer, Field, Header, Input, KV, Modal, Switch, Tabs, errText, fmtDate, fmtMoney, toast } from '../components/ui';
+import { Badge, Btn, Card, Drawer, Field, Header, Input, KV, Modal, Switch, Tabs, errText, fmtDate, fmtMoney, toast, loadErr } from '../components/ui';
+import { ask } from '../components/dialog';
 
 /** Sanatoriya kabineti: bronlar, xona turlari va 3D hudud xaritasi (rejani admin chizadi) */
 export const BOOKING = {
@@ -125,7 +126,7 @@ export function Rooms({ shop }) {
   const load = useCallback(() => api.get(`/resorts/shops/${shop.id}/rooms`).then(({ data }) => setRows(data))
     .catch((e) => toast(errText(e), 'err')), [shop.id]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { api.get(`/resorts/shops/${shop.id}/plan`).then(({ data }) => setPlan(data)).catch(() => {}); }, [shop.id]);
+  useEffect(() => { api.get(`/resorts/shops/${shop.id}/plan`).then(({ data }) => setPlan(data)).catch(loadErr); }, [shop.id]);
   const buildings = (plan?.plan?.objects || []).filter((o) => plan.types[o.type]?.kind === 'block');
   const bName = (id) => buildings.find((o) => o.id === id)?.label || id;
   return (
@@ -183,7 +184,7 @@ function RoomModal({ shop, room, buildings, onClose, onSaved }) {
     } catch (err) { toast(errText(err), 'err'); } finally { setBusy(false); }
   };
   const remove = async () => {
-    if (!window.confirm("Xona turini o'chirasizmi?")) return;
+    if (!(await ask("Xona turini o'chirasizmi?", { danger: true }))) return;
     try {
       const { data } = await api.delete(`/resorts/shops/${shop.id}/rooms/${cur.id}`);
       toast(data.hidden ? "Bronlari bor — o'chirilmadi, yashirildi" : "O'chirildi");
@@ -267,8 +268,8 @@ export function Units({ shop }) {
     .then(({ data: x }) => setData(x)).catch((e) => toast(errText(e), 'err')), [shop.id, d0]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    api.get(`/resorts/shops/${shop.id}/rooms`).then(({ data: x }) => setTypes(x)).catch(() => {});
-    api.get(`/resorts/shops/${shop.id}/plan`).then(({ data: x }) => setPlan(x)).catch(() => {});
+    api.get(`/resorts/shops/${shop.id}/rooms`).then(({ data: x }) => setTypes(x)).catch(loadErr);
+    api.get(`/resorts/shops/${shop.id}/plan`).then(({ data: x }) => setPlan(x)).catch(loadErr);
   }, [shop.id]);
   const buildings = (plan?.plan?.objects || []).filter((o) => plan.types[o.type]?.kind === 'block');
   const bName = (id) => (id ? buildings.find((o) => o.id === id)?.label || id : 'Korpussiz');
@@ -391,7 +392,7 @@ function UnitModal({ shop, unit, types, buildings, onClose, onSaved }) {
     } catch (er) { toast(errText(er), 'err'); } finally { setBusy(false); }
   };
   const del = async () => {
-    if (!window.confirm(`${unit.number}-xonani o'chirasizmi?`)) return;
+    if (!(await ask(`${unit.number}-xonani o'chirasizmi?`, { danger: true }))) return;
     setBusy(true);
     try { await api.delete(base); toast("O'chirildi"); onSaved(); onClose(); } catch (er) { toast(errText(er), 'err'); } finally { setBusy(false); }
   };

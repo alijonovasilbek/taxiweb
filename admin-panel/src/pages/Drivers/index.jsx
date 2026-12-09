@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import {
   Header, Table, Pager, Btn, Drawer, Modal, Field, Input, ErrorBox, Person, Plate, SearchInput, Tabs, StatusBadge, Rating,
-  CATEGORY, errText, fmtDate, fmtMoney, toast, useList,
-} from '../../components/ui';
+  CATEGORY, errText, fmtDate, fmtMoney, toast, useList, fetchAllPages, loadErr } from '../../components/ui';
 import { I } from '../../components/icons';
 import { OrderDrawer, OrderStatus } from '../Orders';
+import { ask, askText } from '../../components/dialog';
 
 const full = (d) => `${d.first_name || ''} ${d.last_name || ''}`.trim();
 
@@ -182,11 +182,11 @@ function DriverDrawer({ driver, tariffs, onClose, onChanged }) {
     try { await fn(); toast(msg); await refresh(); } catch (e) { toast(errText(e), 'err'); }
     setBusy(false);
   };
-  const block = () => {
-    const reason = window.prompt('Bloklash sababi:', 'Qoidabuzarlik');
+  const block = async () => {
+    const reason = await askText('Bloklash sababi', { value: 'Qoidabuzarlik', ok: 'Bloklash', danger: true });
     if (reason) act(() => api.put(`/drivers/${d.id}/block`, { reason }), 'Haydovchi bloklandi');
   };
-  const unlink = () => window.confirm('Transportni haydovchidan ajratasizmi? (mashina ma\'lumotlari kartada qoladi)')
+  const unlink = async () => (await ask('Transportni haydovchidan ajratasizmi? (mashina ma\'lumotlari kartada qoladi)'))
     && act(() => api.put(`/drivers/${d.id}/vehicle`, { vehicle_id: null }), 'Transport ajratildi');
   const inp = { width: '100%' };
 
@@ -285,7 +285,7 @@ export default function Drivers() {
   const { params, raw } = list;
   const c = raw.counts || {};
 
-  useEffect(() => { api.get('/tariffs').then(({ data }) => setTariffs(data)).catch(() => {}); }, []);
+  useEffect(() => { api.get('/tariffs').then(({ data }) => setTariffs(data)).catch(loadErr); }, []);
 
   const setTariff = async (d, v) => {
     try {
@@ -320,7 +320,7 @@ export default function Drivers() {
         </select>
       </div>
 
-      <Table rows={list.rows} loading={list.loading} empty="Haydovchilar topilmadi" onRowClick={(d) => setOpen(d)} columns={[
+      <Table exportName="haydovchilar" fetchAll={() => fetchAllPages('/drivers', list.params, 'drivers')} rows={list.rows} loading={list.loading} empty="Haydovchilar topilmadi" onRowClick={(d) => setOpen(d)} columns={[
         { title: 'Haydovchi', render: (d) => <Person id={d.id} name={full(d)} sub={d.phone} /> },
         { title: 'Liniya', render: (d) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13 }}>
           <span className={`dot ${d.is_online ? 'on' : 'off'}`} />{d.is_online ? (d.is_on_ride ? 'Safarda' : 'Liniyada') : 'Oflayn'}</span> },

@@ -150,6 +150,7 @@ export default function TaxiDriver() {
             <span className="badge yellow">{formatPrice(offer.price)}</span>
             <span className="badge gray"><I n="star" size={12} /> {Number(offer.passenger_rating).toFixed(1)}</span>
           </div>
+          {offer.comment && <div className="mt12" style={{ background: 'var(--fill)', borderRadius: 10, padding: '8px 12px' }}>💬 {offer.comment}</div>}
           <div className="row mt16" style={{ gap: 8 }}>
             <button className="btn ghost" style={{ flex: 1 }} onClick={reject}>Rad etish</button>
             <button className="btn" style={{ flex: 2 }} disabled={busy} onClick={accept}><I n="check" size={17} stroke={2.6} /> Qabul qilish</button>
@@ -167,6 +168,7 @@ export default function TaxiDriver() {
             </div>
           </div>
           <Route from={o.pickup_address} to={o.dropoff_address} />
+          {o.comment && <div className="mt12" style={{ background: 'var(--fill)', borderRadius: 10, padding: '8px 12px' }}>💬 {o.comment}</div>}
           <div className="row mt12" style={{ gap: 8 }}>
             <span className="grow">{o.passenger_name} <span className="faint"><I n="star" size={12} /> {Number(o.passenger_rating || 5).toFixed(1)}</span></span>
             {o.passenger_phone && <a className="btn ghost sm" href={`tel:${o.passenger_phone}`}><I n="phone" size={15} /></a>}

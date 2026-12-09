@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { Header, Card, Btn, Badge, Select, CATEGORY, SERVICE, fmtDate } from '../../components/ui';
+import { Header, Card, Btn, Badge, Select, CATEGORY, SERVICE, fmtDate, loadErr } from '../../components/ui';
+import { ask } from '../../components/dialog';
 
 const FIELDS = [
   ['base_price', 'Boshlang\'ich'], ['per_km', '1 km'], ['per_hour', '1 soat'], ['per_shift', '1 smena'],
@@ -41,13 +42,13 @@ export default function Services() {
   const [newCat, setNewCat] = useState(null);
 
   const load = () => {
-    api.get('/service-types').then(({ data }) => setTypes(data)).catch(() => {});
-    api.get('/service-tariffs').then(({ data }) => setTariffs(data)).catch(() => {});
+    api.get('/service-types').then(({ data }) => setTypes(data)).catch(loadErr);
+    api.get('/service-tariffs').then(({ data }) => setTariffs(data)).catch(loadErr);
   };
   useEffect(() => { load(); }, []);
 
   const toggle = async (code, is_active) => { await api.put(`/service-types/${code}`, { is_active }); load(); };
-  const remove = async (id) => { if (confirm('Tarifni o\'chirasizmi?')) { await api.delete(`/service-tariffs/${id}`); load(); } };
+  const remove = async (id) => { if (await ask("Tarifni o'chirasizmi?", { danger: true })) { await api.delete(`/service-tariffs/${id}`); load(); } };
   const add = async () => {
     await api.post('/service-tariffs', { service_type: newSvc, vehicle_category: newCat || null });
     load();

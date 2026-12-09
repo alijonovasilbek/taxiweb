@@ -45,6 +45,7 @@ export default function BookRide() {
   const [activeInput, setActiveInput] = useState(null);
   const [route, setRoute] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState('pickup');
   // Markaziy pin (Yandex Go uslubi): qaysi nuqta xarita markazi bilan tanlanmoqda
@@ -225,6 +226,7 @@ export default function BookRide() {
         pickup: { ...pickup, address: pickupAddress },
         dropoff: { ...dropoff, address: dropoffAddress },
         paymentMethod,
+        comment,
       });
       navigate(`/tracking/${order.id}`);
     } catch (err) {
@@ -412,6 +414,12 @@ export default function BookRide() {
               </button>
             ))}
           </div>
+        )}
+
+        {route && route.distance_km > 0 && (
+          <input value={comment} onChange={(e) => setComment(e.target.value)} maxLength={200}
+            placeholder="Haydovchiga izoh (ixtiyoriy): podyezd, mo'ljal…"
+            style={{ width: '100%', boxSizing: 'border-box', padding: '11px 14px', marginBottom: 12, borderRadius: 12, border: '1.5px solid var(--line)', background: 'var(--sheet)', color: 'var(--text)', fontSize: 14, outline: 'none' }} />
         )}
 
         <button

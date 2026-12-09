@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { I } from '../components/icons';
-import { Badge, Btn, Card, Drawer, Field, Header, Input, KV, Tabs, errText, fmtDate, fmtMoney, toast } from '../components/ui';
+import { Badge, Btn, Card, Drawer, Field, Header, Input, KV, Tabs, errText, fmtDate, fmtMoney, toast, loadErr } from '../components/ui';
 
 export const ORDER = {
   pending: ['Yangi — javob kuting', 'orange'], changed: ['Mijoz roziligi kutilmoqda', 'orange'],
@@ -192,7 +192,7 @@ function OrderDrawer({ shop, id, onClose, onDone }) {
 function Chat({ id, active }) {
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState('');
-  const load = useCallback(() => api.get(`/market/orders/${id}/chat`).then(({ data }) => setMsgs(data.items)).catch(() => {}), [id]);
+  const load = useCallback(() => api.get(`/market/orders/${id}/chat`).then(({ data }) => setMsgs(data.items)).catch(() => {}), [id]); // har 8 soniyada — uzilishda toast yog'dirmasin
   useEffect(() => { load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, [load]);
   const send = async (e) => {
     e.preventDefault();

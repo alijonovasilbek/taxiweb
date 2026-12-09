@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { I } from '../../components/icons';
 import {
-  Badge, Btn, Field, Header, Input, Modal, Pager, Person, SearchInput, Table, Tabs, errText, fmtDate, fmtMoney, toast, useList,
-} from '../../components/ui';
+  Badge, Btn, Field, Header, Input, Modal, Pager, Person, SearchInput, Table, Tabs, errText, fmtDate, fmtMoney, toast, useList, fetchAllPages } from '../../components/ui';
 
 /**
  * Ijrochilar balansi: haydovchi/texnika egasi kartaga pul o'tkazib, chekni ilova yoki bot orqali yuboradi →
@@ -35,7 +34,7 @@ function Topups() {
         <Tabs value={list.params.status} onChange={(v) => list.set({ status: v })}
           items={[['pending', 'Kutilmoqda', list.raw.pending], ['approved', 'Tasdiqlangan'], ['rejected', 'Rad etilgan'], ['all', 'Hammasi']]} />
       </div>
-      <Table loading={list.loading} rows={list.rows} empty="Cheklar yo'q" onRowClick={setOpen}
+      <Table exportName="cheklar" fetchAll={() => fetchAllPages('/balance/topups', list.params)} loading={list.loading} rows={list.rows} empty="Cheklar yo'q" onRowClick={setOpen}
         columns={[
           { title: '#', render: (t) => <b>#{t.id}</b> },
           { title: 'Ijrochi', render: (t) => <Person id={t.user_id} name={`${t.first_name || ''} ${t.last_name || ''}`.trim()} sub={t.phone} /> },
@@ -117,7 +116,7 @@ function Users() {
       <div style={{ marginBottom: 12, maxWidth: 360 }}>
         <SearchInput value={list.params.search} onChange={(v) => list.set({ search: v })} placeholder="Ism yoki telefon…" />
       </div>
-      <Table loading={list.loading} rows={list.rows} empty="Ijrochilar topilmadi" onRowClick={setOpen}
+      <Table exportName="balanslar" fetchAll={() => fetchAllPages('/balance/users', list.params)} loading={list.loading} rows={list.rows} empty="Ijrochilar topilmadi" onRowClick={setOpen}
         columns={[
           { title: 'Ijrochi', render: (u) => <Person id={u.id} name={`${u.first_name || ''} ${u.last_name || ''}`.trim()} sub={u.phone} /> },
           { title: 'Turi', render: (u) => <>{u.is_driver && <Badge color="blue">Taksi</Badge>} {u.vehicles > 0 && <Badge color="gray">{u.vehicles} transport</Badge>}</> },

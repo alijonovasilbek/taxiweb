@@ -9,6 +9,8 @@ import api from '../../services/api';
 import { I } from '../../components/icons';
 import { Route } from '../../components/ui';
 import { apiError, formatPrice } from '../../utils/formatters';
+import { ask } from '../../utils/dialog';
+import { loadErr } from '../../utils/loadErr';
 
 const STATUS_MAP = {
   searching: { text: 'Haydovchi qidirilmoqda…', icon: 'search', tone: 'orange', sub: 'Yaqin haydovchilarga yuborildi' },
@@ -26,11 +28,7 @@ const TONE = {
 const CANCELLABLE = ['searching', 'accepted', 'driver_arrived'];
 const FINISHED = ['completed', 'no_drivers', 'cancelled'];
 
-function confirmTg(text) {
-  const tg = window.Telegram?.WebApp;
-  if (tg?.initData && tg.showConfirm) return new Promise((resolve) => tg.showConfirm(text, resolve));
-  return Promise.resolve(window.confirm(text));
-}
+const confirmTg = (text) => ask(text);
 
 export default function Tracking() {
   const { orderId } = useParams();
@@ -42,8 +40,9 @@ export default function Tracking() {
 
   useOrderSocket(orderId ? parseInt(orderId, 10) : null);
 
-  const load = () => api.get(`/orders/${orderId}`).then(({ data }) => setOrder(data)).catch(() => {});
-  useEffect(() => { load(); }, [orderId]);
+  // Faqat birinchi yuklashda xato ko'rsatiladi (keyin har 5 s qayta so'raladi — uzilishda toast yog'dirmasin)
+  const load = (loud) => api.get(`/orders/${orderId}`).then(({ data }) => setOrder(data)).catch((e) => { if (loud === true) loadErr(e); });
+  useEffect(() => { load(true); }, [orderId]);
 
   // Holat o'zgarishlari: socket hodisalari + qidiruv paytida zaxira so'rov (socket uzilsa ham yangilanadi)
   useEffect(() => {

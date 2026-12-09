@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../services/api';
 import { I } from '../components/icons';
-import { Badge, Btn, Card, Field, Header, Input, errText, fmtDate, fmtMoney, toast } from '../components/ui';
+import { Badge, Btn, Card, Field, Header, Input, errText, fmtDate, fmtMoney, toast, loadErr } from '../components/ui';
+import { ask } from '../components/dialog';
 
 const KIND = { topup: "To'ldirish", fee: 'Xizmat haqi', adjust: 'Tuzatish', refund: 'Qaytarish', package: 'Paket' };
 const TOPUP = { pending: ['Tekshirilmoqda', 'orange'], approved: ['Tasdiqlandi', 'green'], rejected: ['Rad etildi', 'red'] };
@@ -81,11 +82,11 @@ export default function Balance({ feePercent }) {
 function Package({ onBought }) {
   const [pk, setPk] = useState(null);
   const [busy, setBusy] = useState(null);
-  const load = useCallback(() => api.get('/market/packages').then(({ data }) => setPk(data)).catch(() => {}), []);
+  const load = useCallback(() => api.get('/market/packages').then(({ data }) => setPk(data)).catch(loadErr), []);
   useEffect(() => { load(); }, [load]);
   if (!pk || !pk.plans.length) return null;
   const buy = async (plan) => {
-    if (!window.confirm(`${plan.days} kunlik paket — ${fmtMoney(plan.price)}. Balansdan yechilsinmi?`)) return;
+    if (!(await ask(`${plan.days} kunlik paket — ${fmtMoney(plan.price)}. Balansdan yechilsinmi?`))) return;
     setBusy(plan.id);
     try { const { data } = await api.post(`/market/packages/${plan.id}/buy`); setPk(data); toast('Paket faollashtirildi'); onBought(); }
     catch (e) { toast(errText(e), 'err'); } finally { setBusy(null); }

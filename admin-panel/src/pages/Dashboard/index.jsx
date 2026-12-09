@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
-import { Header, Stat, Card, Btn } from '../../components/ui';
+import { Header, Stat, Card, Btn, loadErr } from '../../components/ui';
 import { I, Tile, GRAD } from '../../components/icons';
 
 // Servis ranglari — Mini App'dagi servis ikonkalariga mos
@@ -72,7 +72,7 @@ export default function Dashboard() {
   const [ov, setOv] = useState(null);
 
   const load = () => {
-    api.get('/dashboard').then(({ data }) => setTaxi(data)).catch(() => {});
+    api.get('/dashboard').then(({ data }) => setTaxi(data)).catch(() => {}); // har 30 s — jim
     api.get('/overview').then(({ data }) => setOv(data)).catch(() => {});
   };
   useEffect(() => {

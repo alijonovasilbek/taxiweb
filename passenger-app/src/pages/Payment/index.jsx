@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { formatPrice } from '../../utils/formatters';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
+import { say } from '../../utils/dialog';
+import { loadErr } from '../../utils/loadErr';
 
 export default function Payment() {
   const { orderId } = useParams();
@@ -11,7 +13,7 @@ export default function Payment() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    api.get(`/orders/${orderId}`).then(({ data }) => setOrder(data)).catch(() => {});
+    api.get(`/orders/${orderId}`).then(({ data }) => setOrder(data)).catch(loadErr);
   }, [orderId]);
 
   const handlePay = async (method) => {
@@ -25,7 +27,7 @@ export default function Payment() {
         const { data } = await api.post('/payments/click/create', { orderId });
         window.open(data.url, '_blank');
       }
-    } catch { alert('To\'lov yaratishda xatolik'); }
+    } catch { say("To'lov yaratishda xatolik. Qayta urinib ko'ring."); }
     finally { setLoading(false); }
   };
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { Header, Table, fmtMoney } from '../../components/ui';
+import { Header, Table, fmtMoney, loadErr } from '../../components/ui';
 
 const fmtDay = (v) => new Date(v).toLocaleDateString('uz-UZ');
 
@@ -10,9 +10,9 @@ export default function Reports() {
   const [cancels, setCancels] = useState([]);
 
   useEffect(() => {
-    api.get('/reports/daily').then(({ data }) => setDaily(data)).catch(() => {});
-    api.get('/reports/weekly').then(({ data }) => setWeekly(data)).catch(() => {});
-    api.get('/reports/cancellations', { params: { days: 30 } }).then(({ data }) => setCancels(data)).catch(() => {});
+    api.get('/reports/daily').then(({ data }) => setDaily(data)).catch(loadErr);
+    api.get('/reports/weekly').then(({ data }) => setWeekly(data)).catch(loadErr);
+    api.get('/reports/cancellations', { params: { days: 30 } }).then(({ data }) => setCancels(data)).catch(loadErr);
   }, []);
 
   const revenue = (v) => <b style={{ color: 'var(--primary)' }}>{fmtMoney(v)}</b>;
@@ -23,7 +23,7 @@ export default function Reports() {
       <Header title="Hisobotlar" sub="Taksi buyurtmalari va daromad" />
 
       <h3 className="card-title" style={{ marginTop: 4 }}>Oxirgi 7 kun</h3>
-      <Table
+      <Table exportName="kunlik-hisobot"
         rows={daily}
         columns={[
           { title: 'Sana', render: (d) => fmtDay(d.date) },
@@ -35,7 +35,7 @@ export default function Reports() {
       />
 
       <h3 className="card-title" style={{ marginTop: 28 }}>Haftalik hisobot</h3>
-      <Table
+      <Table exportName="haftalik-hisobot"
         rows={weekly}
         columns={[
           { title: 'Hafta', render: (w) => fmtDay(w.week) },
@@ -46,7 +46,7 @@ export default function Reports() {
       />
 
       <h3 className="card-title" style={{ marginTop: 28 }}>Bekor qilish sabablari (30 kun)</h3>
-      <Table
+      <Table exportName="bekor-qilishlar"
         rows={cancels}
         empty="Bekor qilingan buyurtma yo'q"
         columns={[

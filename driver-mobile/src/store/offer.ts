@@ -10,6 +10,8 @@ export type Offer = {
   price: number;
   payment_method: string;
   passenger_rating: number;
+  /** Yo'lovchining izohi (bo'sh bo'lishi mumkin) */
+  comment?: string;
   timeout: number;
   distance_to_pickup_km?: number;
   tariff_name?: string | null;

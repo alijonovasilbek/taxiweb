@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 
@@ -16,6 +16,7 @@ class CreateOrderRequest(BaseModel):
     # Xaritada (Yandex multiRoute) qurilgan yo'l — server tekshiradi, ishonchsiz bo'lsa o'zi hisoblaydi
     road_distance_km: Optional[float] = None
     road_duration_min: Optional[float] = None
+    comment: Optional[str] = Field(None, max_length=200)  # haydovchiga izoh
 
 
 class RouteEstimateRequest(BaseModel):

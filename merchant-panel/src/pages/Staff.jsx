@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '../services/api';
 import { I } from '../components/icons';
 import { Btn, Card, Field, Header, Input, errText, fmtDate, toast } from '../components/ui';
+import { ask } from '../components/dialog';
 
 export default function Staff({ shop }) {
   const [rows, setRows] = useState([]);
@@ -20,7 +21,7 @@ export default function Staff({ shop }) {
     } catch (err) { toast(errText(err), 'err'); }
   };
   const remove = async (u) => {
-    if (!window.confirm(`${u.first_name} xodimlar ro'yxatidan o'chirilsinmi?`)) return;
+    if (!(await ask(`${u.first_name} xodimlar ro'yxatidan o'chirilsinmi?`, { danger: true }))) return;
     try { await api.delete(`/market/shops/${shop.id}/staff/${u.user_id}`); load(); } catch (err) { toast(errText(err), 'err'); }
   };
   return (

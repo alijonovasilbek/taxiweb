@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { Header, Table, Pager, Btn, Select, StatusBadge, Drawer, KV, Card, CATEGORY, SERVICE, fmtMoney, fmtDate } from '../../components/ui';
+import { Btn, CATEGORY, Card, Drawer, ErrorBox, Header, KV, Pager, SERVICE, SearchInput, Select, StatusBadge, Table, errText, fmtDate, fmtMoney, fetchAllPages } from '../../components/ui';
 import { I } from '../../components/icons';
+import { askText } from '../../components/dialog';
 
 const UNIT = { hour: 'soat', shift: 'smena', day: 'kun' };
 
@@ -11,7 +12,7 @@ function RequestDrawer({ id, onClose, onChanged }) {
   useEffect(() => { load(); }, [id]);
   if (!r) return <Drawer title="So'rov" onClose={onClose}>Yuklanmoqda...</Drawer>;
   const cancel = async () => {
-    const reason = prompt('Bekor qilish sababi?', 'Admin tomonidan bekor qilindi');
+    const reason = await askText('Bekor qilish sababi', { value: 'Admin tomonidan bekor qilindi', ok: 'Bekor qilish', danger: true });
     if (reason === null) return;
     await api.put(`/requests/${id}/cancel`, { reason });
     load(); onChanged();
@@ -53,21 +54,25 @@ export default function Requests() {
   const [service, setService] = useState(null);
   const [status, setStatus] = useState(null);
   const [open, setOpen] = useState(null);
+  const [q, setQ] = useState('');
+  const [error, setError] = useState('');
 
-  const load = () => api.get('/requests', { params: { page, limit, service: service || undefined, status: status || undefined } })
-    .then(({ data }) => setData(data)).catch(() => {});
-  useEffect(() => { load(); }, [page, limit, service, status]);
+  const load = () => api.get('/requests', { params: { page, limit, service: service || undefined, status: status || undefined, q: q || undefined } })
+    .then(({ data }) => { setData(data); setError(''); }).catch((e) => setError(errText(e)));
+  useEffect(() => { load(); }, [page, limit, service, status, q]);
 
   return (
     <div>
       <Header title="Yuk tashish va spets texnika" sub="Mijoz so'rovlari va ijrochilar takliflari" right={
         <>
+          <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Manzil, mijoz, telefon, #raqam" />
           <Select value={service} onChange={(v) => { setService(v); setPage(1); }} placeholder="Barcha servislar" options={[['cargo', 'Yuk tashish'], ['equipment', 'Spets texnika']]} />
           <Select value={status} onChange={(v) => { setStatus(v); setPage(1); }} placeholder="Barcha holatlar"
             options={[['open', 'Ochiq'], ['assigned', 'Tayinlangan'], ['in_progress', 'Bajarilmoqda'], ['completed', 'Yakunlangan'], ['cancelled', 'Bekor']]} />
         </>
       } />
-      <Table rows={data.requests} onRowClick={(r) => setOpen(r.id)} columns={[
+      <ErrorBox error={error} />
+      <Table exportName="sorovlar" fetchAll={() => fetchAllPages('/requests', { service, status, q }, 'requests')} rows={data.requests} onRowClick={(r) => setOpen(r.id)} columns={[
         { title: '#', render: (r) => <span style={{ color: 'var(--faint)' }}>{r.id}</span> },
         { title: 'Servis', render: (r) => SERVICE[r.service_type] },
         { title: 'So\'rov', render: (r) => <div><b>{r.title || CATEGORY[r.vehicle_category] || '—'}</b><div style={{ color: 'var(--muted)', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.from_address}{r.to_address ? ` → ${r.to_address}` : ''}</div></div> },

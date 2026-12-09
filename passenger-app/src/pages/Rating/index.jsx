@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useOrderStore } from '../../store/orderStore';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
+import { say } from '../../utils/dialog';
 
 export default function Rating() {
   const { orderId } = useParams();
@@ -18,7 +19,7 @@ export default function Rating() {
       setSubmitted(true);
       clear();
       setTimeout(() => navigate('/'), 1500);
-    } catch { alert('Xatolik yuz berdi'); }
+    } catch { say("Bahoni yuborib bo'lmadi. Qayta urinib ko'ring."); }
   };
 
   if (submitted) return (

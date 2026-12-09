@@ -3,6 +3,7 @@ import readXlsxFile from 'read-excel-file';
 import api from '../services/api';
 import { I } from '../components/icons';
 import { Btn, Card, Field, Header, Input, Modal, SearchInput, Switch, errText, fmtMoney, toast } from '../components/ui';
+import { ask } from '../components/dialog';
 
 const EMPTY = { name: '', section: '', description: '', price: '', old_price: '', unit: 'dona', in_stock: true, is_active: true, sort_order: 0, stock_qty: '', rx_required: false };
 const UNITS = ['dona', 'kg', 'gramm', 'litr', 'metr', 'm²', 'qop', 'quti', 'paket', 'to\'plam'];
@@ -110,7 +111,7 @@ function ProductModal({ shop, p, sections, pharmacy, onClose, onDone, onImages }
     try { const { data } = await api.delete(`/market/shops/${shop.id}/products/${p.id}/images`, { params: { url } }); setImages(data.images); onImages(); } catch (err) { toast(errText(err), 'err'); }
   };
   const remove = async () => {
-    if (!window.confirm(`«${p.name}» o'chirilsinmi?`)) return;
+    if (!(await ask(`«${p.name}» o'chirilsinmi?`, { danger: true }))) return;
     try { await api.delete(`/market/shops/${shop.id}/products/${p.id}`); onDone(); } catch (err) { toast(errText(err), 'err'); }
   };
   return (

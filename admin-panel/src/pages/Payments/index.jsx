@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { Header, Table, Badge, fmtMoney, fmtDate } from '../../components/ui';
+import { Header, Table, Badge, fmtMoney, fmtDate, loadErr } from '../../components/ui';
 
 const STATUS = {
   completed: ['Bajarildi', 'green'], pending: ['Kutilmoqda', 'orange'], failed: ['Xato', 'red'], processing: ['Jarayonda', 'blue'],
@@ -10,13 +10,13 @@ export default function Payments() {
   const [payments, setPayments] = useState([]);
 
   useEffect(() => {
-    api.get('/payments').then(({ data }) => setPayments(data)).catch(() => {});
+    api.get('/payments').then(({ data }) => setPayments(data)).catch(loadErr);
   }, []);
 
   return (
     <div>
       <Header title="To'lovlar" sub="Taksi buyurtmalari bo'yicha to'lovlar" />
-      <Table
+      <Table exportName="tolovlar"
         rows={payments}
         empty="To'lovlar topilmadi"
         columns={[

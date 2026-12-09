@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import api from '../../services/api';
 import { I } from '../../components/icons';
 import { Btn, Field, Input, errText, toast } from '../../components/ui';
+import { ask } from '../../components/dialog';
 
 /**
  * Sanatoriya hududi rejasi muharriri: tepadan ko'rinish (SVG, metrlarda) + jonli 3D ko'rinish (iframe).
@@ -136,7 +137,7 @@ export default function ResortPlan({ merchant, onClose }) {
       setDirty(false);
     } catch (e) { toast(errText(e), 'err'); } finally { setBusy(false); }
   };
-  const close = () => { if (!dirty || window.confirm("Saqlanmagan o'zgarishlar bor. Chiqasizmi?")) onClose(); };
+  const close = async () => { if (!dirty || await ask("Saqlanmagan o'zgarishlar bor. Chiqasizmi?", { ok: 'Chiqish', danger: true })) onClose(); };
 
   if (!plan || !types) return <Shell title={merchant.name} onClose={onClose}><div className="muted" style={{ padding: 30 }}>Yuklanmoqda…</div></Shell>;
 

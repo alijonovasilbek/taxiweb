@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import api from '../../services/api';
 import {
   Header, Table, Pager, Badge, Btn, Select, Input, Drawer, KV, Card, StatusBadge, ROLE, CATEGORY, fmtDate, Rating,
-  Modal, Field, ErrorBox, errText,
-} from '../../components/ui';
+  Modal, Field, ErrorBox, errText, fetchAllPages, loadErr } from '../../components/ui';
 import { I } from '../../components/icons';
+import { ask, askText } from '../../components/dialog';
 
 const DOC_NAME = { passport: 'Pasport', license: 'Haydovchilik guvohnomasi', tech_passport: 'Texpasport', insurance: "Sug'urta", other: 'Boshqa' };
 const inp = { width: '100%' };
@@ -188,11 +188,11 @@ function VehicleCard({ v, onChanged, onEdit, setError }) {
     } catch (err) { setError(errText(err)); } finally { setBusy(null); }
   };
   const act = async (fn) => { setError(''); try { await fn(); onChanged(); } catch (err) { setError(errText(err)); } };
-  const removeDoc = (d) => window.confirm(`${DOC_NAME[d.doc_type] || d.doc_type} o'chirilsinmi?`) && act(() => api.delete(`/documents/${d.id}`));
-  const removeVehicle = () => window.confirm(`${v.model} o'chirilsinmi?`) && act(() => api.delete(`/vehicles/${v.id}`));
+  const removeDoc = async (d) => (await ask(`${DOC_NAME[d.doc_type] || d.doc_type} o'chirilsinmi?`, { danger: true })) && act(() => api.delete(`/documents/${d.id}`));
+  const removeVehicle = async () => (await ask(`${v.model} o'chirilsinmi?`, { danger: true })) && act(() => api.delete(`/vehicles/${v.id}`));
   const approve = () => act(() => api.put(`/vehicles/${v.id}/approve`));
-  const reject = () => {
-    const reason = prompt('Rad etish sababi?', "Hujjatlar to'liq emas");
+  const reject = async () => {
+    const reason = await askText('Rad etish sababi', { value: "Hujjatlar to'liq emas", ok: 'Rad etish', danger: true });
     if (reason !== null) act(() => api.put(`/vehicles/${v.id}/reject`, { reason }));
   };
 
@@ -259,14 +259,14 @@ export function UserDrawer({ id, onClose, onChanged, initialCreds }) {
   const toggleBlock = async () => {
     if (u.is_blocked) await api.put(`/users/${id}/unblock`);
     else {
-      const reason = prompt('Bloklash sababi?');
+      const reason = await askText('Bloklash sababi', { placeholder: 'Masalan: qoidabuzarlik', ok: 'Bloklash', danger: true });
       if (reason === null) return;
       await api.put(`/users/${id}/block`, { reason });
     }
     changed();
   };
   const remove = async () => {
-    if (!window.confirm(`${u.first_name} butunlay o'chirilsinmi? Transportlari va hujjatlari ham o'chadi.`)) return;
+    if (!(await ask(`${u.first_name} butunlay o'chirilsinmi? Transportlari va hujjatlari ham o'chadi.`, { danger: true }))) return;
     try { await api.delete(`/users/${id}`); onChanged(); onClose(); } catch (err) { setError(errText(err)); }
   };
 
@@ -323,7 +323,7 @@ export default function Users() {
   const [open, setOpen] = useState(null); // {id, creds?}
   const [adding, setAdding] = useState(false);
 
-  const load = () => api.get('/users', { params: { page, limit, q: q || undefined, role: role || undefined } }).then(({ data }) => setData(data)).catch(() => {});
+  const load = () => api.get('/users', { params: { page, limit, q: q || undefined, role: role || undefined } }).then(({ data }) => setData(data)).catch(loadErr);
   useEffect(() => { load(); }, [page, limit, role]);
 
   return (
@@ -336,7 +336,7 @@ export default function Users() {
           <Btn onClick={() => setAdding(true)}>+ Ijrochi qo'shish</Btn>
         </>
       } />
-      <Table rows={data.users} onRowClick={(r) => setOpen({ id: r.id })} columns={[
+      <Table exportName="foydalanuvchilar" fetchAll={() => fetchAllPages('/users', { q, role }, 'users')} rows={data.users} onRowClick={(r) => setOpen({ id: r.id })} columns={[
         { title: '#', render: (r) => <span style={{ color: 'var(--faint)' }}>{r.id}</span> },
         { title: 'Ism', render: (r) => <b>{r.first_name} {r.last_name || ''}</b> },
         { title: 'Telefon', render: (r) => r.phone || '—' },

@@ -5,6 +5,7 @@ import { Page, Spinner, Empty } from '../../components/ui';
 import { useAppStore } from '../../store/appStore';
 import { formatDate, formatPrice, WEEKDAYS_SHORT } from '../../utils/formatters';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
+import { loadErr } from '../../utils/loadErr';
 
 const SERVICE = { carpool: 'Po\'puti', cargo: 'Yuk tashish', equipment: 'Spets texnika' };
 
@@ -17,7 +18,7 @@ export default function PublicProfile() {
   useEffect(() => {
     loadCatalog();
     api.get(`/users/${userId}/public`).then(({ data }) => setP(data)).catch(() => setP(false));
-    api.get(`/schedules/user/${userId}`).then(({ data }) => setSchedule(data)).catch(() => {});
+    api.get(`/schedules/user/${userId}`).then(({ data }) => setSchedule(data)).catch(loadErr);
   }, [userId]);
 
   if (p === null) return <Page title="Profil"><Spinner /></Page>;

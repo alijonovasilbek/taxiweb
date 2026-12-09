@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { Badge, Header, Table, Pager, Btn, Select, StatusBadge, CATEGORY, fmtMoney, fmtDate } from '../../components/ui';
+import { Badge, Btn, CATEGORY, ErrorBox, Header, Pager, SearchInput, Select, StatusBadge, Table, errText, fmtDate, fmtMoney, fetchAllPages } from '../../components/ui';
 import { I } from '../../components/icons';
 import { UserDrawer } from '../Users';
+import { askText } from '../../components/dialog';
 
 const DOC_NAME = { passport: 'Pasport', license: 'Guvohnoma', tech_passport: 'Texpasport', insurance: "Sug'urta", other: 'Boshqa' };
 
@@ -13,14 +14,16 @@ export default function Vehicles() {
   const [status, setStatus] = useState('pending');
   const [category, setCategory] = useState(null);
   const [owner, setOwner] = useState(null);
+  const [q, setQ] = useState('');
+  const [error, setError] = useState('');
 
-  const load = () => api.get('/vehicles', { params: { page, limit, status: status || undefined, category: category || undefined } })
-    .then(({ data }) => setData(data)).catch(() => {});
-  useEffect(() => { load(); }, [page, limit, status, category]);
+  const load = () => api.get('/vehicles', { params: { page, limit, status: status || undefined, category: category || undefined, q: q || undefined } })
+    .then(({ data }) => { setData(data); setError(''); }).catch((e) => setError(errText(e)));
+  useEffect(() => { load(); }, [page, limit, status, category, q]);
 
   const approve = async (id) => { await api.put(`/vehicles/${id}/approve`); load(); };
   const reject = async (id) => {
-    const reason = prompt('Rad etish sababi?', 'Hujjatlar to\'liq emas');
+    const reason = await askText('Rad etish sababi', { value: "Hujjatlar to'liq emas", ok: 'Rad etish', danger: true });
     if (reason === null) return;
     await api.put(`/vehicles/${id}/reject`, { reason });
     load();
@@ -30,12 +33,14 @@ export default function Vehicles() {
     <div>
       <Header title="Transport va hujjatlar" sub="Ijrochilar qo'shgan transport va uning hujjatlarini tekshirish, tasdiqlash" right={
         <>
+          <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Egasi, telefon, model, raqam" />
           <Select value={status} onChange={(v) => { setStatus(v); setPage(1); }} placeholder="Barcha holatlar"
             options={[['pending', 'Kutilmoqda'], ['approved', 'Tasdiqlangan'], ['rejected', 'Rad etilgan']]} />
           <Select value={category} onChange={(v) => { setCategory(v); setPage(1); }} placeholder="Barcha turlar" options={Object.entries(CATEGORY)} />
         </>
       } />
-      <Table rows={data.vehicles} empty="Bu holatda transport yo'q" columns={[
+      <ErrorBox error={error} />
+      <Table exportName="transport" fetchAll={() => fetchAllPages('/vehicles', { status, category, q }, 'vehicles')} rows={data.vehicles} empty="Bu holatda transport yo'q" columns={[
         { title: 'Rasm', render: (v) => (v.photo_url ? <a href={v.photo_url} target="_blank" rel="noreferrer"><img src={v.photo_url} alt="" style={{ width: 52, height: 40, objectFit: 'cover', borderRadius: 6 }} /></a> : '—') },
         { title: 'Turi / model', render: (v) => <div><b>{CATEGORY[v.category] || v.category}</b><div style={{ color: 'var(--muted)' }}>{v.model} {v.year || ''} {v.color || ''}</div></div> },
         { title: 'Raqam', render: (v) => v.plate_number || '—' },

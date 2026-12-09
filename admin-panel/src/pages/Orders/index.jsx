@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import {
   Header, Table, Pager, Badge, Btn, Drawer, Modal, Field, Input, ErrorBox, KV, Person, Plate, SearchInput, Tabs,
-  errText, fmtMoney, fmtDate, toast, useList, Rating,
-} from '../../components/ui';
+  errText, fmtMoney, fmtDate, toast, useList, Rating, loadErr } from '../../components/ui';
 import { I } from '../../components/icons';
+import { ask } from '../../components/dialog';
 
 export const ORDER_STATUS = {
   searching: ['Qidirilmoqda', 'orange'], accepted: ['Qabul qilindi', 'blue'], driver_arrived: ['Haydovchi keldi', 'teal'],
@@ -221,7 +221,7 @@ export function OrderDrawer({ id, onClose, onChanged, tariffs = [] }) {
   const changed = () => { load(); onChanged?.(); };
 
   const complete = async () => {
-    if (!window.confirm(`#${id} safarini yakunlangan deb belgilaysizmi? Haydovchi hisobiga ${price(o)} yoziladi.`)) return;
+    if (!(await ask(`#${id} safarini yakunlangan deb belgilaysizmi? Haydovchi hisobiga ${price(o)} yoziladi.`))) return;
     setBusy(true);
     try { await api.post(`/orders/${id}/complete`); toast('Safar yakunlandi'); changed(); } catch (e) { toast(errText(e), 'err'); }
     setBusy(false);
@@ -348,7 +348,7 @@ export default function Orders() {
   const { params, raw } = list;
   const c = raw.counts || {};
 
-  useEffect(() => { api.get('/tariffs').then(({ data }) => setTariffs(data)).catch(() => {}); }, []);
+  useEffect(() => { api.get('/tariffs').then(({ data }) => setTariffs(data)).catch(loadErr); }, []);
   // Faol buyurtmalar ko'rinib turganda — har 20 soniyada yangilanadi
   useEffect(() => {
     const t = setInterval(() => { if (!document.hidden && !open) list.reload(); }, 20000);

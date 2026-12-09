@@ -7,6 +7,7 @@ import { useUserStore } from '../../store/userStore';
 import { formatDateTime, formatPrice, apiError, WEEKDAYS_SHORT } from '../../utils/formatters';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
 import SeatMap, { SeatLegend } from '../../components/SeatMap';
+import { ask } from '../../utils/dialog';
 
 function ReviewModal({ bookingId, title, onClose, onDone }) {
   const { toast } = useAppStore();
@@ -194,7 +195,7 @@ export default function TripDetail() {
               <button className="btn green block mb8" disabled={busy} onClick={() => act(() => api.put(`/carpool/trips/${trip.id}/status`, { status: 'completed' }), 'Qatnov yakunlandi')}><I n="done" size={17} /> Yakunlash</button>
             )}
             {['active', 'full'].includes(trip.status) && (
-              <button className="btn red-soft block" disabled={busy} onClick={() => { if (confirm('Qatnovni bekor qilasizmi? Barcha bronlar bekor bo\'ladi.')) act(() => api.put(`/carpool/trips/${trip.id}/status`, { status: 'cancelled' }), 'Bekor qilindi'); }}>Bekor qilish</button>
+              <button className="btn red-soft block" disabled={busy} onClick={async () => { if (await ask("Qatnovni bekor qilasizmi? Barcha bronlar bekor bo'ladi.")) act(() => api.put(`/carpool/trips/${trip.id}/status`, { status: 'cancelled' }), 'Bekor qilindi'); }}>Bekor qilish</button>
             )}
             {['completed', 'cancelled'].includes(trip.status) && <div className="faint">Qatnov {trip.status === 'completed' ? 'yakunlangan' : 'bekor qilingan'}.</div>}
           </div>

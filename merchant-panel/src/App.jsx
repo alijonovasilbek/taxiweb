@@ -64,7 +64,7 @@ function Sidebar({ shops, shop, onPick, badge }) {
         </div>
       </div>
       {shops.length > 1 && (
-        <div style={{ padding: '0 14px 10px' }}>
+        <div className="shop-pick-wrap" style={{ padding: '0 14px 10px' }}>
           <select className="shop-pick" value={shop?.id || ''} onChange={(e) => onPick(Number(e.target.value))}>
             {shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>

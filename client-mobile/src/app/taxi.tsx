@@ -8,7 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../api/client';
@@ -62,6 +62,7 @@ export default function TaxiBook() {
   const [tariffId, setTariffId] = useState<number | null>(null);
   const [pay, setPay] = useState<Pay>('cash');
   const [payOpen, setPayOpen] = useState(false);
+  const [comment, setComment] = useState('');
   // Oxirgi tanlangan to'lov usuli
   useEffect(() => {
     void loadPay().then(setPay);
@@ -249,6 +250,7 @@ export default function TaxiBook() {
         body: {
           pickup, dropoff, payment_method: pay, tariff_id: chosen?.id ?? null,
           road_distance_km: est?.distance_km ?? null, road_duration_min: est?.duration_min ?? null,
+          comment: comment.trim() || null,
         },
       });
       void qc.invalidateQueries({ queryKey: qk.activeOrder });
@@ -421,6 +423,12 @@ export default function TaxiBook() {
               <Text style={[s.payHint, { color: t.muted }]}>o‘zgartirish</Text>
               <Icon n="next" size={16} color={t.muted} />
             </Pressable>
+            <View style={[s.payRow, { borderColor: t.line, backgroundColor: t.card }]}>
+              <Icon n="chat" size={18} color={t.muted} />
+              <TextInput value={comment} onChangeText={setComment} maxLength={200}
+                placeholder="Haydovchiga izoh (ixtiyoriy)" placeholderTextColor={t.faint}
+                style={[s.payText, { color: t.text, fontFamily: font.medium, paddingVertical: 0 }]} />
+            </View>
             <ErrorNote error={error} />
             <BigButton title={price ? `Buyurtma berish · ${money(price)}` : 'Buyurtma berish'} loading={sending}
               disabled={estBusy || !price} onPress={submit} />

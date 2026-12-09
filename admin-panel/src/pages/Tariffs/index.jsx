@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { Header, Card, Btn, Modal, Field, Input, ErrorBox, Switch, errText, toast } from '../../components/ui';
 import { I } from '../../components/icons';
+import { ask } from '../../components/dialog';
 
 /** Taksi tarif sinflari: Ekonom, Komfort, Biznes, Miniven ... Har biri o'z narxi, o'rinlari va darajasi bilan. */
 const NUM_FIELDS = [
@@ -161,7 +162,7 @@ export default function Tariffs() {
     setBusy(null);
   };
   const remove = async (t) => {
-    if (!window.confirm(`"${t.name}" tarifini butunlay o'chirasizmi?`)) return;
+    if (!(await ask(`"${t.name}" tarifini butunlay o'chirasizmi?`, { danger: true }))) return;
     setBusy(t.id);
     try { await api.delete(`/tariffs/${t.id}`); toast("Tarif o'chirildi"); await load(); } catch (e) { toast(errText(e), 'err'); }
     setBusy(null);

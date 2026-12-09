@@ -5,8 +5,8 @@ import ResortPlan from './ResortPlan';
 import MapPicker from '../../components/MapPicker';
 import {
   Badge, Btn, Card, Drawer, Field, Header, Input, KV, Modal, Pager, Person, SearchInput, Stat, Switch, Table, Tabs,
-  errText, fmtDate, fmtMoney, toast, useList,
-} from '../../components/ui';
+  errText, fmtDate, fmtMoney, toast, useList, fetchAllPages, loadErr } from '../../components/ui';
+import { ask } from '../../components/dialog';
 
 /**
  * Chortoq Market — do'konlar marketplace'i: do'kon arizalarini tasdiqlash, mahsulotlarni yashirish,
@@ -15,7 +15,7 @@ import {
 export default function Market() {
   const [tab, setTab] = useState('shops');
   const [sum, setSum] = useState(null);
-  const loadSum = useCallback(() => api.get('/market/summary').then(({ data }) => setSum(data)).catch(() => {}), []);
+  const loadSum = useCallback(() => api.get('/market/summary').then(({ data }) => setSum(data)).catch(loadErr), []);
   useEffect(() => { loadSum(); }, [loadSum]);
   return (
     <div>
@@ -78,7 +78,7 @@ function Shops({ onChange }) {
         <SearchInput value={q} onChange={setQ} placeholder="Nomi yoki telefon" />
         <Btn onClick={() => setAdding(true)} style={{ marginLeft: 'auto' }}><I n="plus" /> Sanatoriya qo'shish</Btn>
       </div>
-      <Table loading={loading} rows={rows} empty="Do'konlar yo'q" onRowClick={(m) => setOpen(m.id)}
+      <Table exportName="dokonlar" loading={loading} rows={rows} empty="Do'konlar yo'q" onRowClick={(m) => setOpen(m.id)}
         columns={[
           { title: "Do'kon", render: (m) => <div><b>{m.name}</b> <SectionBadge s={m.section} /><div className="muted" style={{ fontSize: 12 }}>{m.category || '—'}</div></div> },
           { title: 'Egasi', render: (m) => <Person id={m.owner_id} name={`${m.owner_name || ''} ${m.owner_last || ''}`.trim()} sub={m.owner_phone} /> },
@@ -194,7 +194,7 @@ function Orders() {
           items={[['active', 'Faol'], ['completed', 'Yakunlangan'], ['cancelled', 'Bekor qilingan'], ['', 'Hammasi']]} />
         <Tabs value={list.params.section || ''} onChange={(v) => list.set({ section: v })} items={SECTION_TABS} />
       </div>
-      <Table loading={list.loading} rows={list.rows} empty="Bronlar yo'q" onRowClick={(o) => setOpen(o.id)}
+      <Table exportName="market-buyurtmalar" fetchAll={() => fetchAllPages('/market/orders', list.params)} loading={list.loading} rows={list.rows} empty="Bronlar yo'q" onRowClick={(o) => setOpen(o.id)}
         columns={[
           { title: '#', render: (o) => <b>#{o.id}</b> },
           { title: "Do'kon", render: (o) => <span>{o.merchant_name} <SectionBadge s={o.section} /></span> },
@@ -334,7 +334,7 @@ function Banners() {
   const [f, setF] = useState({ section: 'market', title: '', subtitle: '', merchant_id: '' });
   const [shops, setShops] = useState([]);
   const load = useCallback(() => api.get('/market/banners').then(({ data }) => setRows(data)).catch((e) => toast(errText(e), 'err')), []);
-  useEffect(() => { load(); api.get('/market/merchants', { params: { status: 'approved' } }).then(({ data }) => setShops(data)).catch(() => {}); }, [load]);
+  useEffect(() => { load(); api.get('/market/merchants', { params: { status: 'approved' } }).then(({ data }) => setShops(data)).catch(loadErr); }, [load]);
   const body = (b, patch = {}) => ({ section: b.section, title: b.title, subtitle: b.subtitle || null,
     merchant_id: b.merchant_id ? Number(b.merchant_id) : null, is_active: b.is_active ?? true, sort_order: b.sort_order || 0, ...patch });
   const add = async () => {
@@ -347,7 +347,7 @@ function Banners() {
     const fd = new FormData(); fd.append('file', file);
     try { await api.post(`/market/banners/${b.id}/image`, fd); load(); } catch (e) { toast(errText(e), 'err'); }
   };
-  const remove = async (b) => { if (!window.confirm("Banner o'chirilsinmi?")) return; await api.delete(`/market/banners/${b.id}`).catch(() => {}); load(); };
+  const remove = async (b) => { if (!(await ask("Banner o'chirilsinmi?", { danger: true }))) return; await api.delete(`/market/banners/${b.id}`).catch(loadErr); load(); };
   const shopsOf = (sec) => shops.filter((m) => (m.section || 'market') === sec);
   return (
     <Card style={{ padding: 18, maxWidth: 900 }}>
@@ -402,7 +402,7 @@ function ResortBookings() {
       <div style={{ marginBottom: 12 }}>
         <Tabs value={status} onChange={setStatus} items={[['', 'Hammasi'], ...Object.entries(BOOKING).map(([k, [l]]) => [k, l])]} />
       </div>
-      <Table loading={loading} rows={rows} empty="Bronlar yo'q"
+      <Table exportName="sanatoriya-bronlari" loading={loading} rows={rows} empty="Bronlar yo'q"
         columns={[
           { title: '#', render: (b) => b.id },
           { title: 'Sanatoriya', render: (b) => <div><b>{b.merchant_name}</b><div className="muted" style={{ fontSize: 12 }}>{b.room_name} × {b.rooms}{b.unit_numbers?.length ? ` · ${b.unit_numbers.join(', ')}-xona` : ''}</div></div> },
@@ -428,7 +428,7 @@ function AddResort({ onClose, onDone }) {
       const rc = data.filter((c) => c.section === 'resort' && c.is_active);
       setCats(rc);
       if (rc[0]) setF((x) => ({ ...x, category_id: rc[0].id }));
-    }).catch(() => {});
+    }).catch(loadErr);
   }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {

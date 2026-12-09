@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { Header, Table, Btn, Input, Card } from '../../components/ui';
+import { Header, Table, Btn, Input, Card, loadErr } from '../../components/ui';
 import { I } from '../../components/icons';
 import MapPicker from '../../components/MapPicker';
+import { ask } from '../../components/dialog';
 
 const EMPTY = { name: '', address: '', lat: null, lng: null };
 
@@ -13,7 +14,7 @@ export default function Places() {
   const [error, setError] = useState('');
   const [picking, setPicking] = useState(false);
 
-  const load = () => api.get('/places').then(({ data }) => setRows(data)).catch(() => {});
+  const load = () => api.get('/places').then(({ data }) => setRows(data)).catch(loadErr);
   useEffect(() => { load(); }, []);
 
   const add = async (e) => {
@@ -29,8 +30,8 @@ export default function Places() {
   };
 
   const remove = async (id) => {
-    if (!window.confirm("Joy o'chirilsinmi?")) return;
-    await api.delete(`/places/${id}`).catch(() => {});
+    if (!(await ask("Joy o'chirilsinmi?", { danger: true }))) return;
+    await api.delete(`/places/${id}`).catch(loadErr);
     load();
   };
 
@@ -54,7 +55,7 @@ export default function Places() {
       </Card>
       {picking && <MapPicker lat={form.lat} lng={form.lng} onClose={() => setPicking(false)}
         onPick={(p) => setForm((x) => ({ ...x, lat: p.lat, lng: p.lng, address: x.address.trim() ? x.address : (p.address || '') }))} />}
-      <Table rows={rows} empty="Hali joy qo'shilmagan" columns={[
+      <Table exportName="joylar" rows={rows} empty="Hali joy qo'shilmagan" columns={[
         { title: 'Nomi', render: (p) => <b>{p.name}</b> },
         { title: 'Manzil', render: (p) => p.address || <span className="faint">—</span> },
         { title: 'Koordinata', render: (p) => (

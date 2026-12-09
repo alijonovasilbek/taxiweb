@@ -7,16 +7,16 @@ from app.services.notification_service import send_to_passenger
 
 async def create_order(conn: asyncpg.Connection, passenger_id: int, pickup: dict, dropoff: dict,
                        distance_km: float, duration_min: int, price: float, payment_method: str,
-                       tariff: dict | None = None) -> dict:
+                       tariff: dict | None = None, comment: str | None = None) -> dict:
     row = await conn.fetchrow(
         """INSERT INTO orders(
                passenger_id, pickup_address, pickup_lat, pickup_lng, pickup_location,
                dropoff_address, dropoff_lat, dropoff_lng, dropoff_location,
-               distance_km, duration_min, estimated_price, payment_method, status, tariff_id
+               distance_km, duration_min, estimated_price, payment_method, status, tariff_id, comment
            ) VALUES(
                $1, $2, $3, $4, ST_MakePoint($5, $6)::geography,
                $7, $8, $9, ST_MakePoint($10, $11)::geography,
-               $12, $13, $14, $15, 'searching', $16
+               $12, $13, $14, $15, 'searching', $16, $17
            ) RETURNING *""",
         passenger_id,
         pickup["address"], pickup["lat"], pickup["lng"],
@@ -24,6 +24,7 @@ async def create_order(conn: asyncpg.Connection, passenger_id: int, pickup: dict
         dropoff["address"], dropoff["lat"], dropoff["lng"],
         dropoff["lng"], dropoff["lat"],
         distance_km, duration_min, price, payment_method, tariff["id"] if tariff else None,
+        (comment or "").strip() or None,
     )
     order = dict(row)
     from app.tasks import spawn
@@ -53,6 +54,7 @@ def _order_payload(order: dict, passenger) -> dict:
         "payment_method": order.get("payment_method") or "cash",
         "passenger_rating": float(passenger["rating"]) if passenger else 5.0,
         "timeout": settings.offer_timeout_sec,
+        "comment": order.get("comment") or "",
     }
 
 
@@ -162,7 +164,8 @@ async def _notify_driver_bot(driver: dict, order_data: dict):
             f"📍 {pickup}\n"
             f"🏁 {dropoff}\n\n"
             f"📏 {dist} km · 💰 {price:,} so'm\n\n"
-            f"Qabul qilish uchun ilovani oching 👇"
+            + (f"💬 {order_data['comment']}\n\n" if order_data.get("comment") else "")
+            + "Qabul qilish uchun ilovani oching 👇"
         )
         from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
         kb = InlineKeyboardMarkup(inline_keyboard=[[

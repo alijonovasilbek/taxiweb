@@ -332,3 +332,6 @@ export function KV({ rows }) {
     </div>
   );
 }
+
+/** Yuklash xatosi jim yutilmasin: foydalanuvchi sababini ko'rsin (`.catch(loadErr)`) */
+export const loadErr = (e) => toast(`Yuklab bo'lmadi: ${errText(e)}`, 'err');

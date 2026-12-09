@@ -6,6 +6,7 @@ import { useAppStore } from '../../store/appStore';
 import { formatDateTime, formatPrice, apiError, timeAgo, toInputDateTime } from '../../utils/formatters';
 import { DURATION_UNITS } from '../../utils/constants';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
+import { ask, askText } from '../../utils/dialog';
 
 const unitLabel = (u) => DURATION_UNITS.find((x) => x.code === u)?.label || '';
 
@@ -148,7 +149,7 @@ export default function RequestDetail() {
               ))}
               <button className="btn green block mt8" disabled={busy} onClick={() => act(() => api.post(`/requests/${r.id}/complete`), 'Yakunlandi')}><I n="done" size={17} /> Ish bajarildi</button>
               {r.status === 'assigned' && (
-                <button className="btn red-soft block mt8" disabled={busy} onClick={() => { if (confirm('So\'rovni bekor qilasizmi?')) act(() => api.post(`/requests/${r.id}/cancel`, {}), 'Bekor qilindi'); }}>Bekor qilish</button>
+                <button className="btn red-soft block mt8" disabled={busy} onClick={async () => { if (await ask("So'rovni bekor qilasizmi?")) act(() => api.post(`/requests/${r.id}/cancel`, {}), 'Bekor qilindi'); }}>Bekor qilish</button>
               )}
             </div>
           )}
@@ -171,7 +172,7 @@ export default function RequestDetail() {
                     </div>
                     <div className="col" style={{ alignItems: 'flex-end' }}>
                       <div className="price" style={{ fontSize: 17 }}>{formatPrice(o.price)}</div>
-                      <button className="btn sm mt8" disabled={busy} onClick={() => { if (confirm(`${o.first_name} taklifini ${formatPrice(o.price)} ga qabul qilasizmi?`)) act(() => api.post(`/requests/${r.id}/offers/${o.id}/accept`), 'Ijrochi tanlandi'); }}>Tanlash</button>
+                      <button className="btn sm mt8" disabled={busy} onClick={async () => { if (await ask(`${o.first_name} taklifini ${formatPrice(o.price)} ga qabul qilasizmi?`)) act(() => api.post(`/requests/${r.id}/offers/${o.id}/accept`), 'Ijrochi tanlandi'); }}>Tanlash</button>
                     </div>
                   </div>
                 </div>
@@ -190,7 +191,7 @@ export default function RequestDetail() {
                   ))}
                 </>
               )}
-              <button className="btn red-soft block mt12" disabled={busy} onClick={() => { if (confirm('So\'rovni bekor qilasizmi?')) act(() => api.post(`/requests/${r.id}/cancel`, {}), 'Bekor qilindi'); }}>So'rovni bekor qilish</button>
+              <button className="btn red-soft block mt12" disabled={busy} onClick={async () => { if (await ask("So'rovni bekor qilasizmi?")) act(() => api.post(`/requests/${r.id}/cancel`, {}), 'Bekor qilindi'); }}>So'rovni bekor qilish</button>
             </>
           )}
         </>
@@ -208,7 +209,7 @@ export default function RequestDetail() {
               {r.status === 'assigned' && <button className="btn block mt12" disabled={busy} onClick={() => act(() => api.post(`/requests/${r.id}/start`), 'Ish boshlandi')}><I n="rocket" size={17} /> Ishni boshlash</button>}
               {r.status === 'in_progress' && <button className="btn green block mt12" disabled={busy} onClick={() => act(() => api.post(`/requests/${r.id}/complete`), 'Yakunlandi')}><I n="done" size={17} /> Ishni yakunlash</button>}
               {r.status === 'assigned' && (
-                <button className="btn red-soft block mt8" disabled={busy} onClick={() => { const reason = prompt('Voz kechish sababi?'); if (reason !== null) act(() => api.post(`/requests/${r.id}/cancel`, { reason }), 'Siz ishdan voz kechdingiz'); }}>Voz kechish</button>
+                <button className="btn red-soft block mt8" disabled={busy} onClick={async () => { const reason = await askText('Voz kechish sababi', { placeholder: 'Masalan: transport buzildi', ok: 'Voz kechish', danger: true }); if (reason !== null) act(() => api.post(`/requests/${r.id}/cancel`, { reason }), 'Siz ishdan voz kechdingiz'); }}>Voz kechish</button>
               )}
             </div>
           )}

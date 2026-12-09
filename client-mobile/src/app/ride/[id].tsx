@@ -137,6 +137,7 @@ export default function Ride() {
           dropoff: { lat: num(o.dropoff_lat), lng: num(o.dropoff_lng), address: o.dropoff_address },
           payment_method: o.payment_method || 'cash',
           tariff_id: (o as TaxiOrder & { tariff_id?: number | null }).tariff_id ?? null,
+          comment: (o as TaxiOrder & { comment?: string | null }).comment ?? null,
         },
       });
       void qc.invalidateQueries({ queryKey: qk.activeOrder });

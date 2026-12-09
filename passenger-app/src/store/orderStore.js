@@ -6,10 +6,11 @@ export const useOrderStore = create((set, get) => ({
   driver: null,
   driverLocation: null,
 
-  createOrder: async ({ pickup, dropoff, paymentMethod, roadDistanceKm, roadDurationMin }) => {
+  createOrder: async ({ pickup, dropoff, paymentMethod, roadDistanceKm, roadDurationMin, comment }) => {
     const { data } = await api.post('/orders', {
       pickup, dropoff, payment_method: paymentMethod,
       road_distance_km: roadDistanceKm ?? null, road_duration_min: roadDurationMin ?? null,
+      comment: comment?.trim() || null,
     });
     set({ activeOrder: data });
     return data;

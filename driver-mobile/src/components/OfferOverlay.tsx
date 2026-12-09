@@ -114,6 +114,12 @@ function OfferBody({ offer }: { offer: Offer & { expiresAt: number } }) {
               <Text style={[s.meta, { color: t.muted }]}>Yo‘lovchi reytingi {Number(offer.passenger_rating).toFixed(1).replace('.', ',')}</Text>
             </View>
 
+            {offer.comment ? (
+              <View style={{ backgroundColor: t.fill, borderRadius: 12, padding: 10 }}>
+                <Text style={[s.meta, { color: t.text }]}>💬 {offer.comment}</Text>
+              </View>
+            ) : null}
+
             {note ? <T color={t.redInk}>{note}</T> : null}
 
             {/* Qabul — chapdan o'ngga surib (cho'ntakda tasodifan bosilib ketmasin) */}

@@ -9,6 +9,7 @@ import { I } from '../../components/icons';
 import { useAppStore } from '../../store/appStore';
 import { useUserStore } from '../../store/userStore';
 import { apiError, formatDateTime, formatPrice } from '../../utils/formatters';
+import { ask } from '../../utils/dialog';
 
 /**
  * Chortoq Market va Dorixonalar (Mini App): do'konlar, mahsulotlar, savat (bitta do'kondan) → bron, kuzatish va baholash.
@@ -306,11 +307,11 @@ export function MarketShop() {
   if (!m) return <Page title=""><Spinner /></Page>;
   const S = SECTIONS[m.section || 'market'];
   const inCart = cart.merchant?.id === m.id;
-  const change = (p, want) => {
+  const change = async (p, want) => {
     const qty = Math.min(want, maxQty(p));
     if (want > maxQty(p)) toast('Qoldiq yetarli emas', `Faqat ${maxQty(p)} ${p.unit} qolgan`, 'error');
     if (cart.merchant && cart.merchant.id !== m.id && qty > 0
-      && !window.confirm(`Savatda «${cart.merchant.name}» mahsulotlari bor. Tozalab, yangi savat boshlansinmi?`)) return;
+      && !(await ask(`Savatda «${cart.merchant.name}» mahsulotlari bor. Tozalab, yangi savat boshlansinmi?`))) return;
     cart.set({ id: m.id, name: m.name, section: m.section || 'market' }, p, qty);
   };
   return (
@@ -611,7 +612,7 @@ export function MarketOrder() {
       const byId = new Map(shop.products.map((p) => [p.id, p]));
       const avail = o.items.filter((it) => num(it.asked_qty) > 0 && byId.get(it.product_id)?.in_stock);
       if (!avail.length) return toast("Mahsulotlar hozir yo'q", '', 'error');
-      if (cart.merchant && !window.confirm("Hozirgi savat almashtirilsinmi?")) return;
+      if (cart.merchant && !(await ask('Hozirgi savat almashtirilsinmi?'))) return;
       cart.clear();
       avail.forEach((it) => cart.set({ id: shop.id, name: shop.name, section: shop.section || 'market' }, byId.get(it.product_id), num(it.asked_qty)));
       if (avail.length < o.items.length) toast('Diqqat', `${o.items.length - avail.length} ta mahsulot hozir yo'q`);
@@ -676,7 +677,7 @@ export function MarketOrder() {
         <button className="btn ghost block" disabled={busy} onClick={reorder}><I n="repeat" size={16} /> Qayta buyurtma</button>
       )}
       {['pending', 'changed', 'confirmed'].includes(o.status) && (
-        <button className="btn ghost block" disabled={busy} onClick={() => window.confirm('Bron bekor qilinsinmi?') && act('cancel', { reason: 'Mijoz bekor qildi' })}>Bronni bekor qilish</button>
+        <button className="btn ghost block" disabled={busy} onClick={async () => { if (await ask('Bron bekor qilinsinmi?')) act('cancel', { reason: 'Mijoz bekor qildi' }); }}>Bronni bekor qilish</button>
       )}
     </Page>
   );

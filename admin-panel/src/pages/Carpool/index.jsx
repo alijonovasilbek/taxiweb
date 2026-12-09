@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { Header, Table, Pager, Btn, Select, StatusBadge, Drawer, KV, fmtMoney, fmtDate } from '../../components/ui';
+import { Btn, Drawer, ErrorBox, Header, KV, Pager, SearchInput, Select, StatusBadge, Table, errText, fmtDate, fmtMoney, fetchAllPages, loadErr } from '../../components/ui';
 import { I } from '../../components/icons';
+import { ask } from '../../components/dialog';
 
 const DAYS = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 const LAYOUT = { car4: "4 o'rinli", van6: "6 o'rinli", van7: "7 o'rinli", bus15: "15 o'rinli" };
@@ -31,7 +32,7 @@ function Seats({ map }) {
 
 function TripDrawer({ id, onClose }) {
   const [t, setT] = useState(null);
-  useEffect(() => { api.get(`/carpool/trips/${id}`).then(({ data }) => setT(data)).catch(() => {}); }, [id]);
+  useEffect(() => { api.get(`/carpool/trips/${id}`).then(({ data }) => setT(data)).catch(loadErr); }, [id]);
   return (
     <Drawer title={`Qatnov #${id}`} onClose={onClose}>
       {!t ? 'Yuklanmoqda...' : (
@@ -70,12 +71,15 @@ export default function Carpool() {
   const [limit, setLimit] = useState(20);
   const [status, setStatus] = useState(null);
   const [open, setOpen] = useState(null);
+  const [q, setQ] = useState('');
+  const [error, setError] = useState('');
 
-  const load = () => api.get('/carpool/trips', { params: { page, limit, status: status || undefined } }).then(({ data }) => setData(data)).catch(() => {});
-  useEffect(() => { load(); }, [page, limit, status]);
+  const load = () => api.get('/carpool/trips', { params: { page, limit, status: status || undefined, q: q || undefined } })
+    .then(({ data }) => { setData(data); setError(''); }).catch((e) => setError(errText(e)));
+  useEffect(() => { load(); }, [page, limit, status, q]);
 
   const cancel = async (id) => {
-    if (!confirm('Qatnovni bekor qilasizmi? Barcha bronlar bekor bo\'ladi.')) return;
+    if (!(await ask('Qatnovni bekor qilasizmi? Barcha bronlar bekor bo\'ladi.', { danger: true }))) return;
     await api.put(`/carpool/trips/${id}/cancel`);
     load();
   };
@@ -83,10 +87,14 @@ export default function Carpool() {
   return (
     <div>
       <Header title="Po'puti qatnovlari" sub="Haydovchilar e'lon qilgan doimiy va bir martalik qatnovlar" right={
-        <Select value={status} onChange={(v) => { setStatus(v); setPage(1); }} placeholder="Barcha holatlar"
-          options={[['active', 'Faol'], ['full', 'To\'lgan'], ['departed', 'Yo\'lda'], ['completed', 'Yakunlangan'], ['cancelled', 'Bekor']]} />
+        <>
+          <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Yo'nalish, haydovchi, #raqam" />
+          <Select value={status} onChange={(v) => { setStatus(v); setPage(1); }} placeholder="Barcha holatlar"
+            options={[['active', 'Faol'], ['full', 'To\'lgan'], ['departed', 'Yo\'lda'], ['completed', 'Yakunlangan'], ['cancelled', 'Bekor']]} />
+        </>
       } />
-      <Table rows={data.trips} columns={[
+      <ErrorBox error={error} />
+      <Table exportName="qatnovlar" fetchAll={() => fetchAllPages('/carpool/trips', { status, q }, 'trips')} rows={data.trips} columns={[
         { title: '#', render: (t) => <span style={{ color: 'var(--faint)' }}>{t.id}</span> },
         { title: 'Yo\'nalish', render: (t) => <div><b>{t.from_address}</b><div style={{ color: 'var(--muted)' }}>→ {t.to_address}</div></div> },
         { title: 'Jo\'nash', render: (t) => <div>{fmtDate(t.departure_at)}{t.recurring_days?.length > 0 && <div style={{ color: 'var(--muted)', fontSize: 12 }}><I n="repeat" size={12} /> {t.recurring_days.map((d) => DAYS[d]).join(',')}</div>}</div> },

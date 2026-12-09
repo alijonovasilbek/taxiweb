@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { I } from '../components/icons';
-import { Btn, Card, Field, Header, Input, Switch, errText, toast } from '../components/ui';
+import { Btn, Card, Field, Header, Input, Switch, errText, toast, loadErr } from '../components/ui';
 import MapPicker from '../components/MapPicker';
 
 const EMPTY = {
@@ -18,7 +18,7 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
   const [cats, setCats] = useState([]);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
-  useEffect(() => { api.get('/market/categories', { params: { section: 'all' } }).then(({ data }) => setCats(data)).catch(() => {}); }, []);
+  useEffect(() => { api.get('/market/categories', { params: { section: 'all' } }).then(({ data }) => setCats(data)).catch(loadErr); }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const flag = (k) => () => setF({ ...f, [k]: !f[k] });
 

@@ -50,6 +50,7 @@ async def create(body: CreateOrderRequest, user=Depends(get_current_user), conn:
         price=price,
         payment_method=body.payment_method,
         tariff=tariff,
+        comment=body.comment,
     )
     return {**order, "estimated_price": price, "route": route, "tariff": tariff_public(tariff)}
 

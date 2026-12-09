@@ -3,6 +3,7 @@ import api from '../../services/api';
 import { formatPrice } from '../../utils/formatters';
 import { useNavigate } from 'react-router-dom';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
+import { loadErr } from '../../utils/loadErr';
 
 const STATUS_MAP = {
   completed: { label: 'Tugadi', color: '#16A34A', bg: '#F0FDF4' },
@@ -15,7 +16,7 @@ export default function History() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    api.get('/users/me/rides').then(({ data }) => setRides(data)).catch(() => {});
+    api.get('/users/me/rides').then(({ data }) => setRides(data)).catch(loadErr);
   }, []);
 
   return (

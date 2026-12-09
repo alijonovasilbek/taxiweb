@@ -246,9 +246,15 @@ async def unblock_user(user_id: int, admin=Depends(get_admin_user), conn: asyncp
 # ── Transport ───────────────────────────────────────────────────────────────
 @router.get("/vehicles")
 async def list_vehicles(status: str | None = None, category: str | None = None, page: int = 1,
-                        limit: int = Query(20, le=100), admin=Depends(get_admin_user),
-                        conn: asyncpg.Connection = Depends(get_db)):
+                        limit: int = Query(20, le=100), q: str | None = Query(None, max_length=60),
+                        admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     cond, args = [], []
+    if q and q.strip():
+        args.append(f"%{q.strip()}%")
+        n = len(args)
+        cond.append(f"(v.model ILIKE ${n} OR REPLACE(v.plate_number,' ','') ILIKE REPLACE(${n},' ','') "
+                    f"OR u.first_name ILIKE ${n} OR u.last_name ILIKE ${n} OR u.phone ILIKE ${n} "
+                    f"OR u.telegram_username ILIKE ${n} OR v.id::text = TRIM(BOTH '%' FROM ${n}))")
     if status:
         args.append(status)
         cond.append(f"v.status=${len(args)}")
@@ -266,7 +272,7 @@ async def list_vehicles(status: str | None = None, category: str | None = None, 
             LIMIT ${len(args) + 1} OFFSET ${len(args) + 2}""",
         *args, lim, off,
     )
-    total = await conn.fetchval(f"SELECT COUNT(*) FROM vehicles v {where}", *args)
+    total = await conn.fetchval(f"SELECT COUNT(*) FROM vehicles v JOIN users u ON u.id=v.owner_id {where}", *args)
     rows = [{**row_to_dict(r), "documents": docs_out(r["documents"]), "missing_docs": await missing_docs(conn, dict(r))}
             for r in rows]
     return {"vehicles": rows_to_list(rows), "total": total, "page": page}
@@ -409,11 +415,18 @@ async def admin_upload_photo(vehicle_id: int, file: UploadFile = File(...), admi
 # ── Po'puti ─────────────────────────────────────────────────────────────────
 @router.get("/carpool/trips")
 async def list_trips(status: str | None = None, page: int = 1, limit: int = Query(20, le=100),
+                     q: str | None = Query(None, max_length=60),
                      admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
-    args, where = [], ""
+    args, cond = [], []
     if status:
         args.append(status)
-        where = "WHERE t.status=$1"
+        cond.append(f"t.status=${len(args)}")
+    if q and q.strip():
+        args.append(f"%{q.strip()}%")
+        n = len(args)
+        cond.append(f"(t.from_address ILIKE ${n} OR t.to_address ILIKE ${n} OR u.first_name ILIKE ${n} "
+                    f"OR u.phone ILIKE ${n} OR t.id::text = TRIM(BOTH '%#' FROM ${n}))")
+    where = ("WHERE " + " AND ".join(cond)) if cond else ""
     lim, off = _page(page, limit)
     rows = await conn.fetch(
         f"""SELECT t.*, u.first_name AS driver_name, u.phone AS driver_phone,
@@ -422,7 +435,7 @@ async def list_trips(status: str | None = None, page: int = 1, limit: int = Quer
             ORDER BY t.departure_at DESC LIMIT ${len(args) + 1} OFFSET ${len(args) + 2}""",
         *args, lim, off,
     )
-    total = await conn.fetchval(f"SELECT COUNT(*) FROM carpool_trips t {where}", *args)
+    total = await conn.fetchval(f"SELECT COUNT(*) FROM carpool_trips t JOIN users u ON u.id=t.driver_id {where}", *args)
     return {"trips": rows_to_list(rows), "total": total, "page": page}
 
 
@@ -470,9 +483,15 @@ async def admin_cancel_trip(trip_id: int, admin=Depends(get_admin_user), conn: a
 # ── So'rovlar (yuk / texnika) ───────────────────────────────────────────────
 @router.get("/requests")
 async def list_requests(service: str | None = None, status: str | None = None, page: int = 1,
-                        limit: int = Query(20, le=100), admin=Depends(get_admin_user),
-                        conn: asyncpg.Connection = Depends(get_db)):
+                        limit: int = Query(20, le=100), q: str | None = Query(None, max_length=60),
+                        admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     cond, args = [], []
+    if q and q.strip():
+        args.append(f"%{q.strip()}%")
+        n = len(args)
+        cond.append(f"(r.title ILIKE ${n} OR r.from_address ILIKE ${n} OR r.to_address ILIKE ${n} "
+                    f"OR c.first_name ILIKE ${n} OR c.phone ILIKE ${n} OR p.first_name ILIKE ${n} "
+                    f"OR r.id::text = TRIM(BOTH '%#' FROM ${n}))")
     if service:
         args.append(service)
         cond.append(f"r.service_type=${len(args)}")
@@ -487,7 +506,9 @@ async def list_requests(service: str | None = None, status: str | None = None, p
             {where} ORDER BY r.created_at DESC LIMIT ${len(args) + 1} OFFSET ${len(args) + 2}""",
         *args, lim, off,
     )
-    total = await conn.fetchval(f"SELECT COUNT(*) FROM service_requests r {where}", *args)
+    total = await conn.fetchval(
+        f"""SELECT COUNT(*) FROM service_requests r JOIN users c ON c.id=r.client_id
+            LEFT JOIN users p ON p.id=r.provider_id {where}""", *args)
     return {"requests": rows_to_list(rows), "total": total, "page": page}
 
 
@@ -618,9 +639,15 @@ async def delete_place(place_id: int, admin=Depends(get_admin_user), conn: async
 
 # ── Admin harakatlari jurnali ───────────────────────────────────────────────
 @router.get("/audit")
-async def audit_log(page: int = 1, limit: int = Query(50, le=200), admin=Depends(get_admin_user),
-                    conn: asyncpg.Connection = Depends(get_db)):
+async def audit_log(page: int = 1, limit: int = Query(50, le=200), q: str | None = Query(None, max_length=60),
+                    admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     lim, off = _page(page, limit)
-    rows = await conn.fetch("SELECT * FROM admin_audit ORDER BY created_at DESC LIMIT $1 OFFSET $2", lim, off)
-    total = await conn.fetchval("SELECT COUNT(*) FROM admin_audit")
+    where, args = "", []
+    if q and q.strip():
+        args.append(f"%{q.strip()}%")
+        where = "WHERE path ILIKE $1 OR method ILIKE $1 OR ip ILIKE $1 OR telegram_id::text ILIKE $1"
+    rows = await conn.fetch(
+        f"SELECT * FROM admin_audit {where} ORDER BY created_at DESC LIMIT ${len(args) + 1} OFFSET ${len(args) + 2}",
+        *args, lim, off)
+    total = await conn.fetchval(f"SELECT COUNT(*) FROM admin_audit {where}", *args)
     return {"items": rows_to_list(rows), "total": total, "page": page}

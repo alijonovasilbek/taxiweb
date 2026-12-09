@@ -5,6 +5,7 @@ import { Page, Empty, Spinner, StatusBadge, Toggle, Modal } from '../../componen
 import { useAppStore } from '../../store/appStore';
 import { apiError, formatPrice } from '../../utils/formatters';
 import { I, ServiceIcon, CategoryIcon, CategoryGlyph } from '../../components/icons';
+import { ask } from '../../utils/dialog';
 
 function DocUpload({ vehicle, onDone, onClose }) {
   const { catalog, toast } = useAppStore();
@@ -62,7 +63,7 @@ function VehicleCard({ v, reload }) {
   };
 
   const remove = async () => {
-    if (!confirm('Transportni o\'chirasizmi?')) return;
+    if (!(await ask("Transportni o'chirasizmi?"))) return;
     try { await api.delete(`/vehicles/${v.id}`); reload(); } catch (e) { toast('Xatolik', apiError(e), 'error'); }
   };
 
