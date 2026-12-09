@@ -27,7 +27,7 @@ from app.utils import row_to_dict, rows_to_list
 router = APIRouter(prefix="/market", tags=["market"])
 
 LOCAL_TIME = "(NOW() AT TIME ZONE 'Asia/Tashkent')::time"
-SECTION_RE = "^(market|pharmacy)$"
+SECTION_RE = "^(market|pharmacy|resort)$"
 LOCAL_DOW = "EXTRACT(ISODOW FROM NOW() AT TIME ZONE 'Asia/Tashkent')::int"
 OPEN_SQL = f"""(m.is_open AND {LOCAL_DOW} = ANY(m.work_days) AND CASE WHEN m.work_from <= m.work_to
                  THEN {LOCAL_TIME} BETWEEN m.work_from AND m.work_to
@@ -40,6 +40,8 @@ ALWAYS_SQL = """(m.work_from = '00:00' AND m.work_to >= '23:59' AND cardinality(
 MERCHANT_PUBLIC = f"""m.id, m.name, m.description, m.phone, m.address, m.lat, m.lng, m.logo_url, m.cover_url, m.category_id,
     c.name AS category, c.icon AS category_icon, COALESCE(c.section, 'market') AS section, m.work_from, m.work_to, m.pickup, m.platform_delivery, m.own_delivery, m.own_delivery_fee,
     m.min_order, m.rating, m.rating_count, m.orders_done, m.work_days, m.break_from, m.break_to, m.license_no,
+    m.amenities, m.check_in_time, m.check_out_time, (m.plan IS NOT NULL) AS has_plan,
+    (SELECT MIN(r.price) FROM resort_rooms r WHERE r.merchant_id=m.id AND r.is_active) AS min_price,
     {ALWAYS_SQL} AS always_open, {OPEN_SQL} AS open_now"""
 
 
@@ -104,6 +106,15 @@ class ShopIn(BaseModel):
     break_from: dtime | None = None
     break_to: dtime | None = None
     license_no: str | None = Field(None, max_length=60)
+    # Sanatoriya uchun
+    amenities: list[str] = Field(default_factory=list, max_length=30)
+    check_in_time: dtime = dtime(14, 0)
+    check_out_time: dtime = dtime(12, 0)
+
+    @field_validator("amenities")
+    @classmethod
+    def _amen(cls, v: list[str]) -> list[str]:
+        return [a.strip()[:40] for a in v if a and a.strip()]
 
     @field_validator("name", "address")
     @classmethod
@@ -279,7 +290,7 @@ async def _after_change(conn, o: asyncpg.Record) -> None:
 # ── Mijoz: katalog ───────────────────────────────────────────────────────────
 
 @router.get("/categories")
-async def categories(section: str = Query("market", pattern="^(market|pharmacy|all)$"),
+async def categories(section: str = Query("market", pattern="^(market|pharmacy|resort|all)$"),
                      conn: asyncpg.Connection = Depends(get_db)):
     """Bo'lim kategoriyalari; section=all — hammasi (do'kon kabinetidagi tanlov uchun)"""
     rows = await conn.fetch(
@@ -324,7 +335,8 @@ async def merchants(category_id: int | None = None, q: str | None = Query(None, 
     if lat is not None and lng is not None:
         for m in out:
             m["distance_km"] = round(mk.road_km(lat, lng, m["lat"], m["lng"]), 1)
-        out = [m for m in out if m["distance_km"] <= radius]
+        if section != "resort":  # sanatoriyalarga uzoqdan ham boriladi — radius bilan kesilmaydi
+            out = [m for m in out if m["distance_km"] <= radius]
         out.sort(key=lambda m: (not m["open_now"], m["distance_km"]))
     else:
         out.sort(key=lambda m: (not m["open_now"], -float(m["rating"] or 0), m["name"]))
@@ -420,9 +432,14 @@ async def banners(section: str = Query("market", pattern=SECTION_RE), conn: asyn
 async def reviews(mid: int, limit: int = Query(30, le=100), user=Depends(current_user),
                   conn: asyncpg.Connection = Depends(get_db)):
     rows = await conn.fetch(
-        """SELECT r.merchant_stars AS stars, r.comment, r.created_at, u.first_name
-           FROM market_ratings r JOIN market_orders o ON o.id=r.order_id JOIN users u ON u.id=o.client_id
-           WHERE o.merchant_id=$1 AND r.merchant_stars IS NOT NULL ORDER BY r.created_at DESC LIMIT $2""", mid, limit)
+        """SELECT * FROM (
+             SELECT r.merchant_stars AS stars, r.comment, r.created_at, u.first_name
+             FROM market_ratings r JOIN market_orders o ON o.id=r.order_id JOIN users u ON u.id=o.client_id
+             WHERE o.merchant_id=$1 AND r.merchant_stars IS NOT NULL
+             UNION ALL
+             SELECT b.rating, b.review, b.updated_at, u.first_name
+             FROM resort_bookings b JOIN users u ON u.id=b.client_id WHERE b.merchant_id=$1 AND b.rating IS NOT NULL
+           ) x ORDER BY created_at DESC LIMIT $2""", mid, limit)
     return rows_to_list(rows)
 
 
@@ -708,7 +725,8 @@ async def my_shops(user=Depends(current_user), conn: asyncpg.Connection = Depend
                    CASE WHEN m.owner_id=$1 THEN 'owner' ELSE 'staff' END AS my_role,
                    (SELECT COUNT(*) FROM market_orders o WHERE o.merchant_id=m.id AND o.status='pending') AS new_orders,
                    (SELECT COUNT(*) FROM market_orders o WHERE o.merchant_id=m.id
-                      AND o.status = ANY($2::text[])) AS active_orders
+                      AND o.status = ANY($2::text[])) AS active_orders,
+                   (SELECT COUNT(*) FROM resort_bookings b WHERE b.merchant_id=m.id AND b.status='pending') AS new_bookings
             FROM merchants m LEFT JOIN market_categories c ON c.id=m.category_id
             WHERE m.owner_id=$1 OR m.id IN (SELECT merchant_id FROM merchant_staff WHERE user_id=$1)
             ORDER BY m.id""", user["id"], list(mk.ACTIVE))
@@ -732,11 +750,12 @@ async def apply_shop(body: ShopIn, user=Depends(current_user), conn: asyncpg.Con
     m = await conn.fetchrow(
         """INSERT INTO merchants(owner_id, category_id, name, description, phone, address, lat, lng, work_from, work_to,
                pickup, platform_delivery, own_delivery, own_delivery_fee, min_order, work_days, break_from, break_to,
-               license_no)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING *""",
+               license_no, amenities, check_in_time, check_out_time)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING *""",
         user["id"], d["category_id"], d["name"], d["description"], d["phone"] or user.get("phone"), d["address"],
         d["lat"], d["lng"], d["work_from"], d["work_to"], d["pickup"], d["platform_delivery"], d["own_delivery"],
-        d["own_delivery_fee"], d["min_order"], d["work_days"], d["break_from"], d["break_to"], d["license_no"])
+        d["own_delivery_fee"], d["min_order"], d["work_days"], d["break_from"], d["break_to"], d["license_no"],
+        d["amenities"], d["check_in_time"], d["check_out_time"])
     await conn.execute("INSERT INTO merchant_staff(merchant_id, user_id, role) VALUES($1,$2,'owner') "
                        "ON CONFLICT DO NOTHING", m["id"], user["id"])
     from app.socket_manager import sio
@@ -779,11 +798,13 @@ async def update_shop(mid: int, body: ShopIn, user=Depends(current_user), conn: 
         """UPDATE merchants SET category_id=$2, name=$3, description=$4, phone=$5, address=$6, lat=$7, lng=$8,
                work_from=$9, work_to=$10, pickup=$11, platform_delivery=$12, own_delivery=$13, own_delivery_fee=$14,
                min_order=$15, work_days=$16, break_from=$17, break_to=$18, license_no=$19, updated_at=NOW(),
-               status = CASE WHEN status='rejected' OR ($20 AND status='approved') THEN 'pending' ELSE status END
+               status = CASE WHEN status='rejected' OR ($20 AND status='approved') THEN 'pending' ELSE status END,
+               amenities=$21, check_in_time=$22, check_out_time=$23
            WHERE id=$1 RETURNING *""",
         mid, d["category_id"], d["name"], d["description"], d["phone"], d["address"], d["lat"], d["lng"],
         d["work_from"], d["work_to"], d["pickup"], d["platform_delivery"], d["own_delivery"], d["own_delivery_fee"],
-        d["min_order"], d["work_days"], d["break_from"], d["break_to"], d["license_no"], review)
+        d["min_order"], d["work_days"], d["break_from"], d["break_to"], d["license_no"], review,
+        d["amenities"], d["check_in_time"], d["check_out_time"])
     if review and m["status"] == "approved":
         from app.socket_manager import sio
         await sio.emit("market_shop_new", {"id": mid, "name": row["name"]}, room="admin")

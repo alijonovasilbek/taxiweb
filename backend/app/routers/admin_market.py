@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from app.auth import get_admin_user
 from app.database import get_db
 from app.routers.market import _order_full, _shop_out, signed_file
+from app.routers.resort import PlanIn
 from app.services.files import save_public_image
 from app.services import market as mk
 from app.utils import row_to_dict, rows_to_list
@@ -25,7 +26,7 @@ class ProductModIn(BaseModel):
 
 
 class BannerIn(BaseModel):
-    section: str = Field("market", pattern="^(market|pharmacy)$")
+    section: str = Field("market", pattern="^(market|pharmacy|resort)$")
     title: str = Field(min_length=2, max_length=80)
     subtitle: str | None = Field(None, max_length=160)
     merchant_id: int | None = None
@@ -38,7 +39,19 @@ class CategoryIn(BaseModel):
     icon: str | None = Field(None, max_length=40)
     sort_order: int = 0
     is_active: bool = True
-    section: str = Field("market", pattern="^(market|pharmacy)$")
+    section: str = Field("market", pattern="^(market|pharmacy|resort)$")
+
+
+class ResortIn(BaseModel):
+    """Admin sanatoriyani o'zi qo'shadi: egasi — ro'yxatdan o'tgan foydalanuvchi (telefoni bo'yicha)."""
+    owner_phone: str = Field(min_length=7, max_length=20)
+    category_id: int
+    name: str = Field(min_length=2, max_length=120)
+    description: str | None = Field(None, max_length=1000)
+    phone: str | None = Field(None, max_length=20)
+    address: str = Field(min_length=3, max_length=255)
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
 
 
 class SettingsIn(BaseModel):
@@ -72,7 +85,7 @@ async def summary(admin=Depends(get_admin_user), conn: asyncpg.Connection = Depe
 
 @router.get("/merchants")
 async def merchants(status: str | None = None, q: str | None = None,
-                    section: str | None = Query(None, pattern="^(market|pharmacy)$"), admin=Depends(get_admin_user),
+                    section: str | None = Query(None, pattern="^(market|pharmacy|resort)$"), admin=Depends(get_admin_user),
                     conn: asyncpg.Connection = Depends(get_db)):
     args: list = []
     where = ["true"]
@@ -299,3 +312,69 @@ async def banner_image(bid: int, file: UploadFile = File(...), admin=Depends(get
 async def delete_banner(bid: int, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     await conn.execute("DELETE FROM market_banners WHERE id=$1", bid)
     return {"success": True}
+
+
+# ── Sanatoriyalar: qo'shish, 3D reja, bronlar ────────────────────────────────
+
+@router.post("/resorts", status_code=201)
+async def create_resort(body: ResortIn, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
+    """Admin sanatoriyani darhol tasdiqlangan holda qo'shadi; egasi kabinetda xonalar va bronlarni boshqaradi."""
+    digits = "".join(ch for ch in body.owner_phone if ch.isdigit())[-9:]
+    owner = await conn.fetchrow(
+        "SELECT id FROM users WHERE right(regexp_replace(COALESCE(phone,''), '\\D', '', 'g'), 9)=$1 LIMIT 1", digits)
+    if not owner:
+        raise HTTPException(404, "Bu telefon raqamli foydalanuvchi topilmadi — egasi avval ilovada ro'yxatdan o'tsin")
+    if await conn.fetchval("SELECT section FROM market_categories WHERE id=$1", body.category_id) != "resort":
+        raise HTTPException(422, "Sanatoriya kategoriyasini tanlang")
+    m = await conn.fetchrow(
+        """INSERT INTO merchants(owner_id, category_id, name, description, phone, address, lat, lng, work_from, work_to,
+               pickup, platform_delivery, own_delivery, status)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,'00:00','23:59',true,false,false,'approved') RETURNING *""",
+        owner["id"], body.category_id, body.name.strip(), body.description, body.phone, body.address.strip(),
+        body.lat, body.lng)
+    await conn.execute("INSERT INTO merchant_staff(merchant_id, user_id, role) VALUES($1,$2,'owner') "
+                       "ON CONFLICT DO NOTHING", m["id"], owner["id"])
+    from app.services.notify import notify
+    await notify(owner["id"], "market_shop", "🏨 Sanatoriyangiz qo'shildi",
+                 f"«{m['name']}» Chortoq'da. Kabinetda xona turlari, narxlar va rasmlarni kiriting.",
+                 {"merchant_id": m["id"]}, link="/merchant/")
+    return _shop_out(m)
+
+
+@router.get("/merchants/{mid}/plan")
+async def get_plan(mid: int, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
+    from app.routers.resort import PLAN_TYPES, _plan
+    m = await conn.fetchrow("SELECT plan FROM merchants WHERE id=$1", mid)
+    if not m:
+        raise HTTPException(404, "Topilmadi")
+    rooms = rows_to_list(await conn.fetch(
+        "SELECT id, name, price, capacity, building FROM resort_rooms WHERE merchant_id=$1 ORDER BY sort_order", mid))
+    return {"plan": _plan(m["plan"]), "types": PLAN_TYPES, "rooms": rooms}
+
+
+@router.put("/merchants/{mid}/plan")
+async def save_plan(mid: int, body: PlanIn, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
+    import json
+    sec = await conn.fetchval(
+        """SELECT c.section FROM merchants m JOIN market_categories c ON c.id=m.category_id WHERE m.id=$1""", mid)
+    if sec != "resort":
+        raise HTTPException(422, "Hudud rejasi faqat sanatoriya va dam olish maskanlari uchun")
+    await conn.execute("UPDATE merchants SET plan=$2::jsonb, updated_at=NOW() WHERE id=$1", mid,
+                       json.dumps(body.model_dump()))
+    return {"success": True, "objects": len(body.objects)}
+
+
+@router.get("/resort-bookings")
+async def resort_bookings(status: str | None = Query(None, pattern="^(pending|confirmed|completed|rejected|cancelled)$"),
+                          admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
+    rows = await conn.fetch(
+        """SELECT b.*, r.name AS room_name, m.name AS merchant_name, u.first_name AS client_name,
+                  COALESCE(b.phone, u.phone) AS client_phone
+           FROM resort_bookings b JOIN resort_rooms r ON r.id=b.room_id JOIN merchants m ON m.id=b.merchant_id
+           JOIN users u ON u.id=b.client_id WHERE ($1::text IS NULL OR b.status=$1)
+           ORDER BY b.id DESC LIMIT 300""", status)
+    from app.routers.resort import STATUS_NAMES
+    out = rows_to_list(rows)
+    for b in out:
+        b["status_name"] = STATUS_NAMES.get(b["status"], b["status"])
+    return out

@@ -46,6 +46,8 @@ async def run_once() -> dict:
     await package_reminders()
     from app.services.market import expire_orders
     await expire_orders()
+    from app.routers.resort import expire_bookings
+    await expire_bookings()
     return {"orders": len(stale), "drivers": len(silent)}
 
 
