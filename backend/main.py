@@ -19,7 +19,7 @@ from app.socket_manager import sio
 from app.routers import auth, users, drivers, orders, payments, ratings, maps, admin, admin_taxi
 from app.routers import (
     catalog, vehicles, schedules, carpool, requests as service_requests, reviews, notifications,
-    search, admin_services, files, app_auth, mobile, chat, balance, admin_map, market, admin_market, resort,
+    search, admin_services, files, app_auth, mobile, chat, balance, admin_map, market, admin_market, resort, autoservice,
 )
 
 
@@ -160,7 +160,9 @@ for r in [files.router, auth.router, users.router, drivers.router, orders.router
           # Chortoq Market (do'konlar marketplace'i)
           market.router, admin_market.router,
           # Sanatoriyalar va dam olish maskanlari
-          resort.router]:
+          resort.router,
+          # Avtoservis: moyka, ustaxona, shinomontaj (soatlik bron)
+          autoservice.router]:
     app.include_router(r, prefix="/api")
 
 

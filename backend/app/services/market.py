@@ -68,6 +68,7 @@ async def market_settings(conn: asyncpg.Connection) -> dict:
         "delivery_per_km": float(await setting_num(conn, "market_delivery_per_km", "1500")),
         "confirm_min": int(await setting_num(conn, "market_confirm_min", "15")),
         "radius_km": float(await setting_num(conn, "market_radius_km", "30")),
+        "auto_enabled": await get_setting(conn, "auto_enabled", "1") != "0",
         "courier_fee": float(await conn.fetchval("SELECT amount FROM service_fees WHERE code='market_delivery'") or 0),
     }
 

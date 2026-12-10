@@ -48,6 +48,8 @@ async def run_once() -> dict:
     await expire_orders()
     from app.routers.resort import expire_bookings
     await expire_bookings()
+    from app.services.autoservice import tick
+    await tick()
     return {"orders": len(stale), "drivers": len(silent)}
 
 

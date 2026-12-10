@@ -25,7 +25,9 @@ async def blockers(conn: asyncpg.Connection, uid: int) -> list[str]:
         ("Faol market buyurtmasi", """SELECT 1 FROM market_orders WHERE (client_id=$1 OR courier_id=$1)
             AND status IN ('pending','changed','confirmed','ready','delivering')"""),
         ("Sanatoriyadagi faol bron", "SELECT 1 FROM resort_bookings WHERE client_id=$1 AND status IN ('pending','confirmed')"),
-        ("Sizga tegishli do'kon, dorixona yoki sanatoriya (avval administrator bilan bog'laning)",
+        ("Avtoservisdagi faol bron", """SELECT 1 FROM shop_visits WHERE client_id=$1
+            AND status IN ('pending','proposed','confirmed','in_progress')"""),
+        ("Sizga tegishli do'kon, dorixona, sanatoriya yoki avtoservis (avval administrator bilan bog'laning)",
          "SELECT 1 FROM merchants WHERE owner_id=$1 AND status IN ('pending','approved')"),
     ]
     for label, sql in q:
@@ -54,8 +56,10 @@ async def delete_account(conn: asyncpg.Connection, uid: int) -> None:
                       saved_places='{}'::jsonb, preferences='{}'::jsonb, login=NULL, password_hash=NULL,
                       password_set_at=NULL, roles=ARRAY['client'], is_blocked=true, deleted_at=NOW(), updated_at=NOW()
                WHERE id=$1""", uid, tg, DELETED_NAME)
-        for t in ("market_favorites", "availability", "app_login_codes", "merchant_staff"):
+        for t in ("market_favorites", "availability", "app_login_codes", "merchant_staff", "user_cars"):
             await conn.execute(f"DELETE FROM {t} WHERE user_id=$1", uid)
+        await conn.execute("UPDATE shop_visits SET car_model=NULL, car_plate=NULL, phone=NULL, comment=NULL "
+                           "WHERE client_id=$1", uid)
         await revoke_user(conn, uid)
         await conn.execute("DELETE FROM devices WHERE user_id=$1", uid)
     for d in docs:

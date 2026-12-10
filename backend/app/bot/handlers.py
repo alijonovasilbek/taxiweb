@@ -62,11 +62,12 @@ def create_bot() -> tuple[Bot, Dispatcher]:
                 "Ijrochi sifatida ishlash uchun telefon raqamingizni tasdiqlang — pastdagi tugmani bosing.",
                 reply_markup=kb), label="app_login_phone")
 
-    @dp.callback_query(F.data.startswith("mk:"))
+    @dp.callback_query(F.data.startswith("mk:") | F.data.startswith("av:"))
     async def on_market(query: CallbackQuery):
-        """Chortoq Market: do'kon xodimi bronni botdan tasdiqlaydi yoki rad etadi."""
-        from app.services.market import bot_answer
-        text = await bot_answer(query.from_user.id, query.data)
+        """Market va avtoservis: xodim bronni botdan tasdiqlaydi yoki rad etadi."""
+        from app.services import autoservice, market
+        service = autoservice if query.data.startswith("av:") else market
+        text = await service.bot_answer(query.from_user.id, query.data)
         await query.answer(text[:190])
         if query.message and (text.startswith("✅") or text.startswith("❌")):
             body = (query.message.text or "").split("\n\n", 1)[-1]

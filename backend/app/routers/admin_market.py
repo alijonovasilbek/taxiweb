@@ -1,4 +1,5 @@
 """Admin panel — Chortoq Market: do'konlarni tasdiqlash, mahsulot moderatsiyasi, bronlar, kategoriyalar, sozlamalar."""
+from datetime import time as dtime
 from decimal import Decimal
 
 import asyncpg
@@ -26,7 +27,7 @@ class ProductModIn(BaseModel):
 
 
 class BannerIn(BaseModel):
-    section: str = Field("market", pattern="^(market|pharmacy|resort)$")
+    section: str = Field("market", pattern="^(market|pharmacy|resort|auto)$")
     title: str = Field(min_length=2, max_length=80)
     subtitle: str | None = Field(None, max_length=160)
     merchant_id: int | None = None
@@ -39,7 +40,7 @@ class CategoryIn(BaseModel):
     icon: str | None = Field(None, max_length=40)
     sort_order: int = 0
     is_active: bool = True
-    section: str = Field("market", pattern="^(market|pharmacy|resort)$")
+    section: str = Field("market", pattern="^(market|pharmacy|resort|auto)$")
 
 
 class ResortIn(BaseModel):
@@ -60,6 +61,7 @@ class SettingsIn(BaseModel):
     delivery_per_km: Decimal = Field(ge=0, le=1_000_000)
     confirm_min: int = Field(ge=3, le=240)
     radius_km: Decimal = Field(ge=1, le=500)
+    auto_enabled: bool | None = None  # Avtoservis bo'limi; eski panel yubormasa — o'zgarmaydi
     courier_fee: Decimal = Field(ge=0, le=1_000_000)
 
 
@@ -78,14 +80,14 @@ async def summary(admin=Depends(get_admin_user), conn: asyncpg.Connection = Depe
                      AND completed_at > NOW() - INTERVAL '1 day') AS completed_today,
                   (SELECT COALESCE(SUM(items_total),0) FROM market_orders WHERE status='completed'
                      AND completed_at > NOW() - INTERVAL '30 days') AS gmv_30d,
-                  (SELECT COALESCE(-SUM(amount),0) FROM balance_tx WHERE ref_type IN ('market_shop','market_courier')
+                  (SELECT COALESCE(-SUM(amount),0) FROM balance_tx WHERE ref_type IN ('market_shop','market_courier','resort_booking','shop_visit')
                      AND created_at > NOW() - INTERVAL '30 days') AS fees_30d""", list(mk.ACTIVE))
     return row_to_dict(row)
 
 
 @router.get("/merchants")
 async def merchants(status: str | None = None, q: str | None = None,
-                    section: str | None = Query(None, pattern="^(market|pharmacy|resort)$"), admin=Depends(get_admin_user),
+                    section: str | None = Query(None, pattern="^(market|pharmacy|resort|auto)$"), admin=Depends(get_admin_user),
                     conn: asyncpg.Connection = Depends(get_db)):
     args: list = []
     where = ["true"]
@@ -143,7 +145,7 @@ async def set_status(mid: int, body: ShopStatusIn, admin=Depends(get_admin_user)
     if not m:
         raise HTTPException(404, "Do'kon topilmadi")
     texts = {
-        "approved": ("✅ Do'koningiz tasdiqlandi", f"«{m['name']}» endi mijozlarga ko'rinadi. Mahsulotlarni qo'shing."),
+        "approved": ("✅ Do'koningiz tasdiqlandi", f"«{m['name']}» endi mijozlarga ko'rinadi. Kabinetda mahsulot yoki xizmatlarni kiriting."),
         "rejected": ("❌ Do'kon arizasi rad etildi", f"«{m['name']}»: {body.note or 'sababini admin bilan aniqlang'}. "
                                                     "Ma'lumotlarni to'g'rilab qayta yuborishingiz mumkin."),
         "blocked": ("⛔ Do'kon bloklandi", f"«{m['name']}»: {body.note or 'administratorga murojaat qiling'}"),
@@ -258,6 +260,8 @@ async def put_settings(body: SettingsIn, admin=Depends(get_admin_user), conn: as
     pairs = {"market_fee_percent": body.fee_percent, "market_delivery_base": body.delivery_base,
              "market_delivery_per_km": body.delivery_per_km, "market_confirm_min": body.confirm_min,
              "market_radius_km": body.radius_km}
+    if body.auto_enabled is not None:
+        pairs["auto_enabled"] = 1 if body.auto_enabled else 0
     async with conn.transaction():
         for k, v in pairs.items():
             await conn.execute(
@@ -316,29 +320,67 @@ async def delete_banner(bid: int, admin=Depends(get_admin_user), conn: asyncpg.C
 
 # ── Sanatoriyalar: qo'shish, 3D reja, bronlar ────────────────────────────────
 
-@router.post("/resorts", status_code=201)
-async def create_resort(body: ResortIn, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
-    """Admin sanatoriyani darhol tasdiqlangan holda qo'shadi; egasi kabinetda xonalar va bronlarni boshqaradi."""
+async def _create_place(conn, body: ResortIn, section: str, work: tuple[dtime, dtime], label: str, title: str,
+                        hint: str) -> dict:
+    """Admin joyni darhol tasdiqlangan holda qo'shadi (egasi telefoni bo'yicha topiladi)."""
     digits = "".join(ch for ch in body.owner_phone if ch.isdigit())[-9:]
     owner = await conn.fetchrow(
         "SELECT id FROM users WHERE right(regexp_replace(COALESCE(phone,''), '\\D', '', 'g'), 9)=$1 LIMIT 1", digits)
     if not owner:
         raise HTTPException(404, "Bu telefon raqamli foydalanuvchi topilmadi — egasi avval ilovada ro'yxatdan o'tsin")
-    if await conn.fetchval("SELECT section FROM market_categories WHERE id=$1", body.category_id) != "resort":
-        raise HTTPException(422, "Sanatoriya kategoriyasini tanlang")
+    if await conn.fetchval("SELECT section FROM market_categories WHERE id=$1", body.category_id) != section:
+        raise HTTPException(422, f"{label} kategoriyasini tanlang")
     m = await conn.fetchrow(
         """INSERT INTO merchants(owner_id, category_id, name, description, phone, address, lat, lng, work_from, work_to,
                pickup, platform_delivery, own_delivery, status)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,'00:00','23:59',true,false,false,'approved') RETURNING *""",
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,true,false,false,'approved') RETURNING *""",
         owner["id"], body.category_id, body.name.strip(), body.description, body.phone, body.address.strip(),
-        body.lat, body.lng)
+        body.lat, body.lng, *work)
     await conn.execute("INSERT INTO merchant_staff(merchant_id, user_id, role) VALUES($1,$2,'owner') "
                        "ON CONFLICT DO NOTHING", m["id"], owner["id"])
     from app.services.notify import notify
-    await notify(owner["id"], "market_shop", "🏨 Sanatoriyangiz qo'shildi",
-                 f"«{m['name']}» Chortoq'da. Kabinetda xona turlari, narxlar va rasmlarni kiriting.",
+    await notify(owner["id"], "market_shop", title, f"«{m['name']}» Chortoq'da. {hint}",
                  {"merchant_id": m["id"]}, link="/merchant/")
     return _shop_out(m)
+
+
+@router.post("/resorts", status_code=201)
+async def create_resort(body: ResortIn, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
+    return await _create_place(conn, body, "resort", (dtime(0, 0), dtime(23, 59)), "Sanatoriya",
+                               "🏨 Sanatoriyangiz qo'shildi", "Kabinetda xona turlari, narxlar va rasmlarni kiriting.")
+
+
+@router.post("/autos", status_code=201)
+async def create_auto(body: ResortIn, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
+    return await _create_place(conn, body, "auto", (dtime(8, 0), dtime(20, 0)), "Avtoservis",
+                               "🚗 Avtoservisingiz qo'shildi",
+                               "Kabinetda ish vaqti, xizmatlar, narxlar va bokslarni kiriting.")
+
+
+@router.get("/auto-visits")
+async def auto_visits(status: str | None = Query(None, max_length=12), q: str | None = Query(None, max_length=60),
+                      page: int = Query(1, ge=1), limit: int = Query(20, ge=1, le=100),
+                      admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
+    """Avtoservis bronlari — kuzatish uchun (boshqaruv egasining kabinetida)."""
+    from app.services import autoservice as av
+    args: list = []
+    where = ["true"]
+    if status:
+        args.append(status)
+        where.append(f"v.status=${len(args)}")
+    if q and q.strip():
+        args.append(f"%{q.strip().lstrip('#').lower()}%")
+        n = len(args)
+        where.append(f"""(lower(m.name) LIKE ${n} OR lower(u.first_name) LIKE ${n} OR COALESCE(v.phone, u.phone) LIKE ${n}
+                          OR lower(v.car_plate) LIKE ${n} OR v.id::text LIKE ${n})""")
+    base = f"""FROM shop_visits v JOIN merchants m ON m.id=v.merchant_id LEFT JOIN users u ON u.id=v.client_id
+               WHERE {' AND '.join(where)}"""
+    total = await conn.fetchval(f"SELECT COUNT(*) {base}", *args)
+    rows = await conn.fetch(
+        f"""SELECT v.*, m.name AS merchant_name, u.first_name AS client_name, COALESCE(v.phone, u.phone) AS client_phone
+            {base} ORDER BY v.id DESC LIMIT ${len(args) + 1} OFFSET ${len(args) + 2}""", *args, limit, (page - 1) * limit)
+    items = await av.visit_items(conn, [r["id"] for r in rows])
+    return {"items": [{**av.visit_out(r), "services": [i["name"] for i in items[r["id"]]]} for r in rows], "total": total}
 
 
 @router.get("/merchants/{mid}/plan")

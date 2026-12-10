@@ -27,7 +27,7 @@ from app.utils import row_to_dict, rows_to_list
 router = APIRouter(prefix="/market", tags=["market"])
 
 LOCAL_TIME = "(NOW() AT TIME ZONE 'Asia/Tashkent')::time"
-SECTION_RE = "^(market|pharmacy|resort)$"
+SECTION_RE = "^(market|pharmacy|resort|auto)$"
 LOCAL_DOW = "EXTRACT(ISODOW FROM NOW() AT TIME ZONE 'Asia/Tashkent')::int"
 OPEN_SQL = f"""(m.is_open AND {LOCAL_DOW} = ANY(m.work_days) AND CASE WHEN m.work_from <= m.work_to
                  THEN {LOCAL_TIME} BETWEEN m.work_from AND m.work_to
@@ -35,13 +35,20 @@ OPEN_SQL = f"""(m.is_open AND {LOCAL_DOW} = ANY(m.work_days) AND CASE WHEN m.wor
                  AND NOT (m.break_from IS NOT NULL AND m.break_to IS NOT NULL
                           AND {LOCAL_TIME} >= m.break_from AND {LOCAL_TIME} < m.break_to))"""
 # Kecha-kunduz ishlaydi: 00:00–23:59, haftada 7 kun, tanaffussiz
+# Avtoservis: hozir bo'sh turgan bokslar soni
+FREE_POSTS_SQL = """(SELECT COUNT(*) FROM shop_posts sp WHERE sp.merchant_id=m.id AND sp.is_active
+    AND sp.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM shop_visits v WHERE v.post_id=sp.id
+        AND ((v.status='in_progress' AND v.starts_at <= NOW())
+             OR (v.status IN ('pending','proposed','confirmed') AND v.starts_at <= NOW() AND v.ends_at > NOW()))))"""
 ALWAYS_SQL = """(m.work_from = '00:00' AND m.work_to >= '23:59' AND cardinality(m.work_days) = 7
                  AND m.break_from IS NULL)"""
 MERCHANT_PUBLIC = f"""m.id, m.name, m.description, m.phone, m.address, m.lat, m.lng, m.logo_url, m.cover_url, m.category_id,
     c.name AS category, c.icon AS category_icon, COALESCE(c.section, 'market') AS section, m.work_from, m.work_to, m.pickup, m.platform_delivery, m.own_delivery, m.own_delivery_fee,
     m.min_order, m.rating, m.rating_count, m.orders_done, m.work_days, m.break_from, m.break_to, m.license_no,
     m.amenities, m.check_in_time, m.check_out_time, (m.plan IS NOT NULL) AS has_plan,
-    (SELECT MIN(r.price) FROM resort_rooms r WHERE r.merchant_id=m.id AND r.is_active) AS min_price,
+    COALESCE((SELECT MIN(r.price) FROM resort_rooms r WHERE r.merchant_id=m.id AND r.is_active),
+             (SELECT MIN(s.price) FROM shop_services s WHERE s.merchant_id=m.id AND s.is_active
+                AND s.deleted_at IS NULL)) AS min_price,
     {ALWAYS_SQL} AS always_open, {OPEN_SQL} AS open_now"""
 
 
@@ -290,7 +297,7 @@ async def _after_change(conn, o: asyncpg.Record) -> None:
 # ── Mijoz: katalog ───────────────────────────────────────────────────────────
 
 @router.get("/categories")
-async def categories(section: str = Query("market", pattern="^(market|pharmacy|resort|all)$"),
+async def categories(section: str = Query("market", pattern="^(market|pharmacy|resort|auto|all)$"),
                      conn: asyncpg.Connection = Depends(get_db)):
     """Bo'lim kategoriyalari; section=all — hammasi (do'kon kabinetidagi tanlov uchun)"""
     rows = await conn.fetch(
@@ -305,7 +312,7 @@ async def categories(section: str = Query("market", pattern="^(market|pharmacy|r
 async def merchants(category_id: int | None = None, q: str | None = Query(None, max_length=60),
                     lat: float | None = None, lng: float | None = None, limit: int = Query(50, le=100),
                     section: str = Query("market", pattern=SECTION_RE), open_now: bool = False,
-                    always_open: bool = False, favorites: bool = False,
+                    always_open: bool = False, favorites: bool = False, free_now: bool = False,
                     user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
     args: list = [section, user["id"]]
     where = ["m.status='approved'", "COALESCE(c.section, 'market')=$1"]
@@ -313,6 +320,8 @@ async def merchants(category_id: int | None = None, q: str | None = Query(None, 
         where.append(OPEN_SQL)
     if always_open:
         where.append(ALWAYS_SQL)
+    if free_now:
+        where.append(f"{OPEN_SQL} AND {FREE_POSTS_SQL} > 0")
     if favorites:
         where.append("EXISTS(SELECT 1 FROM market_favorites f WHERE f.merchant_id=m.id AND f.user_id=$2)")
     if category_id:
@@ -323,9 +332,12 @@ async def merchants(category_id: int | None = None, q: str | None = Query(None, 
         n = len(args)
         like = f"'%' || market_norm(${n}) || '%'"
         where.append(f"""(market_norm(m.name) LIKE {like} OR EXISTS(SELECT 1 FROM products p WHERE p.merchant_id=m.id
-                          AND p.is_active AND market_norm(p.name) LIKE {like}))""")
+                          AND p.is_active AND market_norm(p.name) LIKE {like})
+                      OR EXISTS(SELECT 1 FROM shop_services s WHERE s.merchant_id=m.id AND s.is_active
+                          AND s.deleted_at IS NULL AND market_norm(s.name) LIKE {like}))""")
+    extra = f"{FREE_POSTS_SQL} AS free_posts," if section == "auto" else ""
     rows = await conn.fetch(
-        f"""SELECT {MERCHANT_PUBLIC},
+        f"""SELECT {MERCHANT_PUBLIC}, {extra}
                    (SELECT COUNT(*) FROM products p WHERE p.merchant_id=m.id AND p.is_active) AS products,
                    EXISTS(SELECT 1 FROM market_favorites f WHERE f.merchant_id=m.id AND f.user_id=$2) AS is_fav
             FROM merchants m LEFT JOIN market_categories c ON c.id=m.category_id
@@ -439,6 +451,9 @@ async def reviews(mid: int, limit: int = Query(30, le=100), user=Depends(current
              UNION ALL
              SELECT b.rating, b.review, b.updated_at, u.first_name
              FROM resort_bookings b JOIN users u ON u.id=b.client_id WHERE b.merchant_id=$1 AND b.rating IS NOT NULL
+             UNION ALL
+             SELECT v.rating, v.review, v.updated_at, u.first_name
+             FROM shop_visits v JOIN users u ON u.id=v.client_id WHERE v.merchant_id=$1 AND v.rating IS NOT NULL
            ) x ORDER BY created_at DESC LIMIT $2""", mid, limit)
     return rows_to_list(rows)
 
@@ -726,7 +741,8 @@ async def my_shops(user=Depends(current_user), conn: asyncpg.Connection = Depend
                    (SELECT COUNT(*) FROM market_orders o WHERE o.merchant_id=m.id AND o.status='pending') AS new_orders,
                    (SELECT COUNT(*) FROM market_orders o WHERE o.merchant_id=m.id
                       AND o.status = ANY($2::text[])) AS active_orders,
-                   (SELECT COUNT(*) FROM resort_bookings b WHERE b.merchant_id=m.id AND b.status='pending') AS new_bookings
+                   (SELECT COUNT(*) FROM resort_bookings b WHERE b.merchant_id=m.id AND b.status='pending') AS new_bookings,
+                   (SELECT COUNT(*) FROM shop_visits v WHERE v.merchant_id=m.id AND v.status='pending') AS new_visits
             FROM merchants m LEFT JOIN market_categories c ON c.id=m.category_id
             WHERE m.owner_id=$1 OR m.id IN (SELECT merchant_id FROM merchant_staff WHERE user_id=$1)
             ORDER BY m.id""", user["id"], list(mk.ACTIVE))
