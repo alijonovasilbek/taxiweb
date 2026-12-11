@@ -86,3 +86,5 @@
   .auto-agenda { display: grid; gap: 10px; }
   .form-2 { grid-template-columns: 1fr; }
 }
+.stats-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stats-tools .tabs { margin: 0; }

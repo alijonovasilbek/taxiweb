@@ -402,6 +402,41 @@ async def auto_visits(status: str | None = Query(None, max_length=12), q: str | 
     return {"items": [{**av.visit_out(r), "services": [i["name"] for i in items[r["id"]]]} for r in rows], "total": total}
 
 
+@router.get("/auto-report")
+async def auto_report(days: int = Query(30, ge=1, le=365), admin=Depends(get_admin_user),
+                      conn: asyncpg.Connection = Depends(get_db)):
+    """Avtoservis hisoboti: jami, servislar kesimida va bronga kelmaydigan mijozlar.
+
+    unanswered — servis vaqtida javob bermagani uchun bekor bo'lgan bronlar;
+    zero — ilova broni 0 so'm bilan yopilgan (xizmat haqi hisoblanmaydi — servisdan so'rash kerak)."""
+    since = av.since(days)
+    rows = rows_to_list(await conn.fetch(
+        """SELECT m.id, m.name, c.name AS category, m.status, m.rating, m.rating_count,
+                  COUNT(v.id) FILTER (WHERE v.source='app') AS booked,
+                  COUNT(v.id) FILTER (WHERE v.source='app' AND v.status='completed') AS done,
+                  COUNT(v.id) FILTER (WHERE v.source='walkin' AND v.status='completed') AS walkins,
+                  COUNT(v.id) FILTER (WHERE v.status='no_show') AS no_shows,
+                  COUNT(v.id) FILTER (WHERE v.status='cancelled' OR (v.status='rejected' AND v.cancelled_by<>'system')) AS cancelled,
+                  COUNT(v.id) FILTER (WHERE v.status='rejected' AND v.cancelled_by='system') AS unanswered,
+                  COUNT(v.id) FILTER (WHERE v.source='app' AND v.status='completed' AND v.final_total=0) AS zero,
+                  COALESCE(SUM(v.final_total) FILTER (WHERE v.source='app' AND v.status='completed'), 0) AS revenue,
+                  COALESCE(-SUM(t.amount), 0) AS fee
+           FROM merchants m JOIN market_categories c ON c.id=m.category_id
+           LEFT JOIN shop_visits v ON v.merchant_id=m.id AND v.starts_at >= $1 AND v.starts_at <= NOW() + INTERVAL '31 days'
+           LEFT JOIN (SELECT ref_id, SUM(amount) AS amount FROM balance_tx WHERE ref_type='shop_visit' GROUP BY ref_id) t
+                  ON t.ref_id=v.id
+           WHERE c.section='auto' GROUP BY m.id, c.name ORDER BY revenue DESC, booked DESC, m.name""", since))
+    keys = ("booked", "done", "walkins", "no_shows", "cancelled", "unanswered", "zero", "revenue", "fee")
+    clients = await conn.fetch(
+        """SELECT u.id, u.first_name AS name, u.phone, COUNT(*) AS missed, MAX(v.starts_at) AS last_at,
+                  (SELECT COUNT(*) FROM shop_visits d WHERE d.client_id=u.id AND d.status='completed') AS done
+           FROM shop_visits v JOIN users u ON u.id=v.client_id
+           WHERE v.status='no_show' AND v.starts_at > NOW() - INTERVAL '30 days'
+           GROUP BY u.id HAVING COUNT(*) >= 2 ORDER BY missed DESC, last_at DESC LIMIT 50""")
+    return {"days": days, "shops": rows, "total": {k: sum(float(r[k]) for r in rows) for k in keys},
+            "clients": rows_to_list(clients), "no_show_limit": av.NO_SHOW_LIMIT}
+
+
 @router.get("/merchants/{mid}/plan")
 async def get_plan(mid: int, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     from app.routers.resort import PLAN_TYPES, _plan

@@ -40,6 +40,8 @@ CANCEL_BEFORE = timedelta(hours=1)
 UNDO = timedelta(minutes=10)  # yaqin vaqtga olingan bronni adashib bosgan bo'lsa — qaytarish
 MAX_ACTIVE = 3           # bir mijozning bir vaqtdagi faol bronlari
 NO_SHOW_LIMIT = 3
+REOPEN = timedelta(days=2)  # adashib qo'yilgan «Kelmadi» shu muddatda yakunlashga o'zgartiriladi
+EVENING = (18, 21)      # ertangi bron haqida eslatma shu soatlarda boradi
 
 # Servis birinchi ochilganda tanlash uchun tayyor xizmatlar: (nomi, narx turi, taxminiy narx, daqiqa)
 TEMPLATES: dict[str, list[tuple[str, str, int | None, int]]] = {
@@ -237,15 +239,24 @@ async def insert_visit(conn: asyncpg.Connection, mid: int, services: list[dict],
     return None
 
 
+async def missed_count(conn: asyncpg.Connection, client_id: int) -> int:
+    """Mijoz oxirgi 30 kunda necha marta kelmagan (hamma servislarda)."""
+    return await conn.fetchval(
+        """SELECT COUNT(*) FROM shop_visits WHERE client_id=$1 AND status='no_show'
+             AND starts_at > NOW() - INTERVAL '30 days'""", client_id)
+
+
 async def is_instant(conn: asyncpg.Connection, m, client_id: int) -> bool:
     """Darhol tasdiqlanadimi: egasining tanlovi yoki kategoriya; ko'p kelmagan mijozga — yo'q."""
     auto = m["auto_confirm"] if m["auto_confirm"] is not None else m["instant"]
     if not auto:
         return False
-    missed = await conn.fetchval(
-        """SELECT COUNT(*) FROM shop_visits WHERE client_id=$1 AND status='no_show'
-             AND starts_at > NOW() - INTERVAL '30 days'""", client_id)
-    return missed < NO_SHOW_LIMIT
+    return await missed_count(conn, client_id) < NO_SHOW_LIMIT
+
+
+def since(days: int) -> datetime:
+    """Hisobot boshi: bugun bilan birga oxirgi `days` kun."""
+    return datetime.combine(now_local().date() - timedelta(days=days - 1), time(0), LOCAL_TZ)
 
 
 # ── Ko'rinish va xabarlar ────────────────────────────────────────────────────
@@ -254,7 +265,7 @@ _TIMES = ("starts_at", "ends_at", "orig_starts_at", "respond_by", "started_at", 
 
 
 def visit_out(r) -> dict:
-    d = row_to_dict(r, drop=("reminded", "close_reminded"))
+    d = row_to_dict(r, drop=("reminded", "close_reminded", "day_reminded", "answer_reminded"))
     for k in _TIMES:
         if d.get(k):
             d[k] = d[k].astimezone(LOCAL_TZ).isoformat()
@@ -288,6 +299,10 @@ async def visit_full(conn: asyncpg.Connection, vid: int, viewer: str = "client")
         d["can_cancel"] = can_cancel(r)
     else:
         d["client_phone"] = d["phone"] or user_phone
+        d["client_missed"] = await missed_count(conn, r["client_id"]) if r["client_id"] else 0
+        d["client_done"] = await conn.fetchval(
+            "SELECT COUNT(*) FROM shop_visits WHERE client_id=$1 AND merchant_id=$2 AND status='completed'",
+            r["client_id"], r["merchant_id"]) if r["client_id"] else 0
     return d
 
 
@@ -424,19 +439,62 @@ async def charge_fee(conn: asyncpg.Connection, v) -> None:
 
 
 async def complete(conn: asyncpg.Connection, v, final_total: Decimal | None) -> asyncpg.Record:
-    """Yakunlash va xizmat haqi — bitta tranzaksiyada."""
+    """Yakunlash va xizmat haqi — bitta tranzaksiyada. «Kelmadi» adashib qo'yilgan bo'lsa, u ham yakunga o'zgaradi."""
+    undo = v["status"] == "no_show"
     async with conn.transaction():
-        v = await move(conn, v, "completed", ("confirmed", "in_progress"))
-        v = await conn.fetchrow("UPDATE shop_visits SET final_total=COALESCE($2, total) WHERE id=$1 RETURNING *",
-                                v["id"], final_total)
+        v = await move(conn, v, "completed", ("no_show",) if undo else ("confirmed", "in_progress"))
+        v = await conn.fetchrow(
+            """UPDATE shop_visits SET final_total=COALESCE($2, total),
+                   cancel_reason = CASE WHEN $3 THEN NULL ELSE cancel_reason END,
+                   cancelled_by = CASE WHEN $3 THEN NULL ELSE cancelled_by END
+               WHERE id=$1 RETURNING *""", v["id"], final_total, undo)
         await conn.execute("UPDATE merchants SET orders_done=orders_done+1 WHERE id=$1", v["merchant_id"])
         await charge_fee(conn, v)
     await emit(conn, v)
-    await notify_client(v, "🚗 Mashinangiz tayyor", f"#{v['id']} · {money(v['final_total'])}. Servisni baholab qo'ying.")
+    if undo:
+        await notify_client(v, "✅ «Kelmadi» belgisi olib tashlandi",
+                            f"#{v['id']} · {when(v)}: bron yakunlangan deb tuzatildi. Servisni baholab qo'ying.")
+    else:
+        await notify_client(v, "🚗 Mashinangiz tayyor",
+                            f"#{v['id']} · {money(v['final_total'])}. Servisni baholab qo'ying.")
     return v
 
 
 # ── Fon vazifasi ─────────────────────────────────────────────────────────────
+
+async def remind_answers(conn: asyncpg.Connection) -> None:
+    """Javob muddati tugayapti: yangi bron — servisga 10 daqiqa, boshqa vaqt taklifi — mijozga 30 daqiqa qolganda."""
+    for v in await conn.fetch(
+            """UPDATE shop_visits SET answer_reminded=true WHERE NOT answer_reminded AND respond_by > NOW()
+                 AND ((status='pending' AND respond_by <= NOW() + INTERVAL '10 minutes')
+                   OR (status='proposed' AND respond_by <= NOW() + INTERVAL '30 minutes'))
+                 AND updated_at < NOW() - INTERVAL '10 minutes' RETURNING *"""):
+        until = f"{v['respond_by'].astimezone(LOCAL_TZ):%H:%M}"
+        if v["status"] == "pending":
+            text = f"#{v['id']} · {when(v)} · {car_text(v)}. {until} gacha javob bermasangiz, bron bekor bo'ladi."
+            carded = await send_bot_card(conn, v, f"⏳ Bron javobingizni kutyapti\n\n{text}")
+            await notify_staff(conn, v, "⏳ Bron javobingizni kutyapti", text, telegram=not carded)
+        else:
+            await notify_client(v, "⏳ Servis taklifiga javob bering",
+                                f"#{v['id']}: yangi vaqt — {when(v)}. {until} gacha javob bermasangiz, bron bekor bo'ladi.")
+
+
+async def remind_tomorrow(conn: asyncpg.Connection, now: datetime | None = None) -> None:
+    """Kechqurun — ertangi bron haqida: kela olmasa, bekor qilishga ulgursin va vaqt bo'shasin."""
+    now = now or now_local()
+    if not EVENING[0] <= now.hour < EVENING[1]:
+        return
+    a = datetime.combine(now.date() + timedelta(days=1), time(0), LOCAL_TZ)
+    for v in await conn.fetch(
+            """UPDATE shop_visits v SET day_reminded=true FROM merchants m
+               WHERE m.id=v.merchant_id AND v.status='confirmed' AND NOT v.day_reminded
+                 AND v.starts_at >= $1 AND v.starts_at < $2 AND v.created_at < $3
+               RETURNING v.*, m.name AS merchant_name, m.address AS merchant_address""",
+            a, a + timedelta(days=1), now - timedelta(hours=3)):
+        await notify_client(v, "📅 Ertaga bron bor",
+                            f"«{v['merchant_name']}» · {when(v)} · {v['merchant_address']}. "
+                            "Kela olmasangiz, oldindan bekor qiling.")
+
 
 async def tick() -> None:
     """Javobsiz bronlar, eslatmalar va unutilgan yakunlar (har 30 soniyada)."""
@@ -452,6 +510,8 @@ async def tick() -> None:
             await emit(conn, v)
             await notify_client(v, "❌ Bron bekor bo'ldi", f"#{v['id']} · {when(v)}: {v['cancel_reason']}")
             await notify_staff(conn, v, "⏰ Bron muddati o'tdi", f"#{v['id']} · {when(v)}: {v['cancel_reason']}")
+        await remind_answers(conn)
+        await remind_tomorrow(conn)
         soon = await conn.fetch(
             """UPDATE shop_visits v SET reminded=true FROM merchants m
                WHERE m.id=v.merchant_id AND v.status='confirmed' AND NOT v.reminded

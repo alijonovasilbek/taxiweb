@@ -277,7 +277,7 @@ function VisitDrawer({ shop, id, tick, onClose, onDone }) {
       </Card>
       <KV rows={[
         ['Mashina', <span key="c">{car(v)} {v.car_model && <span className="muted">({v.car_class_name})</span>} {v.car_plate && <Plate>{v.car_plate}</Plate>}</span>],
-        !walk && ['Mijoz', v.client_name || '—'],
+        !walk && ['Mijoz', <span key="m">{v.client_name || '—'}{v.client_done > 0 && <span className="muted"> · sizda {v.client_done} marta bo'lgan</span>}</span>],
         ...v.items.map((i) => [`${i.name} · ${dur(i.duration_min)}`, i.price_type === 'inspect' ? "ko'rikdan keyin" : `${fmtMoney(i.price)}${i.price_type === 'from' ? ' dan' : ''}`]),
         ['Jami', <b key="t">{priceText(v)}</b>],
         v.comment && ['Mijoz izohi', v.comment],
@@ -286,6 +286,17 @@ function VisitDrawer({ shop, id, tick, onClose, onDone }) {
         v.rating && ['Baho', `★ ${v.rating}${v.review ? ` — ${v.review}` : ''}`],
         ['Yaratilgan', fmtDate(v.created_at)],
       ]} />
+      {active && v.client_missed > 0 && (
+        <div className="notice orange" style={{ marginTop: 12 }}>
+          Bu mijoz oxirgi 30 kunda {v.client_missed} marta bronga kelmagan. Oldin qo'ng'iroq qilib aniqlab oling.
+        </div>
+      )}
+      {v.status === 'no_show' && now - start < 48 * 3600e3 && (
+        <div style={{ marginTop: 16 }}>
+          <Btn kind="ghost" disabled={busy} onClick={complete}><I n="done" /> Adashibman, mijoz kelgan edi</Btn>
+          <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>Bron yakunlangan deb tuzatiladi va xizmat haqi hisoblanadi. Vaqtidan 2 kungacha mumkin.</div>
+        </div>
+      )}
       {active && (
         <div style={{ marginTop: 16 }}>
           {v.status === 'pending' && <Field label="Mijozga izoh (ixtiyoriy)"><Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Masalan: 10 daqiqa oldin keling" style={{ width: '100%' }} /></Field>}
@@ -627,9 +638,55 @@ function PostModal({ shop, post, services, next, onClose, onSaved }) {
 
 // ── Hisobot va sozlama ───────────────────────────────────────────────────────
 
+const PREV = { 1: 'kechagi shu vaqtga nisbatan', 7: 'oldingi 7 kunga nisbatan', 30: 'oldingi 30 kunga nisbatan', 90: 'oldingi 90 kunga nisbatan' };
+/** "+25% oldingi 7 kunga nisbatan" — oldin tushum bo'lmagan bo'lsa, foiz ma'nosiz */
+const change = (cur, prev, days) => {
+  if (!Number(prev)) return null;
+  const p = Math.round((Number(cur) / Number(prev) - 1) * 100);
+  return `${p > 0 ? '+' : ''}${p}% ${PREV[days]}`;
+};
+
+// Bo'sh joy bilan — aks holda Excel raqamni 9,98E+11 qilib ko'rsatadi
+const phoneText = (p) => String(p || '').replace(/^\+?998(\d\d)(\d{3})(\d\d)(\d\d)$/, '998 $1 $2 $3 $4');
+
+/** Davrdagi yopilgan bronlar — Excel ochadigan CSV (";" ajratuvchi, UTF-8 BOM) */
+async function downloadVisits(shop, days) {
+  const rows = [];
+  for (let page = 1; page <= 50; page += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const { data } = await api.get(`/auto/shops/${shop.id}/visits`, { params: { status: 'done', days, page, limit: 100 } });
+    rows.push(...data.items);
+    if (!data.items.length || rows.length >= data.total) break;
+  }
+  const num = (v) => (v == null ? '' : String(Math.round(Number(v))));
+  const head = ['#', 'Sana', 'Vaqti', 'Boks', 'Mijoz', 'Telefon', 'Mashina', 'Raqami', 'Xizmatlar', 'Holat', "Summa, so'm", 'Manba', 'Baho', 'Sabab'];
+  const lines = rows.map((v) => [v.id, local(v.starts_at).toISOString().slice(0, 10).split('-').reverse().join('.'), `${hm(v.starts_at)}–${hm(v.ends_at)}`, v.post_name,
+    v.client_name, phoneText(v.client_phone), car(v), v.car_plate, v.services.join(', '), VISIT[v.status]?.[0] || v.status, v.status === 'completed' ? num(v.final_total) : '',
+    v.source === 'walkin' ? 'Navbatsiz' : 'Ilova', v.rating, v.cancel_reason]);
+  // "=" , "+", "-", "@" bilan boshlangan matn Excel'da formula bo'lib ketmasin (izohlarni mijoz yozadi)
+  const esc = (x) => {
+    let t = String(x ?? '');
+    if (/^[=+\-@]/.test(t)) t = `'${t}`;
+    return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([`\ufeff${[head, ...lines].map((r) => r.map(esc).join(';')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' }));
+  a.download = `bronlar-${todayISO()}-${days}-kun.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return rows.length;
+}
+
 export function AutoStats({ shop, feePercent }) {
   const [days, setDays] = useState('7');
   const [s, setS] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setSaving(true);
+    try { toast(`${await downloadVisits(shop, days)} ta bron yuklandi`); } catch (e) { toast(errText(e), 'err'); } finally { setSaving(false); }
+  };
   useEffect(() => {
     let alive = true;
     api.get(`/auto/shops/${shop.id}/stats`, { params: { days } }).then(({ data }) => { if (alive) setS(data); }).catch((e) => toast(errText(e), 'err'));
@@ -639,15 +696,22 @@ export function AutoStats({ shop, feePercent }) {
   return (
     <div>
       <Header title="Hisobot" sub={`Platforma xizmat haqi: ilovadan kelgan, yakunlangan bron summasining ${feePercent}%. Navbatsiz mijozdan olinmaydi`}
-        right={<Tabs value={days} onChange={setDays} items={[['1', 'Bugun'], ['7', '7 kun'], ['30', '30 kun'], ['90', '90 kun']]} />} />
+        right={<div className="stats-tools"><Tabs value={days} onChange={setDays} items={[['1', 'Bugun'], ['7', '7 kun'], ['30', '30 kun'], ['90', '90 kun']]} />
+          <Btn kind="ghost" disabled={saving} onClick={save}><I n="download" /> {saving ? 'Yuklanmoqda…' : 'Excel'}</Btn></div>} />
       {s && (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, marginBottom: 18 }}>
-            <Stat icon="coins" label="Tushum" value={fmtMoney(s.revenue)} />
+            <Stat icon="coins" label="Tushum" value={fmtMoney(s.revenue)} sub={change(s.revenue, s.prev.revenue, days)} />
             <Stat icon="done" label="Yakunlangan" value={s.done} sub={`Ilovadan ${s.done - s.walkins} · navbatsiz ${s.walkins}`} />
+            <Stat icon="card" label="O'rtacha chek" value={s.done ? fmtMoney(s.revenue / s.done) : '—'} />
             <Stat icon="ban" label="Kelmagan mijozlar" value={s.no_shows} sub={`Bekor va rad etilgan: ${s.cancelled}`} />
             <Stat icon="wallet" label="Xizmat haqi" value={fmtMoney(s.fee)} />
           </div>
+          {s.unanswered > 0 && (
+            <div className="notice orange" style={{ marginBottom: 14 }}>
+              {s.unanswered} ta bron vaqtida javob berilmagani uchun bekor bo'lgan. Mijozni yo'qotmaslik uchun bronga tezroq javob bering yoki sozlamalarda «Bronlar darhol tasdiqlansin» ni yoqing.
+            </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 14 }}>
             <Card>
               <h3 style={{ marginTop: 0 }}>Kunlar bo'yicha tushum</h3>
@@ -666,6 +730,12 @@ export function AutoStats({ shop, feePercent }) {
               <h3 style={{ marginTop: 0 }}>Eng ko'p xizmatlar</h3>
               {!s.top.length && <div className="muted">Ma'lumot yo'q</div>}
               {s.top.map((t) => <div key={t.name} className="kv-row"><span className="k">{t.name}</span><span className="v">{t.n} marta</span></div>)}
+              {s.hours.length > 0 && (
+                <>
+                  <h3 style={{ margin: '20px 0 8px' }}>Eng gavjum soatlar</h3>
+                  {s.hours.map((x) => <div key={x.hour} className="kv-row"><span className="k">{String(x.hour).padStart(2, '0')}:00 – {String((x.hour + 1) % 24).padStart(2, '0')}:00</span><span className="v">{x.n} ta</span></div>)}
+                </>
+              )}
             </Card>
           </div>
         </>

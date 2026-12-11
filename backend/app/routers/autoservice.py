@@ -271,6 +271,9 @@ async def create_visit(body: VisitIn, user=Depends(current_user), conn: asyncpg.
     text = f"#{v['id']} · {av.when(v)}\n🚗 {av.car_text(v)}\n🔧 {names}\n💰 {price}"
     if v["comment"]:
         text += f"\n💬 {v['comment']}"
+    missed = await av.missed_count(conn, user["id"])
+    if missed:
+        text += f"\n⚠️ Mijoz 30 kunda {missed} marta bronga kelmagan"
     if instant:
         await av.notify_staff(conn, v, "🚗 Yangi bron (tasdiqlangan)", text)
     else:
@@ -515,17 +518,22 @@ async def board(mid: int, day: date | None = None, user=Depends(current_user), c
 
 @router.get("/shops/{mid}/visits")
 async def shop_visits(mid: int, status: Literal["new", "active", "done", "all"] = "active",
+                      days: int | None = Query(None, ge=1, le=365),
                       page: int = Query(1, ge=1), limit: int = Query(50, ge=1, le=100),
                       user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
+    """days — faqat oxirgi shuncha kun (hisobotni Excel'ga yuklash uchun, /stats bilan bir xil oraliq)."""
     await _staff(conn, mid, user)
+    since = av.since(days) if days else None
     st = {"new": ["pending"], "active": list(av.ACTIVE), "done": ["completed", "rejected", "cancelled", "no_show"],
           "all": list(av.STATUS_NAMES)}[status]
     order = "v.starts_at" if status in ("new", "active") else "v.starts_at DESC"
     rows = await conn.fetch(
-        _SHOP_VISITS + f" WHERE v.merchant_id=$1 AND v.status = ANY($2::text[]) ORDER BY {order}, v.id LIMIT $3 OFFSET $4",
-        mid, st, limit, (page - 1) * limit)
-    total = await conn.fetchval("SELECT COUNT(*) FROM shop_visits WHERE merchant_id=$1 AND status = ANY($2::text[])",
-                                mid, st)
+        _SHOP_VISITS + f""" WHERE v.merchant_id=$1 AND v.status = ANY($2::text[])
+              AND ($5::timestamptz IS NULL OR v.starts_at >= $5) ORDER BY {order}, v.id LIMIT $3 OFFSET $4""",
+        mid, st, limit, (page - 1) * limit, since)
+    total = await conn.fetchval(
+        """SELECT COUNT(*) FROM shop_visits WHERE merchant_id=$1 AND status = ANY($2::text[])
+             AND ($3::timestamptz IS NULL OR starts_at >= $3)""", mid, st, since)
     return {"items": await _visits_out(conn, rows), "total": total}
 
 
@@ -624,7 +632,9 @@ async def shop_reschedule(mid: int, vid: int, body: RescheduleIn, user=Depends(c
                    status = CASE WHEN $6 THEN 'proposed' ELSE status END,
                    orig_starts_at = CASE WHEN $6 THEN COALESCE(orig_starts_at, starts_at) ELSE orig_starts_at END,
                    respond_by = CASE WHEN $6 THEN $7::timestamptz ELSE respond_by END,
-                   reminded = CASE WHEN $6 THEN false ELSE reminded END
+                   reminded = CASE WHEN $6 THEN false ELSE reminded END,
+                   day_reminded = CASE WHEN $6 THEN false ELSE day_reminded END,
+                   answer_reminded = CASE WHEN $6 THEN false ELSE answer_reminded END
                WHERE id=$1 AND status=$8 RETURNING *""",
             vid, p["id"], start, end, (body.note or "").strip() or None, new_time,
             min(now + timedelta(hours=av.PROPOSE_HOURS), start), v["status"])
@@ -670,6 +680,8 @@ async def shop_complete(mid: int, vid: int, body: CompleteIn, user=Depends(curre
     v = await _shop_visit(conn, mid, vid, user)
     if v["status"] == "confirmed" and v["starts_at"] > av.now_local() + timedelta(hours=1):
         raise HTTPException(409, "Bron vaqti hali kelmagan")
+    if v["status"] == "no_show" and av.now_local() - v["starts_at"] > av.REOPEN:
+        raise HTTPException(409, "«Kelmadi» belgisini 2 kun ichida o'zgartirish mumkin")
     if not v["price_fixed"] and body.final_total is None:
         raise HTTPException(422, "Yakuniy summani kiriting")
     await av.complete(conn, v, body.final_total)
@@ -683,7 +695,12 @@ async def shop_no_show(mid: int, vid: int, user=Depends(current_user), conn: asy
         raise HTTPException(409, "Kelmadi deb belgilash uchun bron vaqtidan 15 daqiqa o'tsin")
     v = await av.move(conn, v, "no_show", ("confirmed",), "Mijoz kelmadi", "merchant")
     await av.emit(conn, v)
-    await av.notify_client(v, "Bronga kelmadingiz", f"#{vid} · {av.when(v)}. Xato bo'lsa, servis bilan bog'laning.")
+    if v["client_id"]:
+        n = await av.missed_count(conn, v["client_id"])
+        rule = ("Endi bronlaringiz darhol emas, servis tasdiqlagandan keyin kuchga kiradi." if n >= av.NO_SHOW_LIMIT else
+                f"30 kunda {av.NO_SHOW_LIMIT} marta kelmasangiz, bronlaringiz darhol tasdiqlanmaydi (hozir {n}).")
+        await av.notify_client(v, "Bronga kelmadingiz",
+                               f"#{vid} · {av.when(v)}. Xato bo'lsa, servis bilan bog'laning. {rule}")
     return await av.visit_full(conn, vid, "staff")
 
 
@@ -703,16 +720,27 @@ async def shop_cancel(mid: int, vid: int, body: NoteIn, user=Depends(current_use
 @router.get("/shops/{mid}/stats")
 async def stats(mid: int, days: int = Query(30, ge=1, le=365), user=Depends(current_user),
                 conn: asyncpg.Connection = Depends(get_db)):
-    """Hisobot: tushum, bronlar, kelmaganlar, eng ko'p xizmatlar (ilova va navbatsiz birga)."""
+    """Hisobot: tushum, bronlar, kelmaganlar, eng ko'p xizmatlar (ilova va navbatsiz birga) va oldingi davr."""
     await _staff(conn, mid, user)
-    since = datetime.combine(av.now_local().date() - timedelta(days=days - 1), time(0), LOCAL_TZ)
+    since = av.since(days)
     s = await conn.fetchrow(
         """SELECT COUNT(*) FILTER (WHERE status='completed') AS done,
                   COUNT(*) FILTER (WHERE status='completed' AND source='walkin') AS walkins,
                   COUNT(*) FILTER (WHERE status='no_show') AS no_shows,
                   COUNT(*) FILTER (WHERE status IN ('cancelled','rejected')) AS cancelled,
+                  COUNT(*) FILTER (WHERE status='rejected' AND cancelled_by='system') AS unanswered,
                   COALESCE(SUM(final_total) FILTER (WHERE status='completed'), 0) AS revenue
            FROM shop_visits WHERE merchant_id=$1 AND starts_at >= $2""", mid, since)
+    # Oldingi davr — xuddi shu uzunlikda va shu soatgacha, aks holda tugamagan kun har doim "kam" ko'rinadi
+    back = timedelta(days=days)
+    prev = await conn.fetchrow(
+        """SELECT COUNT(*) AS done, COALESCE(SUM(final_total), 0) AS revenue FROM shop_visits
+           WHERE merchant_id=$1 AND status='completed' AND starts_at >= $2 AND starts_at < $3""",
+        mid, since - back, av.now_local() - back)
+    hours = await conn.fetch(
+        """SELECT EXTRACT(HOUR FROM starts_at AT TIME ZONE 'Asia/Tashkent')::int AS hour, COUNT(*) AS n
+           FROM shop_visits WHERE merchant_id=$1 AND status='completed' AND starts_at >= $2
+           GROUP BY 1 ORDER BY n DESC, hour LIMIT 5""", mid, since)
     fee = await conn.fetchval(
         """SELECT COALESCE(-SUM(t.amount), 0) FROM balance_tx t JOIN shop_visits v ON v.id=t.ref_id
            WHERE t.ref_type='shop_visit' AND v.merchant_id=$1 AND v.starts_at >= $2""", mid, since)
@@ -724,4 +752,4 @@ async def stats(mid: int, days: int = Query(30, ge=1, le=365), user=Depends(curr
         """SELECT i.name, COUNT(*) AS n FROM shop_visit_items i JOIN shop_visits v ON v.id=i.visit_id
            WHERE v.merchant_id=$1 AND v.status='completed' AND v.starts_at >= $2 GROUP BY i.name ORDER BY n DESC LIMIT 10""",
         mid, since)
-    return {**row_to_dict(s), "fee": float(fee), "daily": rows_to_list(daily), "top": rows_to_list(top)}
+    return {**row_to_dict(s), "prev": row_to_dict(prev), "hours": rows_to_list(hours), "fee": float(fee), "daily": rows_to_list(daily), "top": rows_to_list(top)}

@@ -317,3 +317,98 @@ def test_old_sections_do_not_show_autoservices(client):
         rows = run(client.get("/api/market/merchants", headers=h(owner), params={"section": section, "limit": 100})).json()
         assert mid not in [m["id"] for m in rows]
     assert run(client.get(f"/api/resorts/{mid}/rooms", headers=h(owner))).status_code == 404
+
+
+def _notes(client, who, like):
+    uid = _me(client, who)["id"]
+    return run(_sql("SELECT COUNT(*) FROM notifications WHERE user_id=$1 AND title LIKE $2", uid, f"%{like}%"))
+
+
+async def _with_conn(fn, *a):
+    from app.database import pool
+    async with pool.acquire() as conn:
+        return await fn(conn, *a)
+
+
+def test_day_before_and_answer_reminders(client):
+    owner, c = login(client, "Eslatma usta"), login(client, "Eslatma mijoz")
+    wash_shop, shop = _auto(client, owner), _auto(client, login(client, "Eslatma usta 2"), "Ustaxona")
+    wash = _service(client, owner, wash_shop)
+    v = _book(client, c, wash_shop, [wash], _at(1, 10)).json()["id"]
+    evening, noon = _t(av.now_local().date(), 19), _t(av.now_local().date(), 12)
+    run(_sql("UPDATE shop_visits SET created_at=$2 WHERE id=$1", v, evening - timedelta(hours=1)))
+    run(_with_conn(av.remind_tomorrow, evening))  # hozirgina olingan bron — eslatma ortiqcha
+    assert _notes(client, c, "Ertaga bron bor") == 0
+    run(_sql("UPDATE shop_visits SET created_at=$2 WHERE id=$1", v, evening - timedelta(days=1)))
+    run(_with_conn(av.remind_tomorrow, noon))  # faqat kechqurun
+    assert _notes(client, c, "Ertaga bron bor") == 0
+    for _ in range(2):
+        run(_with_conn(av.remind_tomorrow, evening))
+    assert _notes(client, c, "Ertaga bron bor") == 1
+
+    # Javob muddati: servisga bir marta; boshqa vaqt taklifidan keyin — mijozga bir marta
+    run(_sql("UPDATE merchants SET owner_id=$2 WHERE id=$1", shop, _me(client, owner)["id"]))
+    fix = _service(client, owner, shop, name="Ta'mir")
+    p = _book(client, c, shop, [fix], _at(3, 10)).json()["id"]
+    run(_with_conn(av.remind_answers))
+    assert _notes(client, owner, "javobingizni kutyapti") == 0
+    near = "UPDATE shop_visits SET respond_by=NOW()+INTERVAL '5 minutes', updated_at=NOW()-INTERVAL '25 minutes' WHERE id=$1"
+    run(_sql(near, p))
+    for _ in range(2):
+        run(_with_conn(av.remind_answers))
+    assert _notes(client, owner, "javobingizni kutyapti") == 1 and _notes(client, c, "taklifiga javob") == 0
+    assert _act(client, owner, shop, p, "reschedule", {"starts_at": _at(3, 15)}).json()["status"] == "proposed"
+    run(_sql(near, p))
+    for _ in range(2):
+        run(_with_conn(av.remind_answers))
+    assert _notes(client, owner, "javobingizni kutyapti") == 1 and _notes(client, c, "taklifiga javob") == 1
+
+
+def test_no_show_history_undo_and_reports(client):
+    owner, c = login(client, "Hisobot usta"), login(client, "Kelmagan mijoz")
+    mid = _auto(client, owner)
+    wash = _service(client, owner, mid, price=50000)
+    ids = [_book(client, c, mid, [wash], _at(4, 10 + i)).json()["id"] for i in range(2)]
+    for i, v in enumerate(ids):
+        run(_sql("UPDATE shop_visits SET starts_at=NOW()-make_interval(mins => $2), ends_at=NOW()-make_interval(mins => $2 - 10) "
+                 "WHERE id=$1", v, 40 + 20 * i))
+        r = _act(client, owner, mid, v, "no-show")
+        assert r.status_code == 200 and r.json()["status"] == "no_show" and r.json()["client_missed"] == i + 1
+    fresh = _book(client, c, mid, [wash], _at(4, 10)).json()["id"]
+    get = lambda v, who=owner: run(client.get(f"/api/auto/shops/{mid}/visits/{v}", headers=h(who)))  # noqa: E731
+    assert get(fresh).json()["client_missed"] == 2
+    mine = run(client.get(f"/api/auto/visits/{fresh}", headers=h(c))).json()
+    assert "client_missed" not in mine and "day_reminded" not in mine and "answer_reminded" not in mine
+    text = run(_sql("SELECT message FROM notifications WHERE user_id=$1 AND type='auto_merchant' ORDER BY id DESC LIMIT 1",
+                    _me(client, owner)["id"]))
+    assert "2 marta bronga kelmagan" in text
+    rep = lambda: run(client.get("/api/admin/market/auto-report", headers=_admin(), params={"days": 7})).json()  # noqa: E731
+    row = lambda: next(x for x in rep()["shops"] if x["id"] == mid)  # noqa: E731
+    cid = _me(client, c)["id"]
+    assert row()["no_shows"] == 2 and next(x for x in rep()["clients"] if x["id"] == cid)["missed"] == 2
+
+    # Adashib qo'yilgan «Kelmadi»: yakunlashga o'zgaradi, xizmat haqi olinadi; begona va eski bronda — yo'q
+    oid = _me(client, owner)["id"]
+    before = run(_sql("SELECT balance FROM users WHERE id=$1", oid))
+    assert _act(client, c, mid, ids[0], "complete").status_code == 403
+    r = _act(client, owner, mid, ids[0], "complete").json()
+    assert r["status"] == "completed" and r["cancel_reason"] is None and r["client_missed"] == 1 and r["client_done"] == 1
+    assert before - run(_sql("SELECT balance FROM users WHERE id=$1", oid)) == Decimal(1500)
+    assert _act(client, owner, mid, ids[0], "complete").status_code == 409
+    run(_sql("UPDATE shop_visits SET starts_at=starts_at-INTERVAL '3 days', ends_at=ends_at-INTERVAL '3 days' WHERE id=$1", ids[1]))
+    assert _act(client, owner, mid, ids[1], "complete").status_code == 409
+
+    x = row()
+    assert (x["done"], x["no_shows"], x["unanswered"], x["zero"]) == (1, 1, 0, 0)
+    assert float(x["revenue"]) == 50000 and float(x["fee"]) == 1500
+    assert run(client.get("/api/admin/market/auto-report", headers=h(owner))).status_code in (401, 403)
+
+    # Egasi hisoboti: oldingi davr va Excel uchun ro'yxat
+    run(_sql("""INSERT INTO shop_visits(merchant_id, post_id, source, starts_at, ends_at, status, final_total)
+                SELECT merchant_id, post_id, 'walkin', NOW()-INTERVAL '9 days', NOW()-INTERVAL '9 days'+INTERVAL '10 minutes',
+                       'completed', 20000 FROM shop_visits WHERE id=$1""", ids[0]))
+    st = run(client.get(f"/api/auto/shops/{mid}/stats", headers=h(owner), params={"days": 7})).json()
+    assert float(st["revenue"]) == 50000 and float(st["prev"]["revenue"]) == 20000 and st["prev"]["done"] == 1
+    assert st["hours"][0]["n"] == 1 and st["unanswered"] == 0
+    done = lambda **kw: run(client.get(f"/api/auto/shops/{mid}/visits", headers=h(owner), params={"status": "done", **kw})).json()["total"]  # noqa: E731
+    assert done(days=7) == 2 and done() == 3

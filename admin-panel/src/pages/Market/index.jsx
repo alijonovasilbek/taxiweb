@@ -438,6 +438,63 @@ function ResortBookings() {
   );
 }
 
+/** Avtoservis hisoboti: jami, servislar kesimida, bronga kelmaydigan mijozlar */
+function AutoReport({ views }) {
+  const [days, setDays] = useState('30');
+  const [d, setD] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    api.get('/market/auto-report', { params: { days } }).then(({ data }) => { if (alive) setD(data); }).catch(loadErr);
+    return () => { alive = false; };
+  }, [days]);
+  const t = d?.total;
+  const warn = (n) => (n > 0 ? <Badge color="orange">{n}</Badge> : <span className="muted">0</span>);
+  return (
+    <>
+      <div style={{ display: 'flex', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+        {views}
+        <Tabs value={days} onChange={setDays} items={[['1', 'Bugun'], ['7', '7 kun'], ['30', '30 kun'], ['90', '90 kun']]} />
+      </div>
+      {t && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, marginBottom: 18 }}>
+          <Stat icon="coins" label="Ilova orqali aylanma" value={fmtMoney(t.revenue)} sub={`Xizmat haqi: ${fmtMoney(t.fee)}`} />
+          <Stat icon="orders" label="Ilovadan bronlar" value={t.booked} sub={`Yakunlangan: ${t.done} · navbatsiz: ${t.walkins}`} />
+          <Stat icon="users" label="Kelmagan mijozlar" value={t.no_shows} sub={`Bekor va rad etilgan: ${t.cancelled}`} />
+          <Stat icon="clock" label="Servis javob bermagan" value={t.unanswered} sub="Muddati o'tib bekor bo'lgan bronlar" />
+        </div>
+      )}
+      <Table exportName="avtoservis-hisobot" loading={!d} rows={d?.shops || []} empty="Avtoservis hali qo'shilmagan"
+        columns={[
+          { title: 'Servis', render: (m) => <div><b>{m.name}</b><div className="muted" style={{ fontSize: 12 }}>{m.category}</div></div> },
+          { title: 'Ilovadan', render: (m) => m.booked },
+          { title: 'Yakunlangan', render: (m) => m.done },
+          { title: 'Navbatsiz', render: (m) => m.walkins },
+          { title: 'Kelmagan', render: (m) => m.no_shows },
+          { title: 'Bekor', render: (m) => m.cancelled },
+          { title: 'Javobsiz', render: (m) => warn(m.unanswered) },
+          { title: "0 so'm", render: (m) => warn(m.zero) },
+          { title: 'Aylanma', render: (m) => fmtMoney(m.revenue) },
+          { title: 'Xizmat haqi', render: (m) => fmtMoney(m.fee) },
+          { title: 'Baho', render: (m) => (m.rating_count ? `★ ${Number(m.rating).toFixed(1)} (${m.rating_count})` : '—') },
+        ]} />
+      <div className="faint" style={{ fontSize: 12.5, margin: '8px 2px 20px' }}>«0 so'm» — ilovadan kelgan bron summasiz yopilgan, undan xizmat haqi olinmagan. Takrorlansa, servis egasidan so'rang.</div>
+      {d && (
+        <>
+          <h3 style={{ margin: '0 0 8px' }}>Bronga ko'p kelmaydigan mijozlar</h3>
+          <div className="muted" style={{ fontSize: 13, marginBottom: 10 }}>Oxirgi 30 kunda 2 va undan ko'p marta. {d.no_show_limit} martadan keyin bronlari darhol tasdiqlanmaydi.</div>
+          <Table rows={d.clients} empty="Bunday mijoz yo'q"
+            columns={[
+              { title: 'Mijoz', render: (c) => <Person id={c.id} name={c.name} sub={c.phone} /> },
+              { title: 'Kelmagan', render: (c) => <Badge color={c.missed >= d.no_show_limit ? 'red' : 'orange'}>{c.missed} marta</Badge> },
+              { title: 'Kelgan (jami)', render: (c) => c.done },
+              { title: 'Oxirgisi', render: (c) => fmtDate(c.last_at) },
+            ]} />
+        </>
+      )}
+    </>
+  );
+}
+
 const VISIT = {
   pending: ['Javob kutilmoqda', 'orange'], proposed: ['Boshqa vaqt taklif qilingan', 'yellow'], confirmed: ['Tasdiqlangan', 'blue'],
   in_progress: ['Bajarilmoqda', 'teal'], completed: ['Yakunlandi', 'green'], rejected: ['Rad etildi', 'red'],
@@ -446,9 +503,13 @@ const VISIT = {
 
 /** Avtoservis bronlari — faqat kuzatish (boshqaruv egasining kabinetida) */
 function AutoVisits() {
+  const [view, setView] = useState('list');
   const list = useList('/market/auto-visits', { status: '', q: '' });
+  const views = <Tabs value={view} onChange={setView} items={[['list', 'Bronlar'], ['report', 'Hisobot']]} />;
+  if (view === 'report') return <AutoReport views={views} />;
   return (
     <>
+      <div style={{ marginBottom: 12 }}>{views}</div>
       <div style={{ display: 'flex', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
         <Tabs value={list.params.status} onChange={(v) => list.set({ status: v })} items={[['', 'Hammasi'], ...Object.entries(VISIT).map(([k, [l]]) => [k, l])]} />
         <SearchInput value={list.params.q} onChange={(q) => list.set({ q })} placeholder="Servis, mijoz, telefon, mashina raqami yoki #" />
