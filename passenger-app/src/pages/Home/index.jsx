@@ -18,6 +18,7 @@ export default function Home() {
   const { catalog, unread, loadCatalog } = useAppStore();
   const [requests, setRequests] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const [autoOn, setAutoOn] = useState(true); // admin bo'limni to'xtatsa — karta yashiriladi
   const [theme, setThemeState] = useState(() => document.documentElement.dataset.theme || resolveTheme());
 
   // Ijrochi rejimida ilova ochilganda — ijrochi paneli
@@ -28,6 +29,7 @@ export default function Home() {
     fetchMe();
     fetchActive();
     loadCatalog();
+    api.get('/auto/config').then(({ data }) => setAutoOn(data.enabled)).catch(() => {});
     api.get('/requests/my').then(({ data }) => setRequests(data.filter((r) => ['open', 'assigned', 'in_progress'].includes(r.status)))).catch(() => {});
     api.get('/carpool/bookings/my').then(({ data }) => setBookings(data.filter((b) => ['pending', 'confirmed'].includes(b.status)))).catch(() => {});
   }, []);
@@ -140,6 +142,17 @@ export default function Home() {
           </span>
           <I n="arrow-ur" size={20} stroke={2.4} />
         </button>
+
+        {autoOn && (
+          <button className="home-equip" onClick={() => navigate('/auto')}>
+            <span className="ic" style={{ background: 'var(--orange-soft, rgba(255,149,0,.13))', color: 'var(--orange, #ff9500)' }}><I n="wrench" size={21} stroke={2.1} /></span>
+            <span className="grow">
+              <span className="t">Avtoservis</span>
+              <span className="d">Moyka, ustaxona va shinomontajga yoziling</span>
+            </span>
+            <I n="arrow-ur" size={20} stroke={2.4} />
+          </button>
+        )}
 
         {allHidden && (
           <button className="card clickable row" style={{ border: 'none', textAlign: 'left', width: '100%', fontFamily: 'inherit', color: 'var(--text)' }}

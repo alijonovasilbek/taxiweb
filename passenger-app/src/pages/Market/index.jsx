@@ -59,7 +59,7 @@ useCart.subscribe((st) => {
 const maxQty = (p) => (p.stock_qty == null ? Infinity : Number(p.stock_qty));
 const DAY = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 const hm = (v) => String(v || '').slice(0, 5);
-function scheduleText(m) {
+export function scheduleText(m) {
   if (m.always_open) return 'Kecha-kunduz, har kuni';
   const days = m.work_days || [1, 2, 3, 4, 5, 6, 7];
   const seq = days.every((d, i) => i === 0 || d === days[i - 1] + 1);
@@ -70,12 +70,12 @@ function worksToday(m) {
   const d = new Date(Date.now() + 5 * 3600000).getUTCDay();
   return (m.work_days || [1, 2, 3, 4, 5, 6, 7]).includes(d === 0 ? 7 : d);
 }
-const openText = (m) => (m.open_now ? (m.always_open ? 'Ochiq · 24/7' : `Ochiq · ${hm(m.work_to)} gacha`)
+export const openText = (m) => (m.open_now ? (m.always_open ? 'Ochiq · 24/7' : `Ochiq · ${hm(m.work_to)} gacha`)
   : !worksToday(m) ? 'Bugun dam olish' : `Yopiq · ${hm(m.work_from)} da ochiladi`);
 const pct = (p) => Math.round((1 - num(p.price) / num(p.old_price)) * 100);
 const cartTotal = (lines) => Object.values(lines).reduce((a, l) => a + num(l.product.price) * l.qty, 0);
 
-function myPoint() {
+export function myPoint() {
   return new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
@@ -83,12 +83,12 @@ function myPoint() {
   });
 }
 
-function Thumb({ url, icon = 'parcel', size = 52 }) {
+export function Thumb({ url, icon = 'parcel', size = 52 }) {
   if (url) return <img src={url} alt="" style={{ width: size, height: size, borderRadius: size * 0.24, objectFit: 'cover', flex: 'none', background: 'var(--fill)' }} />;
   return <span style={{ width: size, height: size, borderRadius: size * 0.24, background: 'var(--fill)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I n={icon} size={size * 0.45} /></span>;
 }
 
-function Cover({ url, icon = 'shop', height = 140, radius = 0 }) {
+export function Cover({ url, icon = 'shop', height = 140, radius = 0 }) {
   if (url) return <img src={url} alt="" style={{ width: '100%', height, objectFit: 'cover', display: 'block', borderRadius: radius, background: 'var(--fill)' }} />;
   return <div style={{ width: '100%', height, borderRadius: radius, background: 'var(--primary-soft)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><I n={icon} size={Math.min(48, height * 0.4)} /></div>;
 }

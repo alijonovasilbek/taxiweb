@@ -1,7 +1,7 @@
 # Avtoservis bo'limi: reja
 
 Moyka, ustaxona, shinomontaj va boshqa avtoxizmatlar. Bosh sahifada **Sanatoriyalar tagida** alohida karta.
-Holat: 9-bo'limdagi qarorlar qabul qilindi (2026-12-10). 1-bosqich (backend) va 2-bosqich (kabinet, admin) tayyor, qolganlari navbatda.
+Holat: 9-bo'limdagi qarorlar qabul qilindi (2026-12-10). 1-bosqich (backend), 2-bosqich (kabinet, admin) va 3-bosqich (Mini App) tayyor, qolganlari navbatda.
 
 ## 1. Asosiy g'oya
 
@@ -87,7 +87,7 @@ xizmat haqi foizi, butun bo'limni o'chirib qo'yish.
 
 1. ✅ **Backend:** migratsiya, bo'sh soat hisobi, bronlar, testlar (bir vaqtda ikki bron, tanaffus, tungi ish vaqti).
 2. ✅ **Kabinet va admin:** xizmatlar, postlar, kunlik jadval, navbatsiz mijoz, admin qo'shishi.
-3. **Mini App:** bosh sahifa kartasi, ro'yxat, xarita, servis sahifasi, bron. *Shu yerda haqiqiy sinov mumkin.*
+3. ✅ **Mini App:** bosh sahifa kartasi, ro'yxat, xarita, servis sahifasi, bron. *Shu yerda haqiqiy sinov mumkin.*
 4. **Android mijoz ilovasi:** xuddi shu ekranlar, yangi APK.
 5. **Sayqal:** eslatmalar, kelmaganlar hisobi, hisobot.
 

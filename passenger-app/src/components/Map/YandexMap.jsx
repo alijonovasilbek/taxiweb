@@ -10,7 +10,7 @@ function loadYmaps() {
     const script = document.createElement('script');
     script.src = `https://api-maps.yandex.ru/2.1/?lang=uz_UZ&apikey=${YANDEX_KEY}`;
     script.onload = () => window.ymaps.ready(() => resolve(window.ymaps));
-    script.onerror = reject;
+    script.onerror = (e) => { ymapsPromise = null; reject(e); }; // internet uzilgan bo'lsa — sahifa qayta ochilganda yana urinadi
     document.head.appendChild(script);
   });
   return ymapsPromise;
@@ -23,11 +23,12 @@ function addMarkers(map, ymaps, markers, onDragEndRef, markersRef, onMarkerRef) 
       m.type === 'shop'    ? (m.on === false ? 'islands#grayShoppingCircleIcon' : 'islands#redShoppingCircleIcon') :
       m.type === 'pharmacy' ? (m.on === false ? 'islands#grayMedicalCircleIcon' : 'islands#greenMedicalCircleIcon') :
       m.type === 'resort'  ? 'islands#blueLeisureCircleIcon' :
+      m.type === 'auto'    ? (m.on === false ? 'islands#grayAutoCircleIcon' : 'islands#orangeAutoCircleIcon') :
       m.type === 'driver'  ? 'islands#blueCarIcon' :
       m.type === 'pickup'  ? 'islands#greenIcon' :
                              'islands#redIcon';
 
-    const place = m.type === 'shop' || m.type === 'pharmacy' || m.type === 'resort';
+    const place = ['shop', 'pharmacy', 'resort', 'auto'].includes(m.type);
     const placemark = new ymaps.Placemark(
       [m.lat, m.lng],
       place ? { iconCaption: m.title || '' } : { balloonContent: m.label || '' },

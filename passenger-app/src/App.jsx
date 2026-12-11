@@ -5,6 +5,7 @@ import { useUserStore } from './store/userStore';
 import { useAppStore } from './store/appStore';
 import { getSocket } from './services/socket';
 import { applyTheme } from './utils/theme';
+import { notifyLink } from './utils/notifyLink';
 import { Toasts, Spinner } from './components/ui';
 import Home from './pages/Home';
 const BookRide = lazy(() => import('./pages/BookRide'));
@@ -32,13 +33,14 @@ import { I, ServiceIcon } from './components/icons';
 import { MarketCart, MarketHome, MarketMap, MarketOrder, MarketOrders, MarketShop } from './pages/Market';
 import { ResortBooking, ResortBookings, ResortHome, ResortMap, ResortPage } from './pages/Resort';
 
-const NOTIFY_LINK = (n) => {
-  const d = n.data || {};
-  if (d.request_id) return `/requests/${d.request_id}`;
-  if (d.trip_id) return `/carpool/trips/${d.trip_id}`;
-  if (d.vehicle_id) return '/vehicles';
-  return '/notifications';
-};
+// Avtoservis ekranlari alohida bo'lakda yuklanadi
+const auto = (name) => lazy(() => import('./pages/Auto').then((m) => ({ default: m[name] })));
+const AutoHome = auto('AutoHome');
+const AutoMap = auto('AutoMap');
+const AutoShop = auto('AutoShop');
+const AutoVisits = auto('AutoVisits');
+const AutoVisit = auto('AutoVisit');
+const AutoCars = auto('AutoCars');
 
 function RealtimeBridge() {
   const { toast, incUnread, refreshUnread, loadCatalog } = useAppStore();
@@ -48,7 +50,7 @@ function RealtimeBridge() {
     const socket = getSocket();
     const onNotification = (n) => {
       incUnread();
-      toast(n.title, n.message, 'info', NOTIFY_LINK(n));
+      toast(n.title, n.message, 'info', notifyLink(n) || '/notifications');
       window.dispatchEvent(new CustomEvent('cs:notification', { detail: n }));
       try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success'); } catch {}
     };
@@ -127,6 +129,12 @@ export default function App() {
         <Route path="/resort/bookings" element={<ResortBookings />} />
         <Route path="/resort/bookings/:bookingId" element={<ResortBooking />} />
         <Route path="/resort/:resortId" element={<ResortPage />} />
+        <Route path="/auto" element={<AutoHome />} />
+        <Route path="/auto/map" element={<AutoMap />} />
+        <Route path="/auto/visits" element={<AutoVisits />} />
+        <Route path="/auto/visits/:visitId" element={<AutoVisit />} />
+        <Route path="/auto/cars" element={<AutoCars />} />
+        <Route path="/auto/:shopId" element={<AutoShop />} />
         <Route path="/provider" element={<Provider />} />
         <Route path="/taxi-driver" element={<TaxiDriver />} />
         <Route path="/vehicles" element={<Vehicles />} />

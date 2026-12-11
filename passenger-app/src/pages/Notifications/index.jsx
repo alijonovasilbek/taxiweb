@@ -4,14 +4,7 @@ import api from '../../services/api';
 import { Page, Spinner, Empty } from '../../components/ui';
 import { useAppStore } from '../../store/appStore';
 import { timeAgo } from '../../utils/formatters';
-
-const linkFor = (n) => {
-  const d = n.data || {};
-  if (d.request_id) return `/requests/${d.request_id}`;
-  if (d.trip_id) return `/carpool/trips/${d.trip_id}`;
-  if (d.vehicle_id) return '/vehicles';
-  return null;
-};
+import { notifyLink } from '../../utils/notifyLink';
 
 export default function Notifications() {
   const navigate = useNavigate();
@@ -31,7 +24,7 @@ export default function Notifications() {
       setItems((list) => list.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
       setUnread(Math.max(0, (items?.filter((x) => !x.is_read).length || 1) - 1));
     }
-    const link = linkFor(n);
+    const link = notifyLink(n);
     if (link) navigate(link);
   };
 
