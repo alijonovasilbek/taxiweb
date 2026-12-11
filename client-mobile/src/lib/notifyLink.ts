@@ -13,6 +13,12 @@ const ROUTES = [
 /** type — bildirishnoma turi; push va mahalliy xabarlarda u data ichida keladi */
 export function notifyHref(data: Record<string, any> | null | undefined, type: string | undefined = data?.type): Href | null {
   if (!data || String(type ?? '').endsWith('_merchant')) return null;
+  if (data.thread) {
+    const [room, id] = String(data.thread).split(':');
+    if (room === 'support') return '/support';
+    if (room === 'order' && id) return { pathname: '/chat/[id]', params: { id } };
+    return room === 'market' && id ? { pathname: '/market/chat/[id]', params: { id } } : null;
+  }
   const hit = ROUTES.find(([key]) => data[key]);
   return hit ? { pathname: hit[1], params: { id: String(data[hit[0]]) } } : null;
 }

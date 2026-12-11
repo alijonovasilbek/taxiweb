@@ -5,7 +5,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '../../../api/client';
 import { getSocket } from '../../../api/socket';
@@ -13,7 +13,7 @@ import { ACTIVE_MARKET, imageSrc, MARKET_TONE, mk, num, qtyText, SECTIONS, useCa
 import { MapView, type MapHandle, type MapMarker } from '../../../components/MapView';
 import { Thumb } from '../../../components/Thumb';
 import { Input } from '../../../components/form';
-import { BackHeader, Badge, Button, Card, Empty, ErrorNote, Icon, money, Screen, T } from '../../../components/ui';
+import { BackHeader, Badge, Button, Card, ErrorNote, Icon, LoadScreen, money, Screen, T } from '../../../components/ui';
 import { fmtDateTime } from '../../../lib/format';
 import { font, useTheme } from '../../../theme';
 
@@ -23,7 +23,7 @@ const STEPS: Record<string, string[]> = {
   own: ['pending', 'confirmed', 'ready', 'delivering', 'completed'],
 };
 const STEP_NAME: Record<string, string> = {
-  pending: "Do'kon tasdiqlashi", confirmed: 'Tayyorlanmoqda', ready: 'Tayyor', delivering: "Yo'lda", completed: 'Topshirildi',
+  pending: 'tasdiqlashi', confirmed: 'Tayyorlanmoqda', ready: 'Tayyor', delivering: "Yo'lda", completed: 'Topshirildi',
 };
 
 export default function MarketOrderScreen() {
@@ -97,8 +97,7 @@ export default function MarketOrderScreen() {
     { text: 'Yo‘q', style: 'cancel' }, { text: 'Bekor qilish', style: 'destructive', onPress: () => void act('cancel', { reason: 'Mijoz bekor qildi' }) },
   ]);
 
-  if (q.isLoading) return <Screen><BackHeader title={`Bron #${id}`} onBack={() => router.back()} /></Screen>;
-  if (!o) return <Screen><BackHeader title="Bron" onBack={() => router.back()} /><Empty icon="basket" title="Bron topilmadi" /></Screen>;
+  if (!o) return <LoadScreen title={`Bron #${id}`} onBack={() => router.back()} error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />;
 
   const active = ACTIVE_MARKET.includes(o.status);
   const steps = STEPS[o.delivery_type];
@@ -107,7 +106,7 @@ export default function MarketOrderScreen() {
   const changed = o.items.some((it) => num(it.qty) !== num(it.asked_qty) || num(it.price) !== num(it.asked_price));
 
   return (
-    <Screen>
+    <Screen refresh={<RefreshControl refreshing={q.isRefetching && !busy} onRefresh={() => void q.refetch()} colors={[t.primary]} />}>
       <BackHeader title={`Bron #${o.id}`} onBack={() => router.back()} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Badge text={o.status_name} tone={MARKET_TONE[o.status]} />
@@ -124,7 +123,7 @@ export default function MarketOrderScreen() {
                 <View style={[s.dot, { backgroundColor: done ? t.green : now ? t.primary : t.fill }]}>
                   {done ? <Icon n="check" size={14} color="#fff" /> : null}
                 </View>
-                <T style={{ fontFamily: now ? font.bold : font.medium }} color={done || now ? t.text : t.faint}>{STEP_NAME[st]}</T>
+                <T style={{ fontFamily: now ? font.bold : font.medium }} color={done || now ? t.text : t.faint}>{st === 'pending' ? `${S.shop} ${STEP_NAME[st]}` : STEP_NAME[st]}</T>
               </View>
             );
           })}
@@ -141,13 +140,16 @@ export default function MarketOrderScreen() {
           <T style={{ fontFamily: font.bold }} color={t.orangeInk}>{S.shop} bronni o'zgartirdi</T>
           {o.merchant_note ? <T color={t.orangeInk}>{o.merchant_note}</T> : null}
           <T color={t.orangeInk}>Yangi summa: {money(o.total)}. Rozimisiz?</T>
-          <Button title="Roziman" icon="check" loading={busy} onPress={() => void act('accept')} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Rad etish" kind="secondary" disabled={busy} onPress={cancel} style={{ flex: 1 }} />
+            <Button title="Roziman" icon="check" loading={busy} onPress={() => void act('accept')} style={{ flex: 1.4 }} />
+          </View>
         </Card>
       ) : null}
 
       {showCode && o.code ? (
         <Card style={{ alignItems: 'center', backgroundColor: t.ink, gap: 4 }}>
-          <T color={t.onInk} kind="small">{o.delivery_type === 'pickup' ? 'Do‘konda sotuvchiga ayting' : 'Kuryer kelganda ayting'}</T>
+          <T color={t.onInk} kind="small">{o.delivery_type === 'pickup' ? `${S.shop}da sotuvchiga ayting` : 'Kuryer kelganda ayting'}</T>
           <Text style={[s.code, { color: t.onInk }]}>{o.code}</Text>
           <T color={t.onInk} kind="small">Mahsulotni olmaguningizcha kodni hech kimga bermang</T>
         </Card>
@@ -217,7 +219,7 @@ export default function MarketOrderScreen() {
         <Button title="Qayta buyurtma" icon="cart" kind="secondary" loading={busy} onPress={() => void reorder()} />
       ) : null}
       <ErrorNote error={error} />
-      {['pending', 'changed', 'confirmed'].includes(o.status) ? (
+      {['pending', 'confirmed'].includes(o.status) ? (
         <Button title="Bronni bekor qilish" kind="danger" loading={busy} onPress={cancel} />
       ) : null}
     </Screen>

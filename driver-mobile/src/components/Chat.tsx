@@ -6,7 +6,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -174,8 +174,8 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
         </View>
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        {loading ? <ActivityIndicator color={t.primary} style={{ marginTop: 40 }} /> : (
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        {loading ? <ActivityIndicator color={t.primaryInk} style={{ marginTop: 40 }} /> : (
           <FlatList
             ref={list}
             data={items}
@@ -192,7 +192,7 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
               <View style={[s.bubble, mine(m)
                 ? { alignSelf: 'flex-end', backgroundColor: t.primary, borderBottomRightRadius: 6 }
                 : { alignSelf: 'flex-start', backgroundColor: t.card, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: t.line }]}>
-                {!mine(m) && m.sender_role === 'admin' ? <Text style={[s.who, { color: t.primary }]}>Chortoq yordam</Text> : null}
+                {!mine(m) && m.sender_role === 'admin' ? <Text style={[s.who, { color: t.primaryInk }]}>Chortoq yordam</Text> : null}
                 {m.media_url && m.media_kind === 'audio' ? <AudioBubble url={m.media_url} duration={m.duration_sec} mine={mine(m)} /> : null}
                 {m.media_url && m.media_kind === 'video' ? <VideoTile duration={m.duration_sec} mine={mine(m)} onPress={() => setVideo(m.media_url!)} /> : null}
                 {(m.media_kind === 'image' || (!m.media_kind && m.image_url)) && (m.media_url || m.image_url) ? (
@@ -224,7 +224,7 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
                 {([['image', 'Rasm', 'photo', 'library'], ['camera', 'Kamera', 'photo', 'camera'],
                   ['video', 'Video', 'video', 'library'], ['videocam', 'Video yozish', 'video', 'camera']] as const).map(([icon, label, what, src]) => (
                   <Pressable key={label} onPress={() => void pick(what, src)} style={[s.attachBtn, { backgroundColor: t.fill }]}>
-                    <Icon n={icon} size={22} color={t.primary} />
+                    <Icon n={icon} size={22} color={t.primaryInk} />
                     <Text style={[s.attachText, { color: t.text }]}>{label}</Text>
                   </Pressable>
                 ))}
@@ -233,7 +233,7 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
             <View style={s.inputRow}>
               <Pressable onPress={() => setAttach(!attach)} disabled={sending || voice.recording} hitSlop={6}
                 style={[s.send, { backgroundColor: attach ? t.primarySoft : t.fill }]}>
-                <Icon n={attach ? 'close' : 'plus'} size={20} color={attach ? t.primary : t.text} />
+                <Icon n={attach ? 'close' : 'plus'} size={20} color={attach ? t.primaryInk : t.text} />
               </Pressable>
               {voice.recording ? (
                 <View style={[s.input, s.recBar, { backgroundColor: t.redSoft }]}>
@@ -247,7 +247,7 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
               {text.trim() || sending ? (
                 <Pressable onPress={() => send()} disabled={!text.trim() || sending}
                   style={[s.send, { backgroundColor: text.trim() ? t.primary : t.fill }]}>
-                  {sending ? <ActivityIndicator color={t.primary} size="small" /> : <Icon n="send" size={20} color={t.onPrimary} />}
+                  {sending ? <ActivityIndicator color={t.primaryInk} size="small" /> : <Icon n="send" size={20} color={t.onPrimary} />}
                 </Pressable>
               ) : (
                 // Ovozli xabar: bosib turib gapiring, qo'yib yuborsangiz yuboriladi
@@ -259,7 +259,7 @@ export function ChatView({ path, thread, title, subtitle, onBack, empty, quick }
             </View>
           </View>
         ) : (
-          <Text style={[s.closed, { color: t.muted, backgroundColor: t.card }]}>Safar yakunlangan — chat yopiq</Text>
+          <Text style={[s.closed, { color: t.muted, backgroundColor: t.card }]}>Bu buyurtma yakunlangan — chat yopiq</Text>
         )}
       </KeyboardAvoidingView>
 

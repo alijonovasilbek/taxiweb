@@ -17,7 +17,7 @@ export function Cover({ url, icon, height, radius = 0 }: { url: string | null | 
   if (url) return <Image source={imageSrc(url)} style={{ width: '100%', height, borderRadius: radius, backgroundColor: t.fill }} resizeMode="cover" />;
   return (
     <View style={{ width: '100%', height, borderRadius: radius, backgroundColor: t.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-      <IconTile n={icon} size={Math.min(64, height * 0.5)} bg="transparent" color={t.primary} />
+      <IconTile n={icon} size={Math.min(64, height * 0.5)} bg="transparent" color={t.primaryInk} />
     </View>
   );
 }

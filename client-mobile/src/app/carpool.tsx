@@ -1,13 +1,13 @@
 /** Po'puti: yo'nalish va sana bo'yicha qatnov qidirish (Web App'dagi Carpool → Qidirish bilan bir xil API) */
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 
 import { api } from '../api/client';
 import type { Trip } from '../api/hooks';
 import { Chips, Field, Stepper } from '../components/form';
 import { PlacePicker, type Place } from '../components/PlacePicker';
-import { BackHeader, Badge, Button, Card, Empty, ErrorNote, money, Screen, T } from '../components/ui';
+import { BackHeader, Badge, Button, Card, Empty, LoadState, money, Screen, T } from '../components/ui';
 import { fmtDateTime } from '../lib/format';
 import { font, useTheme } from '../theme';
 
@@ -58,7 +58,7 @@ export default function Carpool() {
   }, []);
 
   return (
-    <Screen>
+    <Screen refresh={<RefreshControl refreshing={busy && !!trips} onRefresh={() => void search()} colors={[t.primary]} />}>
       <BackHeader title="Po'puti" onBack={() => router.back()} />
       <T kind="muted">Shaharlararo va ishga qatnovlar: bo'sh o'rinni bron qiling, haydovchi tasdiqlaydi.</T>
       <PlacePicker label="Qayerdan" value={from} onChange={setFrom} />
@@ -66,14 +66,13 @@ export default function Carpool() {
       <Field label="Sana"><Chips items={days()} value={day} onChange={setDay} /></Field>
       <Field label="Necha kishi"><Stepper value={seats} onChange={setSeats} min={1} max={6} /></Field>
       <Button title="Qatnov qidirish" icon="search" loading={busy} onPress={search} />
-      <ErrorNote error={error} />
-      {busy && !trips ? <ActivityIndicator color={t.primary} /> : null}
-      {trips && !trips.length ? <Empty icon="carpool" title="Mos qatnov topilmadi" text="Boshqa sana yoki yaqinroq manzilni tanlang" /> : null}
-      {(trips ?? []).map((tr) => (
+      {error || !trips ? <LoadState error={error ? new Error(error) : null} busy={busy} onRetry={() => void search()} /> : null}
+      {!error && trips && !trips.length ? <Empty icon="carpool" title="Mos qatnov topilmadi" text="Boshqa sana yoki yaqinroq manzilni tanlang" /> : null}
+      {(error ? [] : trips ?? []).map((tr) => (
         <Card key={tr.id} onPress={() => router.push({ pathname: '/trip/[id]', params: { id: String(tr.id) } })}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <T kind="h2">{fmtDateTime(tr.departure_at)}</T>
-            <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(tr.price_per_seat)}</T>
+            <T style={{ fontFamily: font.heavy, color: t.primaryInk }}>{money(tr.price_per_seat)}</T>
           </View>
           <T numberOfLines={1}>{tr.from_address}</T>
           <T kind="muted" numberOfLines={1}>→ {tr.to_address}</T>

@@ -1,13 +1,13 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError } from '../api/client';
 import { BrandTile } from '../components/Brand';
 import { Field, Input } from '../components/form';
 import { Button, ErrorNote, T } from '../components/ui';
-import { APP_NAME, LOGIN_POLL_MS, SUPPORT } from '../config';
+import { APP_NAME, BOT_NAME, BOT_URL, LOGIN_POLL_MS } from '../config';
 import {
   loginMethods, passwordLogin, pollTelegramLogin, smsStart, smsVerify, startTelegramLogin, useAuth,
   type LoginTicket, type SmsTicket,
@@ -155,6 +155,8 @@ export default function Login() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.hero }} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" bounces={false}>
       <View style={s.top}>
         <BrandTile size={88} wheel />
         <Text style={s.title}>{APP_NAME} <Text style={{ color: 'rgba(255,255,255,0.62)' }}>haydovchi</Text></Text>
@@ -207,12 +209,12 @@ export default function Login() {
           </View>
         ) : stage === 'pwdone' ? (
           <View style={{ gap: 14, alignItems: 'center', paddingVertical: 24 }}>
-            <ActivityIndicator size="large" color={t.primary} />
+            <ActivityIndicator size="large" color={t.primaryInk} />
             <T kind="h2">Kirilmoqda…</T>
           </View>
         ) : stage === 'waiting' || stage === 'done' ? (
           <View style={{ gap: 14, alignItems: 'center' }}>
-            <ActivityIndicator size="large" color={t.primary} />
+            <ActivityIndicator size="large" color={t.primaryInk} />
             <T kind="h2" style={{ textAlign: 'center' }}>Telegram'da tasdiqlang</T>
             <T kind="muted" style={{ textAlign: 'center' }}>
               Botda «✅ Ha, kirish» tugmasini bosing va shu ilovaga qayting. Kirish avtomatik bo'ladi.
@@ -239,16 +241,18 @@ export default function Login() {
               <Button title="Telefon raqam (SMS) orqali" kind="secondary" icon="phone" onPress={() => { setError(null); setStage('sms'); }} />
             ) : null}
             <Button title="Login va parol bilan kirish" kind={smsOn ? 'ghost' : 'secondary'} icon="shield" onPress={() => { setError(null); setStage('password'); }} />
-            <T kind="small" style={{ textAlign: 'center' }}>Yordam: {SUPPORT}</T>
+            <Pressable onPress={() => void Linking.openURL(BOT_URL)} hitSlop={10}><T kind="small" style={{ textAlign: 'center' }}>Telegram botimiz: {BOT_NAME}</T></Pressable>
           </View>
         )}
       </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  top: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 },
+  top: { flexGrow: 1, paddingVertical: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 },
   title: { color: '#fff', fontFamily: font.heavy, fontSize: 30 },
   subtitle: { color: 'rgba(255,255,255,0.78)', fontFamily: font.medium, fontSize: 15, textAlign: 'center', lineHeight: 21 },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 32 },

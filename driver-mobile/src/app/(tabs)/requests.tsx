@@ -4,7 +4,7 @@ import { RefreshControl, View } from 'react-native';
 
 import { useJobs, useRequestFeed, type ServiceRequest } from '../../api/hooks';
 import { Chips } from '../../components/form';
-import { Badge, Card, Empty, ErrorNote, Row, Screen, T, money } from '../../components/ui';
+import { Badge, Card, Empty, LoadState, Row, Screen, T, money } from '../../components/ui';
 import { CATEGORY_NAMES, SERVICE_NAMES } from '../../lib/catalog';
 import { OFFER_STATUS, REQUEST_STATUS, fmtDateTime } from '../../lib/format';
 import { useTheme } from '../../theme';
@@ -30,7 +30,7 @@ export default function Requests() {
         value={tab}
         onChange={setTab}
       />
-      <ErrorNote error={q.error} />
+      {!q.data ? <LoadState error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : null}
       {tab === 'feed' ? <Feed /> : <Jobs />}
     </Screen>
   );
@@ -56,7 +56,7 @@ function RequestCard({ r, right }: { r: ServiceRequest; right?: ReactElement }) 
           r.budget ? `byudjet ${money(r.budget)}` : null,
           r.client_rating ? `mijoz ★ ${Number(r.client_rating).toFixed(1)}` : null].filter(Boolean).join(' · ')}
       </T>
-      {r.my_offer_status ? <T kind="small" color={t.primary}>Taklifingiz: {money(r.my_offer_price)} · {OFFER_STATUS[r.my_offer_status]?.text ?? r.my_offer_status}</T> : null}
+      {r.my_offer_status ? <T kind="small" color={t.primaryInk}>Taklifingiz: {money(r.my_offer_price)} · {OFFER_STATUS[r.my_offer_status]?.text ?? r.my_offer_status}</T> : null}
     </Card>
   );
 }

@@ -47,6 +47,7 @@ def test_shop_visible_only_after_approval_and_owner_rights(client):
     page = run(client.get(f"/api/market/merchants/{shop['id']}", headers=h(other))).json()
     assert page["open_now"] and [x["id"] for x in page["products"]] == [p["id"]]
     assert page["sections"] == ["Non mahsulotlari"]
+    assert p["images"] == [] and page["products"][0]["images"] == []  # matn emas, ro'yxat
     found = run(client.get("/api/market/search", params={"q": "non"}, headers=h(other))).json()
     assert any(x["id"] == p["id"] for x in found)
     mine = run(client.get("/api/market/my-shops", headers=h(owner))).json()

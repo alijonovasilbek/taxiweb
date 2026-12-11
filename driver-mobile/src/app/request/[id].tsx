@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, RefreshControl } from 'react-native';
+import { Alert, RefreshControl, View } from 'react-native';
 
 import { api } from '../../api/client';
 import { qk, reqKeys, useRequest, useRequestFeed } from '../../api/hooks';
 import { Chips, Field, Input } from '../../components/form';
-import { BackHeader, Badge, Button, Card, ErrorNote, Row, Screen, T, money } from '../../components/ui';
+import { ReviewCard } from '../../components/ReviewCard';
+import { BackHeader, Badge, Button, Card, ErrorNote, LoadScreen, Row, Screen, T, money } from '../../components/ui';
 import { CATEGORY_NAMES, SERVICE_CATEGORIES, SERVICE_NAMES } from '../../lib/catalog';
 import { OFFER_STATUS, REQUEST_STATUS, fmtDateTime } from '../../lib/format';
 import { callPhone, openNavigator } from '../../lib/navigator';
@@ -18,7 +19,7 @@ export default function RequestDetail() {
   const router = useRouter();
   const qc = useQueryClient();
   const id = Number(useLocalSearchParams<{ id: string }>().id);
-  const { data: r, error, isRefetching, refetch } = useRequest(id);
+  const { data: r, error, isFetching, isRefetching, refetch } = useRequest(id);
   const feed = useRequestFeed();
   const [price, setPrice] = useState('');
   const [message, setMessage] = useState('');
@@ -68,14 +69,22 @@ export default function RequestDetail() {
       { text: 'Ha', style: 'destructive', onPress: () => act('withdraw', () => api(`/offers/${r!.my_offer!.id}/withdraw`, { method: 'POST' })) },
     ]);
 
-  const st = r ? REQUEST_STATUS[r.status] : undefined;
-  const offer = r?.my_offer;
-  const canOffer = r?.status === 'open' && (!offer || offer.status === 'pending' || offer.status === 'withdrawn');
+  const giveUp = () =>
+    Alert.alert('Ishdan voz kechasizmi?', "So'rov yana ochiladi va mijoz boshqa ijrochini tanlaydi.", [
+      { text: 'Yo‘q', style: 'cancel' },
+      { text: 'Voz kechish', style: 'destructive', onPress: () => act('cancel', () => api(`/requests/${id}/cancel`, { method: 'POST', body: { reason: 'Ijrochi voz kechdi' } })) },
+    ]);
+
+  if (!r) return <LoadScreen title="So'rov" onBack={() => router.back()} error={error} busy={isFetching} onRetry={() => void refetch()} />;
+
+  const st = REQUEST_STATUS[r.status];
+  const offer = r.my_offer;
+  const canOffer = r.status === 'open' && (!offer || offer.status === 'pending' || offer.status === 'withdrawn');
 
   return (
-    <Screen refresh={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.primary} />}>
+    <Screen refresh={<RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch(); void feed.refetch(); }} tintColor={t.primary} />}>
       <BackHeader title={r ? SERVICE_NAMES[r.service_type] ?? "So'rov" : "So'rov"} onBack={() => router.back()} />
-      <ErrorNote error={error ?? err} />
+      <ErrorNote error={err} />
       {r ? (
         <>
           <Card>
@@ -94,10 +103,19 @@ export default function RequestDetail() {
 
           {r.is_provider ? (
             <Card>
-              <T kind="h2">Siz tanlandingiz ✅</T>
+              <T kind="h2">{r.status === 'completed' ? 'Ish yakunlandi ✅' : 'Siz tanlandingiz ✅'}</T>
+              {r.final_price ? <T kind="muted">Kelishilgan narx: {money(r.final_price)}</T> : null}
               {r.client_phone ? <Row icon="phone" title={r.client_phone} subtitle="Mijozga qo'ng'iroq" onPress={() => callPhone(r.client_phone!)} /> : null}
-              <Button title="Navigator" kind="secondary" icon="pin"
-                onPress={() => openNavigator(Number(r.from_lat), Number(r.from_lng))} />
+              {['assigned', 'in_progress'].includes(r.status) ? (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button title={r.to_lat ? 'Yuklash' : 'Navigator'} kind="secondary" icon="nav" style={{ flex: 1 }}
+                    onPress={() => openNavigator(Number(r.from_lat), Number(r.from_lng))} />
+                  {r.to_lat && r.to_lng ? (
+                    <Button title="Tushirish" kind="secondary" icon="nav" style={{ flex: 1 }}
+                      onPress={() => openNavigator(Number(r.to_lat), Number(r.to_lng))} />
+                  ) : null}
+                </View>
+              ) : null}
               {r.status === 'assigned' ? (
                 <Button title="Ishni boshlash" icon="check" loading={busy === 'start'}
                   onPress={() => act('start', () => api(`/requests/${id}/start`, { method: 'POST' }))} />
@@ -109,7 +127,12 @@ export default function RequestDetail() {
                     { text: 'Ha', onPress: () => act('complete', () => api(`/requests/${id}/complete`, { method: 'POST' })) },
                   ])} />
               ) : null}
+              {r.status === 'assigned' ? <Button title="Voz kechish" kind="ghost" loading={busy === 'cancel'} onPress={giveUp} /> : null}
             </Card>
+          ) : null}
+
+          {r.is_provider && r.status === 'completed' && !r.reviewed ? (
+            <ReviewCard title="Mijozni baholang" service={r.service_type} refId={r.id} onDone={() => refetch()} />
           ) : null}
 
           {offer && offer.status !== 'withdrawn' ? (
@@ -121,6 +144,8 @@ export default function RequestDetail() {
             </Card>
           ) : null}
 
+          {r.status === 'cancelled' && r.cancel_reason ? <Card><T color={t.redInk}>Bekor qilindi: {r.cancel_reason}</T></Card> : null}
+
           {canOffer ? (
             <Card>
               <T kind="h2">{offer?.status === 'pending' ? 'Taklifni yangilash' : 'Taklif berish'}</T>
@@ -131,11 +156,13 @@ export default function RequestDetail() {
                 </Field>
               ) : vehicle ? (
                 <T kind="muted">Transport: {vehicle.model} {vehicle.plate_number ?? ''}</T>
+              ) : !feed.data ? (
+                <T kind="muted">{feed.error ? 'Transportlaringizni yuklab bo‘lmadi — sahifani pastga torting' : 'Transportlaringiz yuklanmoqda…'}</T>
               ) : (
                 <T color={t.redInk}>Bu so'rovga mos tasdiqlangan transportingiz yo'q</T>
               )}
               <Field label="Narx (so'm)" hint={r.estimated_price ? `Tizim bahosi: ${money(r.estimated_price)}` : undefined}>
-                <Input value={price} onChangeText={setPrice} keyboardType="number-pad" placeholder={offer ? String(Math.round(Number(offer.price))) : r.budget ? String(Math.round(Number(r.budget))) : '300000'} maxLength={10} />
+                <Input value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={offer ? String(Math.round(Number(offer.price))) : r.budget ? String(Math.round(Number(r.budget))) : '300000'} maxLength={10} />
               </Field>
               <Field label="Izoh (ixtiyoriy)">
                 <Input value={message} onChangeText={setMessage} placeholder="Masalan: 30 daqiqada yetib boraman" multiline maxLength={500} />

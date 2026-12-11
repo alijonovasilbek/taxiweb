@@ -368,7 +368,7 @@ async def merchant_page(mid: int, lat: float | None = None, lng: float | None = 
     d = row_to_dict(m)
     if lat is not None and lng is not None:
         d["distance_km"] = round(mk.road_km(lat, lng, m["lat"], m["lng"]), 1)
-    products = rows_to_list(await conn.fetch(
+    products = _products(await conn.fetch(
         """SELECT id, section, name, description, price, old_price, unit, image_url, images, rx_required, stock_qty,
                   (in_stock AND (stock_qty IS NULL OR stock_qty > 0)) AS in_stock FROM products
            WHERE merchant_id=$1 AND is_active
@@ -878,7 +878,7 @@ async def shop_products(mid: int, user=Depends(current_user), conn: asyncpg.Conn
     await _staff_shop(conn, mid, user)
     rows = await conn.fetch("SELECT * FROM products WHERE merchant_id=$1 ORDER BY section NULLS LAST, sort_order, name",
                             mid)
-    return rows_to_list(rows)
+    return _products(rows)
 
 
 @router.post("/shops/{mid}/products", status_code=201)
@@ -892,7 +892,7 @@ async def add_product(mid: int, body: ProductIn, user=Depends(current_user), con
                sort_order, stock_qty, rx_required) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *""",
         mid, (d["section"] or "").strip() or None, d["name"].strip(), d["description"], d["price"], d["old_price"],
         d["unit"].strip(), d["in_stock"], d["is_active"], d["sort_order"], d["stock_qty"], d["rx_required"])
-    return row_to_dict(row)
+    return _products([row])[0]
 
 
 @router.post("/shops/{mid}/products/bulk")
@@ -950,7 +950,7 @@ async def update_product(mid: int, pid: int, body: ProductIn, user=Depends(curre
         pid, mid, (d["section"] or "").strip() or None, d["name"].strip(), d["description"], d["price"],
         d["old_price"], d["unit"].strip(), d["in_stock"], d["is_active"], d["sort_order"], d["stock_qty"],
         d["rx_required"])
-    return row_to_dict(row)
+    return _products([row])[0]
 
 
 @router.patch("/shops/{mid}/products/{pid}/stock")
@@ -984,6 +984,11 @@ async def product_image(mid: int, pid: int, file: UploadFile = File(...), user=D
 def _images(p) -> list[str]:
     v = p["images"]
     return list(json.loads(v) if isinstance(v, str) else (v or []))
+
+
+def _products(rows) -> list[dict]:
+    """asyncpg jsonb'ni matn qilib qaytaradi — ilova va kabinet `images`ni ro'yxat deb kutadi."""
+    return [{**p, "images": _images(p)} for p in rows_to_list(rows)]
 
 
 @router.post("/shops/{mid}/products/{pid}/images")

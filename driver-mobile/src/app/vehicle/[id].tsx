@@ -5,7 +5,7 @@ import { Alert, RefreshControl, View } from 'react-native';
 
 import { api, upload } from '../../api/client';
 import { qk, useMyVehicles } from '../../api/hooks';
-import { BackHeader, Badge, Button, Card, ErrorNote, Icon, Row, Screen, T } from '../../components/ui';
+import { BackHeader, Badge, Button, Card, Empty, ErrorNote, Icon, LoadScreen, Row, Screen, T } from '../../components/ui';
 import { CATEGORY_NAMES, DOC_TYPES, VEHICLE_STATUS } from '../../lib/catalog';
 import { fileForm, pickPhoto } from '../../lib/photo';
 import { useTheme } from '../../theme';
@@ -22,10 +22,11 @@ export default function VehicleDetail() {
   const router = useRouter();
   const qc = useQueryClient();
   const id = Number(useLocalSearchParams<{ id: string }>().id);
-  const { data, error, isRefetching, refetch } = useMyVehicles();
+  const { data, error, isFetching, isRefetching, refetch } = useMyVehicles();
   const v = data?.find((x) => x.id === id);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
 
   const done = () => {
     void refetch();
@@ -73,12 +74,12 @@ export default function VehicleDetail() {
       },
     ]);
 
+  if (!data) return <LoadScreen title="Transport" onBack={() => router.back()} error={error} busy={isFetching} onRetry={() => void refetch()} />;
   if (!v) {
     return (
       <Screen>
         <BackHeader title="Transport" onBack={() => router.back()} />
-        <ErrorNote error={error} />
-        {data ? <T kind="muted">Transport topilmadi</T> : null}
+        <Empty icon="vehicles" title="Transport topilmadi" text="U o'chirilgan bo'lishi mumkin" />
       </Screen>
     );
   }
@@ -90,6 +91,7 @@ export default function VehicleDetail() {
   return (
     <Screen refresh={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.primary} />}>
       <BackHeader title={v.model} onBack={() => router.back()} />
+      <ErrorNote error={err} />
       <Card>
         <Badge text={st.text} tone={st.tone} />
         <T kind="muted">{[CATEGORY_NAMES[v.category] ?? v.category, v.plate_number, v.color, v.year].filter(Boolean).join(' · ')}</T>
@@ -118,22 +120,20 @@ export default function VehicleDetail() {
         ) : (
           <T kind="muted">Hali hujjat yuklanmagan</T>
         )}
-        <Button title="Boshqa hujjat yuklash" kind="ghost" onPress={() =>
-          Alert.alert('Hujjat turi', '', [
-            ...Object.entries(DOC_TYPES).slice(0, 4).map(([code, name]) => ({ text: name, onPress: () => uploadDoc(code) })),
-            { text: 'Bekor', style: 'cancel' as const },
-          ])} />
+        {more ? Object.entries(DOC_TYPES).map(([code, name]) => (
+          <Row key={code} icon="plus" title={name} subtitle={busy === code ? 'Yuklanmoqda…' : undefined} onPress={busy ? undefined : () => uploadDoc(code)} />
+        )) : null}
+        <Button title={more ? 'Yopish' : 'Boshqa hujjat yuklash'} kind="ghost" onPress={() => setMore(!more)} />
       </Card>
 
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Icon n="vehicles" size={20} color={t.primary} />
+          <Icon n="vehicles" size={20} color={t.primaryInk} />
           <T style={{ flex: 1 }}>Transport rasmi {v.photo_url ? '✅' : '(mijozlar ko‘radi)'}</T>
         </View>
         <Button title={v.photo_url ? 'Rasmni almashtirish' : 'Rasm yuklash'} kind="secondary" loading={busy === '__photo'} onPress={() => uploadDoc('__photo')} />
       </Card>
 
-      <ErrorNote error={err} />
       <Button title="Transportni o'chirish" kind="ghost" onPress={remove} />
     </Screen>
   );

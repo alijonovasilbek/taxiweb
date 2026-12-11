@@ -4,10 +4,12 @@ import { Redirect, Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 
-import { qk, useProviderHome } from '../../api/hooks';
+import { qk, reqKeys, tripKeys, useProviderHome } from '../../api/hooks';
+import { dk } from '../../api/market';
 import { getSocket } from '../../api/socket';
 import { OfferOverlay } from '../../components/OfferOverlay';
 import { money, TabBar } from '../../components/ui';
+import { balanceKey } from '../../lib/balance';
 import { useChatAlerts } from '../../lib/chat';
 import { getItem, setItem } from '../../lib/storage';
 import { useAuth } from '../../store/auth';
@@ -16,6 +18,7 @@ import { useTheme } from '../../theme';
 
 /** Bosh sahifa ma'lumotini yangilaydigan real vaqt hodisalari */
 const REFRESH_EVENTS = ['notification', 'new_order_timeout', 'ride_completed', 'request:new', 'driver:offline_timeout', 'market_order'];
+const LIST_EVENTS = ['notification', 'request:new', 'market_order'];
 const SECTIONS_KEY = 'cache.sections';
 
 let cachedSections: string[] = [];
@@ -62,6 +65,11 @@ export default function TabsLayout() {
       void qc.invalidateQueries({ queryKey: qk.home });
       void qc.invalidateQueries({ queryKey: qk.driverActive });
     };
+    // Bildirishnoma istalgan bo'limga tegishli bo'lishi mumkin — ochiq ekranlar darrov yangilansin
+    const refreshLists = () => {
+      for (const queryKey of [reqKeys.feed, reqKeys.jobs, ['req'], tripKeys.my, ['trip'], dk.available, dk.my, ['delivery'],
+        qk.vehicles, qk.notifications, balanceKey]) void qc.invalidateQueries({ queryKey });
+    };
     const onOffer = (o: Offer) => {
       if (!showOffer(o)) return;
       // Ilova fonda (ekran o'chgan, boshqa ilova ochiq) — bildirishnoma; bosilsa ilova ochiladi va oyna turgan bo'ladi
@@ -87,11 +95,13 @@ export default function TabsLayout() {
     socket.on('new_order_timeout', onGone);
     socket.on('order_cancelled', onCancelled);
     REFRESH_EVENTS.forEach((e) => socket.on(e, refresh));
+    LIST_EVENTS.forEach((e) => socket.on(e, refreshLists));
     return () => {
       socket.off('new_order', onOffer);
       socket.off('new_order_timeout', onGone);
       socket.off('order_cancelled', onCancelled);
       REFRESH_EVENTS.forEach((e) => socket.off(e, refresh));
+      LIST_EVENTS.forEach((e) => socket.off(e, refreshLists));
     };
   }, [status, qc, showOffer, closeOffer]);
 

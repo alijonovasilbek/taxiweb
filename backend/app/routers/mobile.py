@@ -134,17 +134,25 @@ def _ver(v: str) -> tuple[int, ...]:
     return tuple(int(x) for x in re.findall(r"\d+", v)[:3]) or (0,)
 
 
+def pay_methods() -> list[str]:
+    """Taksi uchun ochiq to'lov usullari: kalitlari kiritilmagan onlayn to'lov ilovada ko'rsatilmaydi."""
+    payme = settings.payme_merchant_id and (settings.payme_test_secret_key if settings.payme_is_test else settings.payme_secret_key)
+    click = settings.click_merchant_id and settings.click_service_id and settings.click_secret_key
+    return ["cash"] + (["payme"] if payme else []) + (["click"] if click else [])
+
+
 @router.get("/app/version")
 async def app_version(current: str | None = None, app: str = "driver"):
     if app == "client":
         data = {"min_version": settings.client_app_min_version, "latest": settings.client_app_latest_version,
                 "apk_url": settings.client_app_download_url or None, "changelog": settings.client_app_changelog or None,
-                "support": settings.support_username}
+                "support": settings.support_username or None,
+                "pay_methods": pay_methods()}
         lo, hi = settings.client_app_min_version, settings.client_app_latest_version
     else:
         data = {"min_version": settings.app_min_version, "latest": settings.app_latest_version,
                 "apk_url": download_url(), "changelog": settings.app_changelog or None,
-                "support": settings.support_username}
+                "support": settings.support_username or None}
         lo, hi = settings.app_min_version, settings.app_latest_version
     if current:
         data["update_required"] = _ver(current) < _ver(lo)

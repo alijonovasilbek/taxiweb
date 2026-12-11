@@ -27,13 +27,13 @@ export default function RequestNew() {
   const t = useTheme();
   const router = useRouter();
   const qc = useQueryClient();
-  const { service = 'cargo' } = useLocalSearchParams<{ service?: 'cargo' | 'equipment' }>();
+  const { service = 'cargo', category: preset } = useLocalSearchParams<{ service?: 'cargo' | 'equipment'; category?: string }>();
   const isCargo = service !== 'equipment';
   const catalog = useCatalog();
   const me = useMe();
   const cats = (catalog.data?.vehicle_categories ?? []).filter((c) => c.services.includes(isCargo ? 'cargo' : 'equipment'));
 
-  const [category, setCategory] = useState<string | null>(null);
+  const [category, setCategory] = useState<string | null>(preset || null); // qidiruvdan tanlangan transport turi
   const [from, setFrom] = useState<Place | null>(null);
   const [to, setTo] = useState<Place | null>(null);
   const [title, setTitle] = useState('');
@@ -50,6 +50,17 @@ export default function RequestNew() {
   const [hour, setHour] = useState(9);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Bugun uchun o'tib ketgan soatlar taklif qilinmaydi
+  const days = nextDays();
+  const hoursFor = (d: string) => (d === days[0].value ? HOURS.filter((h) => h.value > new Date().getHours()) : HOURS);
+  const dayItems = hoursFor(days[0].value).length ? days : days.slice(1);
+  const hours = hoursFor(day);
+  const pickDay = (d: string) => {
+    setDay(d);
+    const list = hoursFor(d);
+    if (!list.some((h) => h.value === hour)) setHour(list[0]?.value ?? 9);
+  };
 
   const canEstimate = !isCargo || (!!from && !!to);
   useEffect(() => {
@@ -68,9 +79,10 @@ export default function RequestNew() {
   const submit = async () => {
     if (!from) return setError(isCargo ? 'Yuk olinadigan manzilni tanlang' : 'Ish joyini tanlang');
     if (isCargo && !to) return setError('Yetkazish manzilini tanlang');
+    if (later && !hours.some((h) => h.value === hour)) return setError('Tanlangan vaqt o‘tib ketdi — boshqasini tanlang');
     setBusy(true);
     setError(null);
-    const n = (v: string) => (v.trim() === '' ? null : Number(v.replace(/\s/g, '')));
+    const n = (v: string) => (v.trim() === '' ? null : Number(v.replace(/[^\d]/g, '')));
     try {
       const r = await api<{ id: number; matched_providers?: number }>('/requests', {
         method: 'POST',
@@ -129,8 +141,8 @@ export default function RequestNew() {
             value={later ? 'later' : 'now'} onChange={(v) => setLater(v === 'later')} />
           {later ? (
             <>
-              <Chips items={nextDays()} value={day} onChange={setDay} />
-              <Chips items={HOURS} value={hour} onChange={setHour} />
+              <Chips items={dayItems} value={day} onChange={pickDay} />
+              <Chips items={hours} value={hour} onChange={setHour} />
             </>
           ) : null}
         </View>
@@ -143,7 +155,7 @@ export default function RequestNew() {
       {estimate && canEstimate ? (
         <Card style={{ backgroundColor: t.primarySoft }}>
           <T kind="small">Taxminiy narx</T>
-          <T style={{ fontFamily: font.heavy, fontSize: 22, color: t.primary }}>{money(estimate)}</T>
+          <T style={{ fontFamily: font.heavy, fontSize: 22, color: t.primaryInk }}>{money(estimate)}</T>
         </Card>
       ) : null}
       <ErrorNote error={error} />

@@ -57,7 +57,7 @@ async def answer_login(data: str, tg_user) -> str:
             user = await conn.fetchrow("SELECT * FROM users WHERE telegram_id=$1", tg_user.id)
             if user and user["is_blocked"]:
                 await conn.execute("UPDATE app_login_codes SET status='denied' WHERE code_hash=$1", row["code_hash"])
-                return "⛔️ Hisobingiz bloklangan. Qo'llab-quvvatlash: @taxigo_support"
+                return "⛔️ Hisobingiz bloklangan. Chortoq Services administratoriga murojaat qiling."
             if not user:
                 user = await conn.fetchrow(
                     """INSERT INTO users(telegram_id, telegram_username, first_name, last_name)

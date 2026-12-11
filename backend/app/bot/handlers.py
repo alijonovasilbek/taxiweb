@@ -214,7 +214,7 @@ def create_bot() -> tuple[Bot, Dispatcher]:
                 "/balans - Ijrochi balansi va to'ldirish\n"
                 "/rides - Oxirgi buyurtmalar\n"
                 "/support - Yordam\n\n"
-                "Savollar: @taxigo_support"
+                "Savollar: ilovada Profil → Qo'llab-quvvatlash"
             ),
             label="cmd_help",
         )
@@ -222,7 +222,7 @@ def create_bot() -> tuple[Bot, Dispatcher]:
     @dp.message(Command("support"))
     async def cmd_support(message: Message):
         await with_retry(
-            lambda: message.answer("Qo'llab-quvvatlash: @taxigo_support"),
+            lambda: message.answer("Savolingizni ilovada yozing: Profil → Qo'llab-quvvatlash. Administrator shu yerda javob beradi."),
             label="cmd_support",
         )
 

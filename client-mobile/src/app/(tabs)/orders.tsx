@@ -3,33 +3,65 @@
  * Taksi: yuqorida statistika (jami, bajarilgan, bekor qilingan), har bir safar kartasi — sana, marshrut
  * (olib ketish / borish belgilari), narx va to'lov usuli, holat; pastda "Orqaga qaytish" va "Takrorlash".
  */
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { useBookings, useMyRequests, useRides, type TaxiOrder } from '../../api/hooks';
+import { useVisits } from '../../api/auto';
+import { ofSection, useMarketOrders } from '../../api/market';
+import { useBookings as useResortBookings } from '../../api/resort';
+import { Chips } from '../../components/form';
+import { MarketRow, ResortRow, VisitRow } from '../../components/OrderRows';
+import { RunningCard, useRunning } from '../../components/Running';
 import { PayTile, type Pay } from '../../components/PaySheet';
-import { Badge, Empty, Icon, money, PointMark, Screen, T } from '../../components/ui';
+import { Badge, Button, Empty, Icon, LoadState, money, PointMark, Screen, T } from '../../components/ui';
 import { BOOKING_STATUS, fmtDateTime, ORDER_STATUS, REQUEST_STATUS } from '../../lib/format';
 import { font, useTheme } from '../../theme';
 
-type Tab = 'taxi' | 'requests' | 'carpool';
+type Tab = 'active' | 'taxi' | 'requests' | 'carpool' | 'market' | 'pharmacy' | 'resort' | 'auto';
 
-const TABS: [Tab, string][] = [['taxi', 'Taksi'], ['requests', 'Yuk / texnika'], ['carpool', "Po'puti"]];
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'active', label: 'Faol' }, { value: 'taxi', label: 'Taksi' }, { value: 'requests', label: 'Yuk / texnika' }, { value: 'carpool', label: "Po'puti" },
+  { value: 'market', label: 'Market' }, { value: 'pharmacy', label: 'Dorixona' }, { value: 'resort', label: 'Sanatoriya' },
+  { value: 'auto', label: 'Avtoservis' },
+];
+const EMPTY = {
+  active: ['receipt', "Faol buyurtma yo'q", 'Tugallanganlari bo‘limlarda saqlanadi', 'Xizmatlarni ko‘rish', '/'],
+  taxi: ['taxi', "Taksi buyurtmalari yo'q", 'Manzilni tanlang — narxi oldindan ko‘rinadi', 'Taksi chaqirish', '/taxi'],
+  requests: ['truck', "So'rovlar yo'q", "So'rov yuboring — ijrochilar narx taklif qiladi", "So'rov yuborish", '/request/new'],
+  carpool: ['carpool', "Bronlar yo'q", "Yo'nalishingizga mos qatnovdan joy band qiling", 'Qatnov qidirish', '/carpool'],
+  market: ['basket', "Bronlar yo'q", "Do'kondan mahsulot tanlab bron qiling", "Do'konlar", '/market'],
+  pharmacy: ['medkit', "Bronlar yo'q", 'Dorixonadan dori tanlab bron qiling', 'Dorixonalar', '/pharmacy'],
+  resort: ['bed', "Bronlar yo'q", 'Sanatoriyadan xona tanlab bron qiling', 'Sanatoriyalar', '/resort'],
+  auto: ['wrench', "Bronlar yo'q", 'Servis tanlab, qulay vaqtga yoziling', 'Avtoservislar', '/auto'],
+} as const;
 const FINAL_TONE: Record<string, 'green' | 'red' | 'orange' | 'brand' | 'neutral'> = { completed: 'green', cancelled: 'red', no_drivers: 'red' };
 
 export default function Orders() {
   const t = useTheme();
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>('taxi');
+  const params = useLocalSearchParams<{ tab?: Tab }>();
+  const [picked, setTab] = useState<Tab | null>(null);
   const rides = useRides();
+  const running = useRunning();
+  const ride = rides.data?.find((o) => !['completed', 'cancelled', 'no_drivers'].includes(o.status));
+  // Faol buyurtma bo'lsa — avval o'shalar, bo'lmasa taksi tarixi
+  const tab = picked ?? params.tab ?? (running.length || ride ? 'active' : 'taxi');
   const requests = useMyRequests();
   const bookings = useBookings();
+  const market = useMarketOrders();
+  const resort = useResortBookings();
+  const visits = useVisits();
+  const marketList = ofSection(market.data, tab === 'pharmacy' ? 'pharmacy' : 'market');
+  const q = { active: rides, taxi: rides, requests, carpool: bookings, market, pharmacy: market, resort, auto: visits }[tab];
+  const count = tab === 'active' ? running.length + (ride ? 1 : 0) : tab === 'market' || tab === 'pharmacy' ? marketList.length : q.data?.length ?? 0;
+  const none = EMPTY[tab];
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = async () => {
     setRefreshing(true);
-    await Promise.all([rides.refetch(), requests.refetch(), bookings.refetch()]);
+    await (tab === 'active' ? Promise.all([rides, requests, bookings, market, resort, visits].map((x) => x.refetch())) : q.refetch());
     setRefreshing(false);
   };
 
@@ -59,14 +91,14 @@ export default function Orders() {
   return (
     <Screen refresh={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[t.primary]} />}>
       <T kind="title">Buyurtmalarim</T>
-      <View style={{ flexDirection: 'row', backgroundColor: t.fill, borderRadius: 12, padding: 3 }}>
-        {TABS.map(([k, label]) => (
-          <Pressable key={k} onPress={() => setTab(k)}
-            style={{ flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center', backgroundColor: tab === k ? t.card : 'transparent' }}>
-            <T style={{ fontFamily: tab === k ? font.bold : font.medium }}>{label}</T>
-          </Pressable>
-        ))}
-      </View>
+      <View style={{ marginHorizontal: -16 }}><Chips items={TABS} value={tab} onChange={setTab} pad={16} /></View>
+
+      {!q.data ? <LoadState error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : !count ? (
+        <>
+          <Empty icon={none[0]} title={none[1]} text={none[2]} />
+          <Button title={none[3]} onPress={() => router.push(none[4])} />
+        </>
+      ) : null}
 
       {tab === 'taxi' && rideList.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }} style={{ marginHorizontal: -16 }}>
@@ -78,7 +110,9 @@ export default function Orders() {
         </ScrollView>
       ) : null}
 
-      {tab === 'taxi' && (rideList.length ? rideList.map((o) => {
+      {tab === 'active' && running.length ? <RunningCard items={running} /> : null}
+
+      {(tab === 'taxi' ? rideList : tab === 'active' && ride ? [ride] : []).map((o) => {
         const st = ORDER_STATUS[o.status];
         const finished = ['completed', 'cancelled', 'no_drivers'].includes(o.status);
         return (
@@ -88,22 +122,26 @@ export default function Orders() {
             badge={<Badge text={(st?.text ?? o.status).toUpperCase()} tone={FINAL_TONE[o.status] ?? st?.tone ?? 'neutral'} />}
             actions={finished ? [['Orqaga qaytish', () => rebook(o, true)], ['Takrorlash', () => rebook(o, false)]] : [['Kuzatish', () => router.push({ pathname: '/ride/[id]', params: { id: String(o.id) } })]]} />
         );
-      }) : <Empty icon="taxi" title="Taksi buyurtmalari yo'q" text="Asosiy sahifadan taksi chaqiring" />)}
+      })}
 
-      {tab === 'requests' && (reqList.length ? reqList.map((r) => (
+      {tab === 'requests' && reqList.map((r) => (
         <OrderCard key={r.id} title={r.title || (r.service_type === 'cargo' ? 'Yuk tashish' : 'Maxsus texnika')}
           subtitle={`${fmtDateTime(r.created_at)}${r.status === 'open' ? ` · ${r.offers_count || 0} ta taklif` : ''}`}
           onPress={() => router.push({ pathname: '/request/[id]', params: { id: String(r.id) } })}
           from={r.from_address} to={r.to_address}
           badge={<Badge text={(REQUEST_STATUS[r.status]?.text ?? r.status).toUpperCase()} tone={REQUEST_STATUS[r.status]?.tone ?? 'neutral'} />} />
-      )) : <Empty icon="truck" title="So'rovlar yo'q" text="Yuk tashish yoki maxsus texnika uchun so'rov yarating" />)}
+      ))}
 
-      {tab === 'carpool' && (bookList.length ? bookList.map((b) => (
+      {tab === 'carpool' && bookList.map((b) => (
         <OrderCard key={b.id} title={fmtDateTime(b.departure_at)} subtitle={`${b.driver_name} · ${b.seats} o'rin`}
           onPress={() => router.push({ pathname: '/trip/[id]', params: { id: String(b.trip_id) } })}
           from={b.from_address} to={b.to_address} price={money(Number(b.price_per_seat) * b.seats)}
           badge={<Badge text={(BOOKING_STATUS[b.status]?.text ?? b.status).toUpperCase()} tone={BOOKING_STATUS[b.status]?.tone ?? 'neutral'} />} />
-      )) : <Empty icon="carpool" title="Bronlar yo'q" text="Po'puti bo'limida qatnov qidiring" />)}
+      ))}
+
+      {tab === 'market' || tab === 'pharmacy' ? marketList.map((o) => <MarketRow key={o.id} o={o} />) : null}
+      {tab === 'resort' ? (resort.data ?? []).map((b) => <ResortRow key={b.id} b={b} />) : null}
+      {tab === 'auto' ? (visits.data ?? []).map((v) => <VisitRow key={v.id} v={v} />) : null}
     </Screen>
   );
 }

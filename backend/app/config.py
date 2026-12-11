@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     client_app_latest_version: str = "1.0.0"
     client_app_download_url: str = "https://github.com/alijonovasilbek/taxiweb/releases/download/android-dev/chortoq-dev.apk"
     client_app_changelog: str = ""
-    support_username: str = "taxigo_support"
+    support_username: str = ""  # bo'sh bo'lsa — ilovadagi "Qo'llab-quvvatlash" chatiga yo'naltiramiz
     # Firebase Cloud Messaging (HTTP v1): service account JSON fayli yo'li yoki JSON matnining o'zi
     fcm_service_account: str = ""
     # Taksi: buyurtmani haydovchilarga ketma-ket taklif qilish

@@ -8,13 +8,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { api } from '../api/client';
+import { api, ApiError } from '../api/client';
 import { qk, recentPlaces, useMe, useRides, type NearbyCars, type TaxiOrder } from '../api/hooks';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../components/MapView';
-import { loadPay, PaySheet, PayTile, payTitle, type Pay } from '../components/PaySheet';
+import { loadPay, PaySheet, PayTile, payTitle, usePayMethods, type Pay } from '../components/PaySheet';
 import { PlaceSearch, type Place } from '../components/PlacePicker';
 import { carKind, TariffCar } from '../components/TariffCar';
 import { ErrorNote, Grabber, Icon, IconTile, MapFab, money, PointMark, RouteCard } from '../components/ui';
@@ -60,7 +60,9 @@ export default function TaxiBook() {
   const [est, setEst] = useState<Est | null>(null);
   const [estBusy, setEstBusy] = useState(false);
   const [tariffId, setTariffId] = useState<number | null>(null);
-  const [pay, setPay] = useState<Pay>('cash');
+  const [payPick, setPay] = useState<Pay>('cash');
+  const payMethods = usePayMethods();
+  const pay = payMethods.includes(payPick) ? payPick : 'cash'; // eslab qolingan usul hozir yopiq bo'lishi mumkin
   const [payOpen, setPayOpen] = useState(false);
   const [comment, setComment] = useState('');
   // Oxirgi tanlangan to'lov usuli
@@ -102,6 +104,29 @@ export default function TaxiBook() {
     })();
   }, []);
 
+  /** "Meni top": joylashuv noma'lum bo'lsa ruxsat qayta so'raladi, rad etilgan bo'lsa — sozlamalarga yo'llaymiz */
+  const locate = async () => {
+    if (here) return map.current?.center(here, 17);
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') {
+        return Alert.alert('Joylashuvga ruxsat yo‘q', 'Turgan joyingizni topish uchun ruxsat bering. Ruxsatsiz ham manzilni qidirib yoki xaritani surib tanlash mumkin.', [
+          { text: 'Yopish', style: 'cancel' }, { text: 'Sozlamalar', onPress: () => void Linking.openSettings() },
+        ]);
+      }
+      const cur = await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        new Promise<null>((r) => { setTimeout(() => r(null), 8000); }),
+      ]);
+      if (!cur) throw new Error('vaqt tugadi');
+      const p = { lat: cur.coords.latitude, lng: cur.coords.longitude };
+      setHere(p);
+      map.current?.center(p, 17);
+    } catch {
+      Alert.alert('Joylashuv aniqlanmadi', 'Telefonda GPS (Joylashuv) yoqilganini tekshiring.');
+    }
+  };
+
   const loadCars = useCallback(async (p: LatLng) => {
     try {
       setCars(await api<NearbyCars>('/drivers/nearby', { query: p }));
@@ -128,15 +153,18 @@ export default function TaxiBook() {
     }
   }, [stage, loadCars]);
 
-  const pinAddress = pin?.address || (pin ? `${pin.p.lat.toFixed(5)}, ${pin.p.lng.toFixed(5)}` : '');
-  const currentPickup = (): Place | null => (pin && !pin.busy ? { ...pin.p, address: pinAddress } : pickup);
+  // Qidiruvdan tanlangan joy ustida turgan bo'lsak — o'sha nom qoladi (xarita bergan uy raqamiga almashmaydi)
+  const picked = stage === 'pickup' && pickup && pin && km(pickup, pin.p) < 0.03 ? pickup : null;
+  const pinAddress = picked?.address || pin?.address || (pin ? `${pin.p.lat.toFixed(5)}, ${pin.p.lng.toFixed(5)}` : '');
+  // Manzil nomi hali yuklanayotgan bo'lsa ham pin turgan nuqta olinadi — eski nuqta emas
+  const currentPickup = (): Place | null => picked ?? (pin ? { ...pin.p, address: pinAddress } : pickup);
 
   const estimate = async (a: Place, b: Place) => {
     const my = ++estSeq.current;
     setEst(null);
     setEstBusy(true);
     setError(null);
-    setTimeout(() => map.current?.fit(470), 350);
+    setTimeout(() => map.current?.fit(Math.round(winH * 0.6)), 350);
     try {
       const r = await api<Est>('/maps/estimate', {
         method: 'POST', body: { from_lat: a.lat, from_lng: a.lng, to_lat: b.lat, to_lng: b.lng },
@@ -256,6 +284,13 @@ export default function TaxiBook() {
       void qc.invalidateQueries({ queryKey: qk.activeOrder });
       router.replace({ pathname: '/ride/[id]', params: { id: String(o.id) } });
     } catch (e) {
+      // Faol buyurtma bor (masalan, Telegram'dan berilgan) — o'shani ochamiz
+      const active = e instanceof ApiError && e.status === 409 ? await api<TaxiOrder | null>('/orders/active').catch(() => null) : null;
+      if (active) {
+        void qc.invalidateQueries({ queryKey: qk.activeOrder });
+        Alert.alert('Faol buyurtmangiz bor', 'Avval shu safarni yakunlang yoki bekor qiling.');
+        return router.replace({ pathname: '/ride/[id]', params: { id: String(active.id) } });
+      }
       setError(e instanceof Error ? e.message : 'Buyurtma yuborilmadi');
     } finally {
       setSending(false);
@@ -308,13 +343,15 @@ export default function TaxiBook() {
         <View style={{ width: 48 }} />
       </SafeAreaView>
 
-      {here && pinMode ? (
-        <MapFab icon="locate" onPress={() => map.current?.center(here, 17)}
+      {pinMode ? (
+        <MapFab icon="locate" onPress={() => void locate()}
           style={[s.locate, { bottom: sheetH + 12 }]} />
       ) : null}
 
+      {/* Klaviatura ochilsa varaq ustiga ko'tariladi */}
+      <KeyboardAvoidingView behavior="padding" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]} pointerEvents="box-none">
       <View onLayout={(e) => setSheetH(Math.round(e.nativeEvent.layout.height))}
-        style={[s.sheet, { backgroundColor: t.sheet, paddingBottom: 20 + insets.bottom, maxHeight: Math.round(winH * (stage === 'confirm' ? 0.56 : 0.5)) }]}>
+        style={[s.sheet, { backgroundColor: t.sheet, paddingBottom: 20 + insets.bottom, maxHeight: Math.round(winH * (stage === 'confirm' ? 0.62 : 0.54)) }]}>
         <Grabber />
 
         {stage === 'pickup' ? (
@@ -337,17 +374,13 @@ export default function TaxiBook() {
               <>
                 <RouteCard from={pinAddress || 'Olib ketish joyi'} to={dropoff.address}
                   right={<Pressable onPress={() => setSearch('dropoff')} style={[s.roundBtn, { backgroundColor: t.card }]}><Icon n="search" size={18} /></Pressable>} />
-                <BigButton title="Davom etish" disabled={!pin || pin.busy || moving} onPress={() => goConfirm(dropoff)} />
+                <BigButton title="Davom etish" disabled={!pin || moving} onPress={() => goConfirm(dropoff)} />
               </>
             ) : (
               <>
                 <Pressable onPress={() => setSearch('dropoff')} style={[s.where, { backgroundColor: t.fill }]}>
                   <Icon n="search" size={22} color={t.text} />
                   <Text style={[s.whereText, { color: t.text }]}>Manzilni kiriting</Text>
-                  <View style={[s.now, { backgroundColor: t.card }]}>
-                    <Icon n="clock" size={16} color={t.text} />
-                    <Text style={[s.nowText, { color: t.text }]}>Hozir</Text>
-                  </View>
                 </Pressable>
 
                 <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -377,23 +410,26 @@ export default function TaxiBook() {
             <Pressable onPress={() => setSearch('dropoff')} style={[s.where, { backgroundColor: t.fill }]}>
               <PointMark kind="to" size={22} />
               <View style={[s.addrRow, { flex: 1 }]}>
-                {pin?.busy || moving ? <ActivityIndicator size="small" color={t.primary} /> : (
+                {pin?.busy || moving ? <ActivityIndicator size="small" color={t.primaryInk} /> : (
                   <Text numberOfLines={1} style={[s.whereText, { color: t.text }]}>{pinAddress || 'Xaritani suring'}</Text>
                 )}
               </View>
               <Icon n="search" size={20} color={t.muted} />
             </Pressable>
+            <ErrorNote error={error} />
             <BigButton title="Shu yerga" disabled={!pin || pin.busy || moving}
               onPress={() => pin && goConfirm({ ...pin.p, address: pinAddress }, pickup)} />
           </View>
         ) : null}
 
         {stage === 'confirm' && pickup && dropoff ? (
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: 14, flexShrink: 1 }}>
+            {/* Kichik ekranda tarkib suriladi, "Buyurtma berish" doim ko'rinadi */}
+            <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <RouteCard from={pickup.address} to={dropoff.address}
               right={<Pressable onPress={() => setSearch('dropoff')} style={[s.roundBtn, { backgroundColor: t.card }]}><Icon n="search" size={18} /></Pressable>} />
 
-            {estBusy && !tariffs.length ? <ActivityIndicator color={t.primary} style={{ marginVertical: 24 }} /> : null}
+            {estBusy && !tariffs.length ? <ActivityIndicator color={t.primaryInk} style={{ marginVertical: 24 }} /> : null}
             {/* Tariflar yonma-yon: chapga-o'ngga suriladi */}
             <ScrollView horizontal contentContainerStyle={{ gap: 8, paddingRight: 4 }} showsHorizontalScrollIndicator={false}
               style={{ marginHorizontal: -20, flexGrow: 0 }}>
@@ -416,12 +452,12 @@ export default function TaxiBook() {
             </ScrollView>
             {chosen?.description ? <Text style={[s.tariffMeta, { color: t.muted, marginTop: -6 }]} numberOfLines={1}>{chosen.name}: {chosen.description}</Text> : null}
 
-            <Pressable onPress={() => setPayOpen(true)}
+            <Pressable onPress={payMethods.length > 1 ? () => setPayOpen(true) : undefined}
               style={[s.payRow, { borderColor: t.line, backgroundColor: t.card }]}>
               <PayTile id={pay} size={28} />
               <Text style={[s.payText, { color: t.text }]}>{payTitle(pay)}</Text>
-              <Text style={[s.payHint, { color: t.muted }]}>o‘zgartirish</Text>
-              <Icon n="next" size={16} color={t.muted} />
+              <Text style={[s.payHint, { color: t.muted }]}>{payMethods.length > 1 ? 'o‘zgartirish' : 'safar oxirida'}</Text>
+              {payMethods.length > 1 ? <Icon n="next" size={16} color={t.muted} /> : null}
             </Pressable>
             <View style={[s.payRow, { borderColor: t.line, backgroundColor: t.card }]}>
               <Icon n="chat" size={18} color={t.muted} />
@@ -429,12 +465,16 @@ export default function TaxiBook() {
                 placeholder="Haydovchiga izoh (ixtiyoriy)" placeholderTextColor={t.faint}
                 style={[s.payText, { color: t.text, fontFamily: font.medium, paddingVertical: 0 }]} />
             </View>
+            </ScrollView>
             <ErrorNote error={error} />
-            <BigButton title={price ? `Buyurtma berish · ${money(price)}` : 'Buyurtma berish'} loading={sending}
-              disabled={estBusy || !price} onPress={submit} />
+            {!est && !estBusy ? (
+              <BigButton title="Narxni qayta hisoblash" onPress={() => void estimate(pickup, dropoff)} />
+            ) : <BigButton title={price ? `Buyurtma berish · ${money(price)}` : 'Buyurtma berish'} loading={sending}
+              disabled={estBusy || !price} onPress={submit} />}
           </View>
         ) : null}
       </View>
+      </KeyboardAvoidingView>
 
       <PaySheet visible={payOpen} value={pay} onPick={setPay} onClose={() => setPayOpen(false)} />
 
@@ -516,7 +556,7 @@ const s = StyleSheet.create({
   pinLeg: { width: 3, height: 14, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },
   pinShadow: { width: 10, height: 4, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.3)', marginTop: -24 },
   sheet: {
-    position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28,
+    flexShrink: 1, borderTopLeftRadius: 28, borderTopRightRadius: 28,
     paddingHorizontal: 20, paddingTop: 12, elevation: 16, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 24,
   },
   hello: { fontFamily: font.medium, fontSize: 14 },
@@ -526,8 +566,6 @@ const s = StyleSheet.create({
   toDot: { width: 10, height: 10, borderRadius: 2 },
   where: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingLeft: 16, paddingRight: 8, height: 56 },
   whereText: { flex: 1, fontFamily: font.semibold, fontSize: 17 },
-  now: { height: 40, paddingHorizontal: 12, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  nowText: { fontFamily: font.semibold, fontSize: 14 },
   saved: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderWidth: 1, borderRadius: 16 },
   savedTitle: { fontFamily: font.bold, fontSize: 15 },
   savedSub: { fontFamily: font.medium, fontSize: 13 },

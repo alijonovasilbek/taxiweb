@@ -5,7 +5,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../api/client';
@@ -71,13 +71,14 @@ export function CancelSheet({ role, visible, onClose, onConfirm, note }: {
 
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.backdrop}>
+      <KeyboardAvoidingView behavior="padding" style={s.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <SafeAreaView edges={['bottom']} style={[s.sheet, { backgroundColor: t.sheet }]}>
           <Grabber />
           <Text style={[s.title, { color: t.text }]}>Nega bekor qilyapsiz?</Text>
           {note ? <Text style={[s.note, { color: t.muted }]}>{note}</Text> : null}
-          <View style={{ gap: 8 }}>
+          <ScrollView style={{ flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
             {list.map((r) => {
               const on = r.code === code;
               return (
@@ -90,7 +91,7 @@ export function CancelSheet({ role, visible, onClose, onConfirm, note }: {
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
           {code === 'other' ? (
             <TextInput value={text} onChangeText={setText} placeholder="Qisqacha yozing (ixtiyoriy)" placeholderTextColor={t.faint}
               maxLength={200} style={[s.input, { backgroundColor: t.fill, color: t.text }]} />
@@ -108,7 +109,7 @@ export function CancelSheet({ role, visible, onClose, onConfirm, note }: {
 
 const s = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' },
-  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingTop: 12, gap: 14 },
+  sheet: { flexShrink: 1, maxHeight: '88%', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingTop: 12, gap: 14 },
   title: { fontFamily: font.heavy, fontSize: 22, letterSpacing: -0.4 },
   note: { fontFamily: font.medium, fontSize: 14, marginTop: -6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 52, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1.5 },

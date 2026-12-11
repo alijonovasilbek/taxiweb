@@ -76,16 +76,24 @@ export default function Home() {
           <Text style={[s.greet, { color: t.muted }]}>{greet}, {data?.user.first_name ?? '…'}</Text>
           <T kind="title">{data?.taxi ? 'Daromad' : 'Bosh sahifa'}</T>
         </View>
+        <Pressable onPress={() => router.push('/notifications')} hitSlop={6} accessibilityLabel="Bildirishnomalar"
+          style={[s.bell, { borderColor: t.line, backgroundColor: t.card }]}>
+          <Icon n="bell" size={20} />
+          {data?.unread_notifications ? (
+            <View style={[s.bellBadge, { backgroundColor: t.primary, borderColor: t.bg }]}>
+              <Text style={s.bellText}>{data.unread_notifications > 9 ? '9+' : data.unread_notifications}</Text>
+            </View>
+          ) : null}
+        </Pressable>
         <Pressable onPress={() => setShow(!show)} hitSlop={6} accessibilityLabel={show ? 'Daromadni yashirish' : "Daromadni ko'rsatish"}
-          style={[s.period, { borderColor: t.line, backgroundColor: t.card }]}>
+          style={[s.bell, { borderColor: t.line, backgroundColor: t.card }]}>
           <Icon n={show ? 'eyeOff' : 'eye'} size={18} color={t.text} />
-          <Text style={[s.periodText, { color: t.text }]}>{show ? 'Yashirish' : "Ko'rsatish"}</Text>
         </Pressable>
       </View>
 
       {data?.taxi && earn.data ? <EarningsCard e={earn.data} cash={cash} /> : (
         <View style={[s.dark, { backgroundColor: t.ink }]}>
-          <Text style={s.darkLabel}>Bugungi daromad</Text>
+          <Text style={[s.darkLabel, { color: t.scheme === 'dark' ? '#5f5f5f' : '#cfcfcf' }]}>Bugungi daromad</Text>
           <Text style={[s.darkValue, { color: t.onInk }]}>{cash(data?.earnings_today)}</Text>
         </View>
       )}
@@ -169,6 +177,7 @@ export default function Home() {
               icon={j.service_type === 'equipment' ? 'equipment' : 'truck'}
               title={j.title || SERVICE_NAMES[j.service_type] || "So'rov"}
               subtitle={j.from_address}
+              onPress={() => router.push({ pathname: '/request/[id]', params: { id: String(j.id) } })}
               right={<Badge text={j.status === 'in_progress' ? 'Jarayonda' : 'Tanlangan'} tone={j.status === 'in_progress' ? 'green' : 'orange'} />}
             />
           ))}
@@ -191,6 +200,7 @@ export default function Home() {
               icon="carpool"
               title={`${tr.from_address} → ${tr.to_address}`}
               subtitle={`${new Date(tr.departure_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · bo'sh joy: ${tr.seats_available}/${tr.seats_total}`}
+              onPress={() => router.push({ pathname: '/trip/[id]', params: { id: String(tr.id) } })}
               right={tr.pending_bookings ? <Badge text={`${tr.pending_bookings} bron`} tone="orange" /> : undefined}
             />
           ))}
@@ -224,12 +234,6 @@ export default function Home() {
         </Card>
       ) : null}
 
-      {data && data.unread_notifications > 0 ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-          <Icon n="bell" size={16} color={t.muted} />
-          <T kind="small">O'qilmagan bildirishnomalar: {data.unread_notifications}</T>
-        </View>
-      ) : null}
     </Screen>
   );
 }
@@ -277,8 +281,9 @@ function MiniStat({ label, value }: { label: string; value: string }) {
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   greet: { fontFamily: font.medium, fontSize: 14 },
-  period: { height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  periodText: { fontFamily: font.semibold, fontSize: 14 },
+  bell: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  bellBadge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, borderWidth: 2, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  bellText: { color: '#fff', fontFamily: font.heavy, fontSize: 11 },
   dark: { borderRadius: 24, padding: 20, gap: 18 },
   darkLabel: { fontFamily: font.medium, fontSize: 14, color: '#cfcfcf' },
   darkValue: { fontFamily: font.heavy, fontSize: 38, letterSpacing: -1.2 },

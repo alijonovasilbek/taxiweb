@@ -43,18 +43,20 @@ export function Input({ value, onChangeText, placeholder, keyboardType, multilin
 }
 
 /** Gorizontal tanlov "chip"lari */
-export function Chips<V extends string | number>({ items, value, onChange }: {
+export function Chips<V extends string | number>({ items, value, onChange, pad = 0 }: {
   items: { value: V; label: string }[]; value: V | null; onChange: (v: V) => void;
+  /** ekran chetigacha suriladigan qatorda yon bo'shliq */ pad?: number;
 }) {
   const t = useTheme();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: pad }} keyboardShouldPersistTaps="handled">
       {items.map((it) => {
         const on = it.value === value;
         return (
           <Pressable
             key={String(it.value)}
             onPress={() => onChange(it.value)}
+            accessibilityState={{ selected: on }}
             style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.line }}
           >
             <T style={{ fontFamily: font.semibold, color: on ? t.onPrimary : t.text }}>{it.label}</T>
@@ -72,7 +74,7 @@ export function Stepper({ value, onChange, min = 1, max = 50 }: { value: number;
       onPress={() => !off && onChange(next)}
       style={{ width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: off ? t.fill : t.primarySoft }}
     >
-      <T style={{ fontFamily: font.heavy, fontSize: 22, color: off ? t.faint : t.primary }}>{label}</T>
+      <T style={{ fontFamily: font.heavy, fontSize: 22, color: off ? t.faint : t.primaryInk }}>{label}</T>
     </Pressable>
   );
   return (

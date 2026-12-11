@@ -8,13 +8,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SECTIONS, useCategories, useMerchants, useSection, type Merchant } from '../../../api/market';
+import { openText, SECTIONS, useCategories, useMerchants, useSection, type Merchant } from '../../../api/market';
 import { DEFAULT_CENTER } from '../../../config';
 import { AutoBadges } from '../../../components/AutoBadges';
 import { MapView, type MapHandle, type MapMarker } from '../../../components/MapView';
 import { myLocation } from '../../../components/PlacePicker';
 import { Thumb } from '../../../components/Thumb';
-import { Badge, Icon, money, T, TAB_SPACE } from '../../../components/ui';
+import { Badge, Icon, LoadState, money, T, TAB_SPACE } from '../../../components/ui';
 import { font, useTheme } from '../../../theme';
 
 export default function MarketMap() {
@@ -51,7 +51,7 @@ export default function MarketMap() {
     map.current?.center({ lat: m.lat, lng: m.lng }, 16);
   };
 
-  if (here.isLoading) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (here.isLoading) return <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center' }}><LoadState /></View>;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <MapView ref={map} initial={here.data ?? DEFAULT_CENTER} markers={markers}
@@ -60,7 +60,7 @@ export default function MarketMap() {
 
       <View style={[s.top, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">
         <View style={[s.titleBox, { backgroundColor: t.card, borderColor: t.line }]}>
-          <Icon n="map" size={18} color={t.primary} />
+          <Icon n="map" size={18} color={t.primaryInk} />
           <Text style={[s.title, { color: t.text }]}>{S.mapTitle}</Text>
           <T kind="small">{list.length} ta</T>
         </View>
@@ -80,7 +80,7 @@ export default function MarketMap() {
       <View style={[s.bottom, { bottom: TAB_SPACE + Math.max(insets.bottom, 12) - 8 }]} pointerEvents="box-none">
         <Pressable onPress={() => { if (here.data) map.current?.center(here.data, 15); else void here.refetch(); }}
           style={[s.me, { backgroundColor: t.card, borderColor: t.line }]}>
-          <Icon n="locate" size={22} color={t.primary} />
+          <Icon n="locate" size={22} color={t.primaryInk} />
         </Pressable>
         {shop ? (
           <Pressable onPress={() => router.push(section === 'resort'
@@ -99,7 +99,7 @@ export default function MarketMap() {
                 </View>
               ) : section === 'auto' ? <AutoBadges m={shop} /> : (
                 <View style={{ flexDirection: 'row', gap: 6 }}>
-                  <Badge text={shop.open_now ? 'Ochiq' : 'Yopiq'} tone={shop.open_now ? 'green' : 'neutral'} />
+                  <Badge text={openText(shop)} tone={shop.open_now ? 'green' : 'neutral'} />
                   {shop.platform_delivery || shop.own_delivery ? <Badge text="Yetkazadi" tone="brand" /> : null}
                 </View>
               )}
@@ -120,7 +120,8 @@ export default function MarketMap() {
           </ScrollView>
         ) : (
           <View style={[s.card, { backgroundColor: t.card, borderColor: t.line }]}>
-            <T kind="muted">{shops.isLoading ? 'Yuklanmoqda…' : S.empty}</T>
+            <T kind="muted" style={{ flex: 1 }}>{shops.isLoading ? 'Yuklanmoqda…' : shops.error ? 'Yuklab bo‘lmadi — internetni tekshiring' : S.empty}</T>
+            {shops.error ? <Pressable onPress={() => void shops.refetch()} hitSlop={10} accessibilityLabel="Qayta urinish"><Icon n="refresh" size={22} color={t.primaryInk} /></Pressable> : null}
           </View>
         )}
       </View>

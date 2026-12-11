@@ -7,7 +7,7 @@ import { qk, tripKeys, useMyVehicles } from '../../api/hooks';
 import { Chips, Field, Input, Stepper } from '../../components/form';
 import { PlacePicker, type Place } from '../../components/PlacePicker';
 import { SeatLegend, SeatMap, layoutRows, type SeatLayout } from '../../components/SeatMap';
-import { BackHeader, Button, Card, Empty, ErrorNote, Screen, T, money } from '../../components/ui';
+import { BackHeader, Button, Card, Empty, ErrorNote, LoadScreen, Screen, T, money } from '../../components/ui';
 import { CARPOOL_CATEGORIES, CATEGORY_NAMES } from '../../lib/catalog';
 
 const DAY_LABELS = ['Bugun', 'Ertaga', 'Indinga'];
@@ -23,6 +23,15 @@ function dayOptions() {
   return out;
 }
 
+const two = (n: number) => String(n).padStart(2, '0');
+/** Bugun — hozirgi soatdan; boshqa kunlar — tongdan boshlab (tungi soatlar oxirida) */
+function hourOptions(day: number) {
+  const first = day === 0 ? new Date().getHours() : 5;
+  const hours = Array.from({ length: 24 - first }, (_, i) => first + i);
+  if (day > 0) hours.push(0, 1, 2, 3, 4);
+  return hours.map((h) => ({ value: h, label: two(h) }));
+}
+
 /** Yangi po'puti qatnovi (backend POST /carpool/trips) */
 export default function NewTrip() {
   const router = useRouter();
@@ -35,8 +44,15 @@ export default function NewTrip() {
   const [vehicleId, setVehicleId] = useState<number | null>(null);
   const [from, setFrom] = useState<Place | null>(null);
   const [to, setTo] = useState<Place | null>(null);
-  const [day, setDay] = useState(0);
-  const [time, setTime] = useState('08:00');
+  // Sukut: bugun keyingi butun soat; kech bo'lsa — ertaga 08:00
+  const [day, setDay] = useState(() => (new Date().getHours() >= 22 ? 1 : 0));
+  const [hour, setHour] = useState(() => (new Date().getHours() >= 22 ? 8 : new Date().getHours() + 1));
+  const [minute, setMinute] = useState(0);
+  const pickDay = (d: number) => {
+    setDay(d);
+    if (d === 0 && hour <= new Date().getHours()) setHour(Math.min(23, new Date().getHours() + 1));
+    else if (d > 0 && day === 0) setHour(8);
+  };
   const [seats, setSeats] = useState(3);
   const [price, setPrice] = useState('');
   const [suggested, setSuggested] = useState<number | null>(null);
@@ -76,17 +92,15 @@ export default function NewTrip() {
 
   const submit = async () => {
     setError(null);
-    const m = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
     if (!vehicle) return setError('Tasdiqlangan transport tanlang');
     if (!from || !to) return setError("Qayerdan va qayerga tanlang");
-    if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return setError('Vaqtni SS:DD ko‘rinishida yozing (masalan 08:30)');
     const p = Number(price.replace(/\s/g, '')) || suggested || 0;
     if (p <= 0) return setError("Bir o'rin narxini kiriting");
     const fp = Number(frontPrice.replace(/\s/g, '')) || null;
     if (layout && openSeats < 1) return setError("Kamida bitta o'rindiq ochiq bo'lsin");
     const dep = new Date();
     dep.setDate(dep.getDate() + day);
-    dep.setHours(Number(m[1]), Number(m[2]), 0, 0);
+    dep.setHours(hour, minute, 0, 0);
     if (isPast(dep)) return setError("Jo'nash vaqti o'tib ketgan");
     setBusy(true);
     try {
@@ -108,7 +122,8 @@ export default function NewTrip() {
     }
   };
 
-  if (vehicles.data && !usable.length) {
+  if (!vehicles.data) return <LoadScreen title="Yangi qatnov" onBack={() => router.back()} error={vehicles.error} busy={vehicles.isFetching} onRetry={() => void vehicles.refetch()} />;
+  if (!usable.length) {
     return (
       <Screen>
         <BackHeader title="Yangi qatnov" onBack={() => router.back()} />
@@ -137,10 +152,11 @@ export default function NewTrip() {
       <PlacePicker label="Qayerdan" value={from} onChange={setFrom} />
       <PlacePicker label="Qayerga" value={to} onChange={setTo} />
       <Field label="Kun">
-        <Chips items={dayOptions()} value={day} onChange={setDay} />
+        <Chips items={dayOptions()} value={day} onChange={pickDay} />
       </Field>
-      <Field label="Jo'nash vaqti" hint="24 soatlik: 07:30, 18:00">
-        <Input value={time} onChangeText={setTime} keyboardType="numbers-and-punctuation" maxLength={5} />
+      <Field label={`Jo'nash vaqti: ${two(hour)}:${two(minute)}`}>
+        <Chips items={hourOptions(day)} value={hour} onChange={setHour} />
+        <Chips items={[0, 10, 20, 30, 40, 50].map((m) => ({ value: m, label: `:${two(m)}` }))} value={minute} onChange={setMinute} />
       </Field>
       {layouts.data ? (
         <Field label="O'rindiqlar sxemasi" hint={layout ? "O'rindiqni bossangiz yopiladi (o'z odamingiz yoki yuk uchun)" : undefined}>
@@ -163,11 +179,11 @@ export default function NewTrip() {
         </Field>
       )}
       <Field label={layout ? "Orqa o'rindiq narxi (so'm)" : "Bir o'rin narxi (so'm)"} hint={suggested ? `Tavsiya: ${money(suggested)}` : undefined}>
-        <Input value={price} onChangeText={setPrice} keyboardType="number-pad" placeholder={suggested ? String(suggested) : '20000'} maxLength={9} />
+        <Input value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={suggested ? String(suggested) : '20000'} maxLength={9} />
       </Field>
       {layout ? (
         <Field label="Old o'rindiq narxi (ixtiyoriy)" hint="Bo'sh qoldirsangiz, old o'rindiq ham orqa narxida">
-          <Input value={frontPrice} onChangeText={setFrontPrice} keyboardType="number-pad" placeholder="Masalan 30000" maxLength={9} />
+          <Input value={frontPrice} onChangeText={(v) => setFrontPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="Masalan 30000" maxLength={9} />
         </Field>
       ) : null}
       <Field label="Izoh (ixtiyoriy)">

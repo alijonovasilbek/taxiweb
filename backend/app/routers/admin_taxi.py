@@ -196,7 +196,7 @@ async def admin_complete_order(order_id: int, admin=Depends(get_admin_user), con
         raise HTTPException(404, "Buyurtma topilmadi")
     if row["status"] not in ON_RIDE or not row["driver_id"]:
         raise HTTPException(409, "Faqat haydovchi qabul qilgan safarni yakunlash mumkin")
-    await complete_order(conn, order_id, row["driver_id"])
+    await complete_order(conn, order_id, row["driver_id"], ON_RIDE)
     return await _order(conn, order_id)
 
 

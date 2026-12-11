@@ -5,7 +5,7 @@ import { RefreshControl, View } from 'react-native';
 
 import { api } from '../api/client';
 import { qk, useNotifications, type Notification } from '../api/hooks';
-import { BackHeader, Button, Card, Empty, Screen, T } from '../components/ui';
+import { BackHeader, Card, Empty, LoadState, Screen, T } from '../components/ui';
 import { fmtDateTime } from '../lib/format';
 import { notifyHref } from '../lib/notifyLink';
 import { useTheme } from '../theme';
@@ -33,10 +33,10 @@ export default function Notifications() {
   return (
     <Screen refresh={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} colors={[t.primary]} />}>
       <BackHeader title="Bildirishnomalar" onBack={() => router.back()} />
-      {list.isError ? <Button title="Qayta yuklash" kind="secondary" onPress={() => list.refetch()} /> : null}
-      {!items.length && !list.isLoading ? <Empty icon="bell" title="Bildirishnomalar yo'q" /> : null}
+      {!list.data ? <LoadState error={list.error} busy={list.isFetching} onRetry={() => void list.refetch()} /> : null}
+      {list.data?.length === 0 ? <Empty icon="bell" title="Bildirishnomalar yo'q" /> : null}
       {items.map((n) => (
-        <Card key={n.id} onPress={() => open(n)} style={!n.is_read ? { borderLeftWidth: 4, borderLeftColor: t.primary } : undefined}>
+        <Card key={n.id} onPress={notifyHref(n.data, n.type) ? () => open(n) : undefined} style={!n.is_read ? { borderLeftWidth: 4, borderLeftColor: t.primary } : undefined}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <T kind="h2" style={{ flex: 1, fontSize: 16 }}>{n.title}</T>
             <T kind="small">{fmtDateTime(n.created_at)}</T>

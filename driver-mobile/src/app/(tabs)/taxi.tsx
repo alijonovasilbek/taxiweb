@@ -5,16 +5,16 @@
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { api } from '../../api/client';
+import { api, ApiError } from '../../api/client';
 import { qk, useDriverActive, useProviderHome, type TaxiOrder } from '../../api/hooks';
 import { CancelSheet } from '../../components/CancelSheet';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../../components/MapView';
-import { Avatar, Button, Card, Empty, ErrorNote, Icon, IconTile, MapFab, RouteCard, Screen, T, TAB_SPACE, money } from '../../components/ui';
+import { Avatar, Button, Card, Empty, ErrorNote, Icon, IconTile, MapFab, RouteCard, Screen, SwipeButton, T, TAB_SPACE, money } from '../../components/ui';
 import { BOT_URL } from '../../config';
 import { balanceKey, useBalance } from '../../lib/balance';
 import { useChatUnread } from '../../lib/chat';
@@ -43,6 +43,7 @@ export default function Taxi() {
   const [cardH, setCardH] = useState(0);
   const [toggling, setToggling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noGps, setNoGps] = useState(false);
   const [finished, setFinished] = useState<TaxiOrder | null>(null);
 
   const taxi = home.data?.taxi;
@@ -56,12 +57,15 @@ export default function Taxi() {
 
   // Xaritadagi o'z joylashuvim (faqat ekran ochiq paytda; serverga yuborish — fon vazifasida)
   const centered = useRef(false);
-  useEffect(() => {
+  // Ekranga har qaytilganda: ruxsat sozlamalardan berilgan bo'lishi mumkin
+  useFocusEffect(useCallback(() => {
     let sub: Location.LocationSubscription | null = null;
     let dead = false;
     (async () => {
       const perm = await Location.getForegroundPermissionsAsync();
-      if (perm.status !== 'granted' || dead) return;
+      if (dead) return;
+      setNoGps(perm.status !== 'granted');
+      if (perm.status !== 'granted') return;
       const last = await Location.getLastKnownPositionAsync();
       if (last && !dead) setHere({ lat: last.coords.latitude, lng: last.coords.longitude });
       sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.Balanced, distanceInterval: 15, timeInterval: 5000 },
@@ -72,7 +76,7 @@ export default function Taxi() {
       dead = true;
       sub?.remove();
     };
-  }, []);
+  }, []));
   useEffect(() => {
     if (here && !centered.current && !order) {
       centered.current = true;
@@ -158,8 +162,13 @@ export default function Taxi() {
       <MapView ref={map} initial={here} markers={markers} route={route} />
 
       <SafeAreaView edges={['top']} style={s.topBar} pointerEvents="box-none">
-        <Pressable onPress={() => !toggling && !order && toggle(!online)} style={[s.pill, { backgroundColor: t.card }]}>
-          {toggling ? <ActivityIndicator size="small" color={t.primary} /> : (
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: online, disabled: toggling }}
+          onPress={() => {
+            if (toggling) return;
+            if (order) return Alert.alert('Safar davom etmoqda', "Oflayn bo'lish uchun avval joriy buyurtmani yakunlang.");
+            void toggle(!online);
+          }} style={[s.pill, { backgroundColor: t.card }]}>
+          {toggling ? <ActivityIndicator size="small" color={t.primaryInk} /> : (
             <View style={[s.switch, { backgroundColor: online ? t.green : t.grabber }]}>
               <View style={[s.knob, online ? { right: 3 } : { left: 3 }]} />
             </View>
@@ -169,7 +178,7 @@ export default function Taxi() {
         {/* Daromad bu yerda ko'rsatilmaydi — ekran yo'lovchiga ko'rinadi; faqat reyting */}
         {taxi ? (
           <View style={[s.pill, { backgroundColor: t.card, paddingLeft: 14 }]}>
-            <Icon n="star" filled size={16} color={t.primary} />
+            <Icon n="star" filled size={16} color={t.primaryInk} />
             <Text style={[s.pillText, { color: t.text }]}>{Number(taxi.rating || 5).toFixed(1).replace('.', ',')}</Text>
           </View>
         ) : null}
@@ -215,6 +224,11 @@ export default function Taxi() {
                 </Text>
                 <Icon n="next" size={16} color={t.muted} />
               </Pressable>
+              {noGps ? (
+                <Pressable onPress={() => router.push('/permissions')} style={[s.block, { backgroundColor: t.orangeSoft }]}>
+                  <Text style={[s.blockText, { color: t.orangeInk }]}>Joylashuvga ruxsat yo'q — buyurtmalar kelmaydi. Ruxsat berish uchun bosing.</Text>
+                </Pressable>
+              ) : null}
               <ErrorNote error={error} />
               {online ? (
                 <Button title="Oflayn bo'lish" kind="secondary" loading={toggling} onPress={() => toggle(false)} />
@@ -242,11 +256,11 @@ function Radar() {
     const v = Animated.modulo(Animated.add(a, shift), 1);
     return {
       opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }),
-      transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.9] }) }],
+      transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] }) }],
     };
   }), [a]);
   return (
-    <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 48, height: 48, margin: 8, alignItems: 'center', justifyContent: 'center' }}>
       {waves.map((w, i) => <Animated.View key={i} style={[s.wave, { backgroundColor: t.green }, w]} />)}
       <View style={[s.radarCore, { backgroundColor: t.green }]}><Icon n="taxi" size={22} color="#fff" /></View>
     </View>
@@ -273,7 +287,9 @@ function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o
       await api(`/orders/${order.id}/${step.next.path}`, { method: 'PUT' });
       if (step.next.path === 'complete') onDone(order);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Xatolik');
+      // 409 — buyurtma holati allaqachon o'zgargan (masalan, yo'lovchi bekor qilgan): yangi holat qayta yuklanadi
+      if (e instanceof ApiError && e.status === 409) Alert.alert("Buyurtma holati o'zgargan", e.message);
+      else setError(e instanceof Error ? e.message : 'Xatolik');
     } finally {
       setBusy(false);
       onChanged();
@@ -318,10 +334,24 @@ function ActiveRide({ order, onDone, onChanged }: { order: TaxiOrder; onDone: (o
       <RouteCard from={order.pickup_address} to={order.dropoff_address}
         toSub={order.distance_km ? `Safar ${Number(order.distance_km).toFixed(1).replace('.', ',')} km${order.duration_min ? ` · ${order.duration_min} daq` : ''}` : undefined} />
 
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button title="Navigator" kind="secondary" icon="nav" onPress={() => openNavigator(target.lat, target.lng)} style={{ width: 140 }} />
-        {step?.next ? <Button title={step.next.label} loading={busy} onPress={next} style={{ flex: 1 }} /> : null}
-      </View>
+      {order.comment ? (
+        <View style={[s.block, { backgroundColor: t.orangeSoft }]}>
+          <Text style={[s.blockText, { color: t.orangeInk }]}>💬 {order.comment}</Text>
+        </View>
+      ) : null}
+
+      {order.status === 'in_progress' ? (
+        <>
+          <Button title="Navigator" kind="secondary" icon="nav" onPress={() => openNavigator(target.lat, target.lng)} />
+          {/* Surib yakunlanadi: yo'lda tasodifan tegib ketish safarni tugatib qo'ymasin */}
+          <SwipeButton title="Safarni yakunlash" loading={busy} onSwipe={() => void next()} />
+        </>
+      ) : (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button title="Navigator" kind="secondary" icon="nav" onPress={() => openNavigator(target.lat, target.lng)} style={{ width: 140 }} />
+          {step?.next ? <Button title={step.next.label} loading={busy} onPress={next} style={{ flex: 1 }} /> : null}
+        </View>
+      )}
       <ErrorNote error={error} />
       {order.status !== 'in_progress' ? <Button title="Bekor qilish" kind="ghost" onPress={() => setCancelling(true)} style={{ height: 44 }} /> : null}
       <CancelSheet role="driver" visible={cancelling} onClose={() => setCancelling(false)} onConfirm={cancel}
@@ -356,7 +386,7 @@ function RatePassenger({ order, onClose }: { order: TaxiOrder; onClose: () => vo
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {[1, 2, 3, 4, 5].map((n) => (
               <Pressable key={n} onPress={() => rate(n)} hitSlop={4} style={{ padding: 4 }}>
-                <Icon n="star" filled size={36} color={t.primary} />
+                <Icon n="star" filled size={36} color={t.primaryInk} />
               </Pressable>
             ))}
           </View>
@@ -376,7 +406,7 @@ const s = StyleSheet.create({
   switch: { width: 36, height: 22, borderRadius: 11 },
   knob: { position: 'absolute', top: 3, width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff' },
   locate: { position: 'absolute', right: 16 },
-  card: { position: 'absolute', left: 12, right: 12, maxHeight: '62%', borderRadius: 28, padding: 20, elevation: 12,
+  card: { position: 'absolute', left: 12, right: 12, maxHeight: '74%', borderRadius: 28, padding: 20, elevation: 12,
     shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 32, shadowOffset: { width: 0, height: 8 } },
   h: { fontFamily: font.heavy, fontSize: 18 },
   sub: { fontFamily: font.medium, fontSize: 13 },

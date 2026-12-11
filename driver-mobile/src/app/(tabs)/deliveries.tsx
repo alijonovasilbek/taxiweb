@@ -11,8 +11,9 @@ import { RefreshControl, View } from 'react-native';
 import { api } from '../../api/client';
 import { dk, useAvailableDeliveries, useMyDeliveries, type Delivery } from '../../api/market';
 import { Chips } from '../../components/form';
-import { Badge, Button, Card, Empty, ErrorNote, Screen, T, money } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorNote, LoadState, Screen, T, money } from '../../components/ui';
 import { fmtDateTime } from '../../lib/format';
+import { requestLocation } from '../../lib/permissions';
 import { font, useTheme } from '../../theme';
 
 type Tab = 'new' | 'my' | 'history';
@@ -30,6 +31,7 @@ async function here(): Promise<{ lat: number; lng: number } | null> {
 
 export default function Deliveries() {
   const t = useTheme();
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>('new');
   const pos = useQuery({ queryKey: ['courier-here'], queryFn: here, staleTime: 60_000 });
   const avail = useAvailableDeliveries(pos.data ?? null, !pos.isLoading);
@@ -50,7 +52,16 @@ export default function Deliveries() {
         value={tab}
         onChange={setTab}
       />
-      <ErrorNote error={q.error} />
+      {!q.data ? <LoadState error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : null}
+      {tab === 'new' && pos.isFetched && !pos.data ? (
+        <Card style={{ backgroundColor: t.orangeSoft }}>
+          <T color={t.orangeInk}>Joylashuvga ruxsat bersangiz, yaqin do'konlar birinchi chiqadi va mijoz sizni xaritada ko'radi.</T>
+          <Button title="Ruxsat berish" icon="locate" kind="secondary" onPress={async () => {
+            if (await requestLocation() === 'granted') void pos.refetch();
+            else router.push('/permissions');
+          }} />
+        </Card>
+      ) : null}
       {tab === 'new' ? <Available data={avail.data} /> : null}
       {tab === 'my' ? (mine.data?.length ? mine.data.map((d) => <DeliveryCard key={d.id} d={d} />)
         : mine.data ? <Card><Empty icon="basket" title="Faol yetkazish yo'q" text="«Yangi» bo'limidan yetkazishni oling" /></Card> : null) : null}
@@ -106,7 +117,7 @@ function DeliveryCard({ d, canTake, fee }: { d: Delivery; canTake?: boolean; fee
         <Badge text={`#${d.id}`} tone="brand" />
         {d.status_name ? <Badge text={d.status_name} tone={d.status === 'completed' ? 'green' : d.status === 'cancelled' ? 'red' : 'orange'} /> : null}
         <View style={{ flex: 1 }} />
-        <T style={{ fontFamily: font.heavy, fontSize: 18 }} color={t.primary}>{money(d.delivery_fee)}</T>
+        <T style={{ fontFamily: font.heavy, fontSize: 18 }} color={t.primaryInk}>{money(d.delivery_fee)}</T>
       </View>
       <T style={{ fontFamily: font.bold }}>🏪 {d.merchant_name}</T>
       <T kind="small" numberOfLines={1}>{d.merchant_address}{d.to_shop_km != null ? ` · sizdan ${d.to_shop_km} km` : ''}</T>

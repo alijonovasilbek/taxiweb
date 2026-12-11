@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, View } from 'react-native';
+import { Alert, Linking, RefreshControl, View } from 'react-native';
 
 import { api } from '../../api/client';
 import { qk, useRequest } from '../../api/hooks';
-import { Input } from '../../components/form';
-import { BackHeader, Badge, Button, Card, Empty, ErrorNote, Icon, money, Screen, T } from '../../components/ui';
+import { ReviewCard } from '../../components/ReviewCard';
+import { BackHeader, Badge, Button, Card, Empty, ErrorNote, LoadScreen, money, Screen, T } from '../../components/ui';
 import { fmtDateTime, REQUEST_STATUS } from '../../lib/format';
 import { font, useTheme } from '../../theme';
 
@@ -19,9 +19,6 @@ export default function RequestDetail() {
   const r = q.data;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState('');
-  const [reviewed, setReviewed] = useState(false);
 
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -40,20 +37,13 @@ export default function RequestDetail() {
   const confirm = (title: string, fn: () => Promise<unknown>) =>
     Alert.alert(title, '', [{ text: "Yo'q", style: 'cancel' }, { text: 'Ha', onPress: () => void act(fn) }]);
 
-  if (!r) {
-    return (
-      <Screen>
-        <BackHeader title="So'rov" onBack={() => router.back()} />
-        {q.isError ? <ErrorNote error={q.error} /> : <ActivityIndicator color={t.primary} />}
-      </Screen>
-    );
-  }
+  if (!r) return <LoadScreen title="So'rov" onBack={() => router.back()} error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />;
 
   const accepted = (r.offers ?? []).filter((o) => o.status === 'accepted');
   const pending = (r.offers ?? []).filter((o) => o.status === 'pending');
 
   return (
-    <Screen>
+    <Screen refresh={<RefreshControl refreshing={q.isRefetching && !busy} onRefresh={() => void q.refetch()} colors={[t.primary]} />}>
       <BackHeader title={r.service_type === 'cargo' ? 'Yuk tashish' : 'Maxsus texnika'} onBack={() => router.back()} />
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
@@ -66,6 +56,7 @@ export default function RequestDetail() {
           {r.scheduled_at ? fmtDateTime(r.scheduled_at) : 'Imkon qadar tez'}
           {r.budget ? ` · Byudjet: ${money(r.budget)}` : r.estimated_price ? ` · Taxminan ${money(r.estimated_price)}` : ''}
         </T>
+        {r.status === 'completed' && r.final_price ? <T style={{ fontFamily: font.heavy, fontSize: 20 }}>{money(r.final_price)}</T> : null}
         {r.description ? <T kind="muted">{r.description}</T> : null}
       </Card>
 
@@ -77,7 +68,7 @@ export default function RequestDetail() {
               <T style={{ fontFamily: font.bold }}>{o.first_name} {o.last_name || ''}</T>
               <T kind="small">{[o.provider_rating ? `★ ${Number(o.provider_rating).toFixed(1)}` : null, o.vehicle_model, o.vehicle_plate].filter(Boolean).join(' · ')}</T>
             </View>
-            <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(o.price)}</T>
+            <T style={{ fontFamily: font.heavy, color: t.primaryInk }}>{money(o.price)}</T>
           </View>
           {o.provider_phone ? <Button title={o.provider_phone} icon="call" kind="secondary" onPress={() => Linking.openURL(`tel:${o.provider_phone}`)} /> : null}
         </Card>
@@ -100,7 +91,7 @@ export default function RequestDetail() {
                   {o.available_at ? <T kind="small">Kelish vaqti: {fmtDateTime(o.available_at)}</T> : null}
                   {o.message ? <T kind="muted">{o.message}</T> : null}
                 </View>
-                <T style={{ fontFamily: font.heavy, color: t.primary, fontSize: 17 }}>{money(o.price)}</T>
+                <T style={{ fontFamily: font.heavy, color: t.primaryInk, fontSize: 17 }}>{money(o.price)}</T>
               </View>
               <Button title="Tanlash" icon="check" loading={busy}
                 onPress={() => confirm(`${o.first_name} taklifini ${money(o.price)} ga qabul qilasizmi?`,
@@ -115,22 +106,8 @@ export default function RequestDetail() {
           onPress={() => confirm("So'rovni bekor qilasizmi?", () => api(`/requests/${r.id}/cancel`, { method: 'POST', body: {} }))} />
       ) : null}
 
-      {r.status === 'completed' && !reviewed ? (
-        <Card>
-          <T kind="label">Ijrochini baholang</T>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 }}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable key={n} onPress={() => setRating(n)} hitSlop={6}>
-                <Icon n="star" size={34} color={n <= rating ? '#ff9f0a' : t.faint} />
-              </Pressable>
-            ))}
-          </View>
-          <Input value={comment} onChangeText={setComment} placeholder="Izoh (ixtiyoriy)" multiline maxLength={300} />
-          <Button title="Baholash" icon="star" loading={busy} onPress={() => act(async () => {
-            await api('/reviews', { method: 'POST', body: { service_type: r.service_type, ref_id: r.id, rating, comment: comment || null } });
-            setReviewed(true);
-          })} />
-        </Card>
+      {r.status === 'completed' && r.is_client !== false && !r.reviewed ? (
+        <ReviewCard title="Ijrochini baholang" service={r.service_type} refId={r.id} onDone={() => q.refetch()} />
       ) : null}
       <ErrorNote error={error} />
     </Screen>

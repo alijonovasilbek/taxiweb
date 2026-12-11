@@ -232,18 +232,45 @@ async def accept_order(conn: asyncpg.Connection, order_id: int, driver_id: int):
                      f"{driver['car_color']} {driver['car_model']} · {driver['car_number']} yo'lingizga chiqdi")
 
 
-async def complete_order(conn: asyncpg.Connection, order_id: int, driver_id: int):
-    from app.socket_manager import sio
-    row = await conn.fetchrow("SELECT * FROM orders WHERE id=$1 AND driver_id=$2", order_id, driver_id)
-    if not row:
-        return
+# Safar bosqichlari: qaysi holatdan o'tish mumkin, vaqt ustuni, yo'lovchiga boradigan hodisa
+_STEPS = {
+    "driver_arrived": (("accepted",), "arrived_at", "driver_arrived"),
+    "in_progress": (("accepted", "driver_arrived"), "started_at", "ride_started"),
+}
 
-    payment_status = "paid" if row["payment_method"] == "cash" else "pending"
-    await conn.execute(
-        """UPDATE orders SET status='completed', completed_at=NOW(),
-           final_price=estimated_price, payment_status=$3 WHERE id=$1 AND driver_id=$2""",
-        order_id, driver_id, payment_status,
+
+async def advance_order(conn: asyncpg.Connection, order_id: int, driver_id: int, to: str) -> str | None:
+    """"Yetib keldim" / "Boshlash". Yangi holatni qaytaradi (tugma ikki marta bosilsa ham — xato emas);
+    buyurtma bekor qilingan yoki boshqa haydovchida bo'lsa — hozirgi holati yoki None, hech narsa o'zgarmaydi."""
+    from app.services import push
+    from app.socket_manager import sio
+    allowed, column, event = _STEPS[to]
+    passenger = await conn.fetchval(
+        f"""UPDATE orders SET status=$3, {column}=NOW()
+            WHERE id=$1 AND driver_id=$2 AND status::text = ANY($4::text[]) RETURNING passenger_id""",
+        order_id, driver_id, to, list(allowed),
     )
+    if passenger is None:
+        return await conn.fetchval("SELECT status::text FROM orders WHERE id=$1 AND driver_id=$2", order_id, driver_id)
+    await sio.emit(event, {"order_id": order_id}, room=f"passenger:{passenger}")
+    push.client_taxi(passenger, event, order_id)
+    return to
+
+
+async def complete_order(conn: asyncpg.Connection, order_id: int, driver_id: int,
+                         allowed: tuple[str, ...] = ("in_progress",)) -> str | None:
+    """Safarni yakunlaydi; qaytaradi: buyurtmaning holati (None — bu haydovchiniki emas).
+    Holat bitta so'rovda almashadi: ikki marta bosilsa daromad va xizmat haqi ikki marta yozilmaydi."""
+    from app.socket_manager import sio
+    row = await conn.fetchrow(
+        """UPDATE orders SET status='completed', completed_at=NOW(), final_price=estimated_price,
+                  payment_status=CASE WHEN payment_method='cash' OR payment_status='paid' THEN 'paid' ELSE 'pending' END
+           WHERE id=$1 AND driver_id=$2 AND status::text = ANY($3::text[]) RETURNING *""",
+        order_id, driver_id, list(allowed),
+    )
+    if not row:
+        return await conn.fetchval("SELECT status::text FROM orders WHERE id=$1 AND driver_id=$2", order_id, driver_id)
+
     await conn.execute(
         """UPDATE drivers SET is_on_ride=false, total_rides=total_rides+1,
            total_earnings=total_earnings+$2 WHERE id=$1""",
@@ -269,3 +296,4 @@ async def complete_order(conn: asyncpg.Connection, order_id: int, driver_id: int
         {"order_id": order_id, "final_price": float(row["estimated_price"])},
         room=f"driver:{driver_id}",
     )
+    return "completed"

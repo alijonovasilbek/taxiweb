@@ -3,7 +3,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, Animated, KeyboardAvoidingView, PanResponder, Pressable, ScrollView, StyleSheet, Text, View,
   type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
@@ -171,6 +171,8 @@ export function Screen({ children, scroll = true, edges = ['top'], padded = true
   const inner = padded ? { padding: 16, paddingTop: 20, paddingBottom: 32 + TAB_SPACE, gap: 12 } : undefined;
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.bg }}>
+      {/* Android oynasi klaviatura uchun torayib bermaydi (edge-to-edge) — joyni o'zimiz ochamiz */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       {scroll ? (
         <ScrollView contentContainerStyle={inner} refreshControl={refresh as any} keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
@@ -179,6 +181,7 @@ export function Screen({ children, scroll = true, edges = ['top'], padded = true
       ) : (
         <View style={[{ flex: 1 }, inner]}>{children}</View>
       )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -202,7 +205,7 @@ export function Button({ title, onPress, kind = 'primary', loading, disabled, ic
 }) {
   const t = useTheme();
   const bg = { primary: t.primary, secondary: t.card, danger: t.redSoft, ghost: 'transparent', dark: t.ink }[kind];
-  const fg = { primary: t.onPrimary, secondary: t.text, danger: t.redInk, ghost: t.primary, dark: t.onInk }[kind];
+  const fg = { primary: t.onPrimary, secondary: t.text, danger: t.redInk, ghost: t.primaryInk, dark: t.onInk }[kind];
   const off = disabled || loading;
   return (
     <Pressable
@@ -247,11 +250,11 @@ export function Badge({ text, tone = 'neutral' }: { text: string; tone?: 'neutra
   const t = useTheme();
   const c = {
     neutral: [t.fill, t.muted], green: [t.greenSoft, t.greenInk], orange: [t.orangeSoft, t.orangeInk],
-    red: [t.redSoft, t.redInk], brand: [t.primarySoft, t.primary],
+    red: [t.redSoft, t.redInk], brand: [t.primarySoft, t.primaryInk],
   }[tone];
   return (
-    <View style={{ backgroundColor: c[0], borderRadius: 13, height: 26, paddingHorizontal: 10, justifyContent: 'center', alignSelf: 'flex-start' }}>
-      <Text style={{ color: c[1], fontFamily: font.bold, fontSize: 12 }}>{text}</Text>
+    <View style={{ backgroundColor: c[0], borderRadius: 13, height: 26, paddingHorizontal: 10, justifyContent: 'center', alignSelf: 'flex-start', maxWidth: '100%' }}>
+      <Text style={{ color: c[1], fontFamily: font.bold, fontSize: 12 }} numberOfLines={1}>{text}</Text>
     </View>
   );
 }
@@ -260,7 +263,7 @@ export function Empty({ icon = 'work', title, text }: { icon?: string; title: st
   const t = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: 10, paddingVertical: 40, paddingHorizontal: 24 }}>
-      <IconTile n={icon} size={64} round bg={t.primarySoft} color={t.primary} iconSize={28} />
+      <IconTile n={icon} size={64} round bg={t.primarySoft} color={t.primaryInk} iconSize={28} />
       <T kind="h2" style={{ textAlign: 'center' }}>{title}</T>
       {text ? <T kind="muted" style={{ textAlign: 'center' }}>{text}</T> : null}
     </View>
@@ -387,14 +390,14 @@ export function TabBar({ items }: { items: TabItem[] }) {
           <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: it.on }} onPress={it.onPress}
             style={[s.tabItem, it.on && { backgroundColor: t.primarySoft }]}>
             <View>
-              <Icon n={it.icon} size={22} color={it.on ? t.primary : t.muted} filled={it.on} />
+              <Icon n={it.icon} size={22} color={it.on ? t.primaryInk : t.muted} filled={it.on} />
               {it.badge ? (
                 <View style={[s.tabBadge, { backgroundColor: t.primary, borderColor: t.card }]}>
                   <Text style={s.tabBadgeText}>{it.badge > 99 ? '99+' : it.badge}</Text>
                 </View>
               ) : null}
             </View>
-            <Text numberOfLines={1} style={[s.tabLabel, { color: it.on ? t.primary : t.muted, fontFamily: it.on ? font.bold : font.semibold }]}>
+            <Text numberOfLines={1} style={[s.tabLabel, { color: it.on ? t.primaryInk : t.muted, fontFamily: it.on ? font.bold : font.semibold }]}>
               {it.title}
             </Text>
           </Pressable>
@@ -478,6 +481,31 @@ const s = StyleSheet.create({
 });
 
 /** Ichki ekranlar uchun sarlavha: "‹" doira tugma + nom */
+/** Ma'lumot hali yo'q: yuklanish belgisi yoki sabab va "Qayta urinish" (ro'yxat ichida) */
+export function LoadState({ error, onRetry, busy }: { error?: unknown; onRetry?: () => void; busy?: boolean }) {
+  const t = useTheme();
+  if (!error) return <ActivityIndicator color={t.primaryInk} size="large" style={{ marginVertical: 40 }} accessibilityLabel="Yuklanmoqda" />;
+  return (
+    <View style={{ alignItems: 'center', gap: 12, paddingVertical: 28, paddingHorizontal: 12 }}>
+      <Icon n="alert" size={36} color={t.faint} />
+      <T kind="muted" style={{ textAlign: 'center' }}>{error instanceof Error ? error.message : 'Yuklab bo‘lmadi'}</T>
+      {onRetry ? <Button title="Qayta urinish" icon="refresh" kind="secondary" loading={busy} onPress={onRetry} style={{ alignSelf: 'stretch' }} /> : null}
+    </View>
+  );
+}
+
+/** Butun ekran uchun: ma'lumot kelguncha ham "orqaga" ko'rinib turadi */
+export function LoadScreen({ title, onBack, ...state }: {
+  title: string; onBack: () => void; error?: unknown; onRetry?: () => void; busy?: boolean;
+}) {
+  return (
+    <Screen>
+      <BackHeader title={title} onBack={onBack} />
+      <LoadState {...state} />
+    </Screen>
+  );
+}
+
 export function BackHeader({ title, onBack }: { title: string; onBack: () => void }) {
   const t = useTheme();
   return (

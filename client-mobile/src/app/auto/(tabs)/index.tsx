@@ -145,7 +145,7 @@ function AutoCard({ m, onPress }: { m: Merchant; onPress: () => void }) {
       <Cover url={m.cover_url || m.logo_url} icon="wrench" height={140} />
       <View style={{ padding: 14, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {m.is_fav ? <Icon n="heart" size={16} color={t.primary} filled /> : null}
+          {m.is_fav ? <Icon n="heart" size={16} color={t.primaryInk} filled /> : null}
           <T style={{ fontFamily: font.heavy, fontSize: 17, flex: 1 }} numberOfLines={1}>{m.name}</T>
           {m.rating_count ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>

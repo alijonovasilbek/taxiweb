@@ -2,18 +2,21 @@
  * Sanatoriya sahifasi: muqova, ma'lumot va qulayliklar, 3D hudud xaritasi, sanalar va mehmonlar soni,
  * xona turlari (bo'sh joy va jami narx bilan) va bron qilish (to'lov joyida).
  */
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../../api/client';
-import { imageSrc, num, useMerchant } from '../../api/market';
+import { useMe } from '../../api/hooks';
+import { imageSrc, mk, num, setFavorite, useMerchant } from '../../api/market';
 import { addDays, dayText, iso, MONTH_NAMES, nightsBetween, parseISO, rk, useBuildingPick, useRooms, type Booking, type Room, type UnitPick } from '../../api/resort';
-import { Input } from '../../components/form';
+import { Field, Input } from '../../components/form';
+import { myLocation } from '../../components/PlacePicker';
+import { Reviews } from '../../components/Reviews';
 import { Cover } from '../../components/Thumb';
-import { Badge, Button, Empty, ErrorNote, Icon, money, T } from '../../components/ui';
+import { Badge, Button, Empty, ErrorNote, Icon, LoadScreen, LoadState, money, T } from '../../components/ui';
 import { font, useTheme } from '../../theme';
 
 export default function ResortScreen() {
@@ -22,8 +25,22 @@ export default function ResortScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const mid = Number(id);
-  const shop = useMerchant(mid);
+  const qc = useQueryClient();
+  const here = useQuery({ queryKey: ['market-here'], queryFn: () => myLocation().catch(() => null), staleTime: 5 * 60_000 });
+  const shop = useMerchant(mid, here.data);
   const m = shop.data;
+  const [fav, setFav] = useState<boolean | null>(null);
+  const isFav = fav ?? !!m?.is_fav;
+  const toggleFav = async () => {
+    setFav(!isFav);
+    try {
+      await setFavorite(mid, !isFav);
+      void qc.invalidateQueries({ queryKey: ['market-merchants'] });
+      void qc.invalidateQueries({ queryKey: mk.merchant(mid) });
+    } catch {
+      setFav(isFav);
+    }
+  };
   const today = iso(new Date());
   const [cin, setCin] = useState(addDays(today, 1));
   const [cout, setCout] = useState(addDays(today, 3));
@@ -43,13 +60,7 @@ export default function ResortScreen() {
   const sheetRoom = pick ?? (unit ? rooms.data?.find((x) => x.id === unit.room_id) ?? null : null);
   const list = useMemo(() => (rooms.data ?? []).filter((r) => !building || r.building === building.id), [rooms.data, building]);
 
-  if (!m) {
-    return (
-      <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top + 20, padding: 16 }}>
-        {shop.error ? <ErrorNote error={shop.error} /> : <T kind="muted">Yuklanmoqda…</T>}
-      </View>
-    );
-  }
+  if (!m) return <LoadScreen title="Sanatoriya" onBack={() => router.back()} error={shop.error} busy={shop.isFetching} onRetry={() => void shop.refetch()} />;
   const time = (v?: string | null) => String(v || '').slice(0, 5);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -59,6 +70,10 @@ export default function ResortScreen() {
           <Pressable onPress={() => router.back()} hitSlop={10}
             style={[s.round, { top: insets.top + 10, left: 16, backgroundColor: t.card, borderColor: t.line }]}>
             <Icon n="back" size={22} />
+          </Pressable>
+          <Pressable onPress={() => void toggleFav()} hitSlop={10} accessibilityLabel="Sevimlilarga qo'shish"
+            style={[s.round, { top: insets.top + 10, right: 16, backgroundColor: t.card, borderColor: t.line }]}>
+            <Icon n="heart" size={22} color={isFav ? t.primaryInk : t.text} filled={isFav} />
           </Pressable>
         </View>
         <View style={{ padding: 16, gap: 12 }}>
@@ -81,13 +96,13 @@ export default function ResortScreen() {
             ) : null}
             <Pressable onPress={() => void Linking.openURL(`https://yandex.uz/maps/?rtext=~${m.lat},${m.lng}&rtt=auto`)}
               style={[s.action, { backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }]}>
-              <Icon n="nav" size={18} color={t.primary} />
+              <Icon n="nav" size={18} color={t.primaryInk} />
               <Text style={[s.actionText, { color: t.text }]}>Yo'l</Text>
             </Pressable>
             {m.phone ? (
               <Pressable onPress={() => void Linking.openURL(`tel:${m.phone}`)}
                 style={[s.action, { backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }]}>
-                <Icon n="call" size={18} color={t.primary} />
+                <Icon n="call" size={18} color={t.primaryInk} />
                 <Text style={[s.actionText, { color: t.text }]}>Qo'ng'iroq</Text>
               </Pressable>
             ) : null}
@@ -106,7 +121,7 @@ export default function ResortScreen() {
           {/* Sanalar va mehmonlar */}
           <View style={[s.box, { backgroundColor: t.card, borderColor: t.line }]}>
             <Pressable onPress={() => setCalendar(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-              <Icon n="calendar" size={22} color={t.primary} />
+              <Icon n="calendar" size={22} color={t.primaryInk} />
               <View style={{ flex: 1 }}>
                 <T style={{ fontFamily: font.bold }}>{dayText(cin)} – {dayText(cout)}</T>
                 <T kind="small">{nights} kecha · o'zgartirish</T>
@@ -123,15 +138,15 @@ export default function ResortScreen() {
             <T kind="h2" style={{ flex: 1 }}>Xona turlari</T>
             {building ? (
               <Pressable onPress={() => setBuilding(null)} style={[s.tag, { backgroundColor: t.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
-                <Text style={[s.tagText, { color: t.primary }]}>{building.label || building.id}</Text>
-                <Icon n="close" size={14} color={t.primary} />
+                <Text style={[s.tagText, { color: t.primaryInk }]}>{building.label || building.id}</Text>
+                <Icon n="close" size={14} color={t.primaryInk} />
               </Pressable>
             ) : null}
           </View>
-          {rooms.isLoading ? <T kind="muted">Yuklanmoqda…</T> : null}
-          {rooms.error ? <ErrorNote error={rooms.error} /> : null}
+          {!rooms.data ? <LoadState error={rooms.error} busy={rooms.isFetching} onRetry={() => void rooms.refetch()} /> : null}
           {rooms.data && list.length === 0 ? <Empty icon="bed" title="Xona topilmadi" text={building ? 'Bu binoda xona turi kiritilmagan' : "Sanatoriya hali xona turlarini qo'shmagan"} /> : null}
           {list.map((r) => <RoomCard key={r.id} r={r} guests={guests} onPick={() => { setUnit(null); setPick(r); }} />)}
+          <Reviews id={mid} />
         </View>
       </ScrollView>
 
@@ -259,7 +274,9 @@ function BookSheet({ room, unit, mid, cin, cout, guests, onClose, onBooked }: {
   const free = room.free ?? room.quantity;
   const need = Math.max(1, Math.ceil(guests / Math.max(1, room.capacity)));
   const [count, setCount] = useState(unit ? 1 : Math.min(need, Math.max(1, free)));
-  const [phone, setPhone] = useState('');
+  const me = useMe();
+  const [phoneInput, setPhone] = useState<string | null>(null);
+  const phone = phoneInput ?? me.data?.phone ?? '';
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -284,8 +301,10 @@ function BookSheet({ room, unit, mid, cin, cout, guests, onClose, onBooked }: {
   };
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.back} onPress={onClose} />
-      <View style={[s.sheet, { backgroundColor: t.card, paddingBottom: insets.bottom + 16, gap: 12 }]}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <Pressable style={[s.back, { minHeight: 60 }]} onPress={onClose} />
+      <View style={[s.sheet, { backgroundColor: t.card, paddingBottom: insets.bottom + 16, gap: 12, flexShrink: 1 }]}>
+        <ScrollView style={{ flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <T kind="h2">{room.name}</T>
         <T kind="muted">{dayText(cin)} – {dayText(cout)} · {nights} kecha · {guests} kishi</T>
         {unit ? (
@@ -300,16 +319,18 @@ function BookSheet({ room, unit, mid, cin, cout, guests, onClose, onBooked }: {
             <Stepper value={count} min={need} max={Math.max(need, free)} onChange={setCount} />
           </View>
         )}
-        <Input value={phone} onChangeText={setPhone} placeholder="Telefon (ixtiyoriy — profildagi raqam ishlatiladi)" keyboardType="phone-pad" maxLength={20} />
+        <Field label="Telefon"><Input value={phone} onChangeText={setPhone} placeholder="+998 90 123 45 67" keyboardType="phone-pad" maxLength={20} /></Field>
         <Input value={comment} onChangeText={setComment} placeholder="Izoh: kelish vaqti, istaklar…" multiline maxLength={500} />
         <View style={[s.total, { backgroundColor: t.fill }]}>
           <T style={{ flex: 1 }}>Jami ({money(room.price)} × {nights} × {count})</T>
           <T style={{ fontFamily: font.heavy, fontSize: 17 }}>{money(total)}</T>
         </View>
         <T kind="small">To'lov sanatoriyaga joyida qilinadi. Sanatoriya bronni tasdiqlagach xabar olasiz.</T>
+        </ScrollView>
         {error ? <ErrorNote error={error} /> : null}
         <Button title="Bron qilish" icon="check" loading={busy} onPress={submit} />
       </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

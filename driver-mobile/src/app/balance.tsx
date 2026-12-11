@@ -3,14 +3,15 @@
  * To'ldirish: kartaga pul o'tkazish → chek rasmini ilovadan yoki botdan yuborish → admin tasdiqlaydi.
  */
 import { useQueryClient } from '@tanstack/react-query';
+import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { api, upload } from '../api/client';
 import { getSocket } from '../api/socket';
 import { Input } from '../components/form';
-import { BackHeader, Badge, Button, Card, ErrorNote, Icon, money, Screen, T } from '../components/ui';
+import { BackHeader, Badge, Button, Card, ErrorNote, Icon, LoadState, money, Screen, T } from '../components/ui';
 import { balanceKey, useBalance, type Plan } from '../lib/balance';
 import { fileForm, pickPhoto } from '../lib/photo';
 import { font, useTheme } from '../theme';
@@ -41,7 +42,7 @@ export default function Balance() {
   const t = useTheme();
   const router = useRouter();
   const qc = useQueryClient();
-  const { data, error, isRefetching, refetch } = useBalance();
+  const { data, error, isFetching, isRefetching, refetch } = useBalance();
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -75,6 +76,13 @@ export default function Balance() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const [copied, setCopied] = useState(false);
+  const copyCard = async () => {
+    await Clipboard.setStringAsync(data!.card_number.replace(/\s/g, ''));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const ask = () => Alert.alert('Chek rasmi', "To'lov cheki (skrinshot) aniq ko'rinsin.", [
@@ -113,7 +121,7 @@ export default function Balance() {
   return (
     <Screen refresh={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}>
       <BackHeader title="Balans" onBack={() => router.back()} />
-      <ErrorNote error={error} />
+      {!data && error ? <LoadState error={error} busy={isFetching} onRetry={() => void refetch()} /> : null}
 
       <View style={[s.hero, { backgroundColor: t.hero }]}>
         <Text style={s.heroLabel}>Joriy balans</Text>
@@ -128,7 +136,7 @@ export default function Balance() {
           <T kind="title">To'lov turi</T>
           <T kind="muted">O'zingizga qulayini tanlang: har buyurtma uchun to'lash yoki muddatli paket.</T>
           <View style={[s.mode, { borderColor: data.mode === 'per_order' ? t.primary : t.line, backgroundColor: t.fill }]}>
-            <Icon n="receipt" size={22} color={data.mode === 'per_order' ? t.primary : t.muted} />
+            <Icon n="receipt" size={22} color={data.mode === 'per_order' ? t.primaryInk : t.muted} />
             <View style={{ flex: 1 }}>
               <Text style={[s.lineTitle, { color: t.text }]}>Har buyurtma uchun</Text>
               <Text style={[s.p, { color: t.muted }]}>
@@ -139,7 +147,7 @@ export default function Balance() {
           </View>
           {data.package ? (
             <View style={[s.mode, { borderColor: t.primary, backgroundColor: t.fill }]}>
-              <Icon n="calendar" size={22} color={t.primary} />
+              <Icon n="calendar" size={22} color={t.primaryInk} />
               <View style={{ flex: 1 }}>
                 <Text style={[s.lineTitle, { color: t.text }]}>Paket faol</Text>
                 <Text style={[s.p, { color: t.muted }]}>
@@ -183,15 +191,15 @@ export default function Balance() {
       <Card>
         <T kind="title">Balansni to'ldirish</T>
         {data?.card_number ? (
-          <View style={[s.cardBox, { backgroundColor: t.fill }]}>
-            <Icon n="card" size={24} color={t.primary} />
+          <Pressable onPress={() => void copyCard()} accessibilityLabel="Karta raqamidan nusxa olish" style={[s.cardBox, { backgroundColor: t.fill }]}>
+            <Icon n="card" size={24} color={t.primaryInk} />
             <View style={{ flex: 1 }}>
-              {/* Bosib turilsa — nusxa olish mumkin */}
-              <Text selectable style={[s.cardNum, { color: t.text }]}>{data.card_number}</Text>
+              <Text style={[s.cardNum, { color: t.text }]}>{data.card_number}</Text>
               {data.card_owner ? <Text style={[s.p, { color: t.muted }]}>{data.card_owner}</Text> : null}
+              <Text style={[s.p, { color: copied ? t.greenInk : t.primaryInk }]}>{copied ? 'Nusxa olindi ✓' : 'Nusxa olish uchun bosing'}</Text>
             </View>
-          </View>
-        ) : <T kind="muted">Karta raqamini administrator hali kiritmagan — botdagi /balans buyrug'ini yuboring.</T>}
+          </Pressable>
+        ) : !data ? null : <T kind="muted">Karta raqamini administrator hali kiritmagan — botdagi /balans buyrug'ini yuboring.</T>}
         {data?.note ? <T kind="muted">{data.note}</T> : null}
         <T kind="muted">1. Kartaga pul o'tkazing. 2. Summani yozing va chek rasmini yuboring. 3. Admin tekshirib balansni to'ldiradi.</T>
         <Input value={amount} onChangeText={setAmount} placeholder="Summa, so'm (masalan 50000)" keyboardType="number-pad" maxLength={10} />
@@ -259,8 +267,8 @@ const s = StyleSheet.create({
   lineTitle: { fontFamily: font.semibold, fontSize: 15 },
   amount: { fontFamily: font.bold, fontSize: 15 },
   mode: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1.5, padding: 14 },
-  plans: { flexDirection: 'row', gap: 8 },
-  plan: { flex: 1, borderRadius: 16, borderWidth: 1, padding: 10, gap: 4, alignItems: 'center' },
+  plans: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  plan: { flexGrow: 1, flexBasis: 130, borderRadius: 16, borderWidth: 1, padding: 10, gap: 4, alignItems: 'center' },
   planDays: { fontFamily: font.heavy, fontSize: 18 },
   planPrice: { fontFamily: font.bold, fontSize: 14 },
 });

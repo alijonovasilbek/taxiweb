@@ -261,7 +261,8 @@ async def notify_couriers(conn: asyncpg.Connection, order: asyncpg.Record, shop:
     if order.get("distance_km"):
         text += f" · {order['distance_km']} km"
     for r in rows:
-        await notify(r["id"], "market_delivery", "📦 Yangi yetkazish", text, {"market_order_id": order["id"]},
+        await notify(r["id"], "market_delivery", "📦 Yangi yetkazish", text,
+                     {"market_order_id": order["id"], "status": "new"},
                      event="market_delivery", link="/deliveries", telegram=False)
     return len(rows)
 

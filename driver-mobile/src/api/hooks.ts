@@ -49,6 +49,7 @@ export const qk = {
   credentials: ['credentials'] as const,
   driverActive: ['driver-active'] as const,
   earnings: ['driver-earnings'] as const,
+  notifications: ['notifications'] as const,
 };
 
 export function useProviderHome(enabled = true) {
@@ -122,6 +123,7 @@ export type TaxiOrder = {
   passenger_name: string | null;
   passenger_phone: string | null;
   passenger_rating: string | number | null;
+  comment?: string | null;
 };
 
 export type DriverActive = { driver: { id: number; is_online: boolean; is_on_ride: boolean; status: string } | null; order: TaxiOrder | null };
@@ -153,6 +155,17 @@ export function useEarnings(enabled = true) {
     queryKey: qk.earnings,
     queryFn: () => api<Earnings>('/drivers/me/earnings'),
     enabled,
+  });
+}
+
+export type Notification = {
+  id: number; type: string; title: string; message: string | null; data: Record<string, any> | null; is_read: boolean; created_at: string;
+};
+
+export function useNotifications() {
+  return useQuery({
+    queryKey: qk.notifications,
+    queryFn: async () => (await api<{ items: Notification[] }>('/notifications')).items,
   });
 }
 
@@ -209,6 +222,8 @@ export type ServiceRequest = {
   from_lat: string | number;
   from_lng: string | number;
   to_address: string | null;
+  to_lat?: string | number | null;
+  to_lng?: string | number | null;
   scheduled_at: string | null;
   budget: string | number | null;
   estimated_price: string | number | null;
@@ -221,6 +236,9 @@ export type ServiceRequest = {
   my_offer_status?: string | null;
   my_offer_price?: string | number | null;
   match_score?: number;
+  reviewed?: boolean;
+  final_price?: string | number | null;
+  cancel_reason?: string | null;
 };
 
 export type MyOffer = { id: number; price: string | number; status: string; message: string | null; vehicle_id: number };

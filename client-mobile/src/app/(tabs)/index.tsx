@@ -1,6 +1,6 @@
 /**
  * Bosh sahifa — "Xizmatlar" dizayni: salomlashuv va joylashuv, bordo "Taksi" kartasi, tezkor manzillar,
- * Po'putchi / Yuk tashish plitkalari, Maxsus texnika; pastda faol buyurtmalar.
+ * faol buyurtmalar (barcha xizmatlar), Po'putchi / Yuk tashish plitkalari, Maxsus texnika va boshqa bo'limlar.
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { setStatusBarStyle } from 'expo-status-bar';
@@ -11,14 +11,17 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  recentPlaces, useActiveOrder, useBookings, useCatalog, useHere, useMe, useMyRequests, useRides, useUnread, type SavedPlace,
+  recentPlaces, useActiveOrder, useCatalog, useHere, useMe, useRides, useUnread, type SavedPlace,
 } from '../../api/hooks';
 import { useAutoConfig } from '../../api/auto';
 import { MapWarmup } from '../../components/MapView';
-import { Badge, Icon, IconTile, T, TAB_SPACE } from '../../components/ui';
-import { BOOKING_STATUS, fmtDateTime, greeting, ORDER_STATUS, REQUEST_STATUS } from '../../lib/format';
+import { RunningCard, useRunning } from '../../components/Running';
+import { Icon, IconTile, TAB_SPACE } from '../../components/ui';
+import { greeting, ORDER_STATUS } from '../../lib/format';
 import { font, useTheme } from '../../theme';
 
+/** Bosh sahifada ko'rinadigan faol buyurtmalar soni */
+const RUNNING_MAX = 3;
 
 export default function Home() {
   const t = useTheme();
@@ -31,8 +34,6 @@ export default function Home() {
   const unread = useUnread();
   const catalog = useCatalog();
   const rides = useRides();
-  const requests = useMyRequests();
-  const bookings = useBookings();
   const auto = useAutoConfig();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -41,8 +42,8 @@ export default function Home() {
   }, [t.scheme]));
 
   const on = (code: string) => !catalog.data || catalog.data.services.some((s) => s.code === code && s.is_active);
-  const openReqs = (requests.data ?? []).filter((r) => ['open', 'assigned', 'in_progress'].includes(r.status));
-  const openBookings = (bookings.data ?? []).filter((b) => ['pending', 'confirmed'].includes(b.status));
+  const running = useRunning();
+  const offline = me.isError || active.isError || catalog.isError;
   const order = active.data;
   const saved = me.data?.saved_places ?? {};
   const recent = recentPlaces(rides.data, 3);
@@ -71,7 +72,7 @@ export default function Home() {
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[s.hello, { color: t.muted }]}>{greeting()}{me.data?.first_name ? `, ${me.data.first_name}` : ''}</Text>
             <Pressable onPress={() => goTaxi()} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Icon n="pin" size={18} color={t.primary} />
+              <Icon n="pin" size={18} color={t.primaryInk} />
               <Text style={[s.place, { color: t.text }]} numberOfLines={1}>{here.data?.place || 'Chortoq'}</Text>
               <Icon n="chevDown" size={14} color={t.text} />
             </Pressable>
@@ -88,6 +89,14 @@ export default function Home() {
             <Icon n="profile" size={22} />
           </Pressable>
         </View>
+
+        {offline ? (
+          <Pressable onPress={() => void refresh()} style={[s.offline, { backgroundColor: t.redSoft }]}>
+            <Icon n="alert" size={20} color={t.redInk} />
+            <Text style={[s.offlineText, { color: t.redInk }]}>Internet yo‘q yoki server javob bermadi. Yangilash uchun bosing</Text>
+            <Icon n="refresh" size={18} color={t.redInk} />
+          </Pressable>
+        ) : null}
 
         {order ? (
           <Pressable onPress={() => goTaxi()} style={[s.active, { backgroundColor: t.ink }]}>
@@ -127,6 +136,10 @@ export default function Home() {
           </ScrollView>
         ) : null}
 
+        {running.length ? (
+          <RunningCard items={running} max={RUNNING_MAX} />
+        ) : null}
+
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {on('carpool') ? (
             <Tile title="Po'putchi" text="Doimiy qatnov, bo'sh o'rinlarni baham ko'rish" icon="carpool"
@@ -150,9 +163,19 @@ export default function Home() {
           </Pressable>
         ) : null}
 
+        <Pressable onPress={() => router.push('/search')}
+          style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
+          <IconTile n="search" size={48} iconSize={22} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[s.tileTitle, { color: t.text }]}>Qidiruv</Text>
+            <Text style={[s.tileText, { color: t.muted }]}>Ijrochi, qatnov yoki texnikani toping</Text>
+          </View>
+          <Icon n="next" size={18} color={t.muted} />
+        </Pressable>
+
         <Pressable onPress={() => router.push('/market')}
           style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
-          <IconTile n="shop" size={48} iconSize={24} bg={t.primarySoft} color={t.primary} />
+          <IconTile n="shop" size={48} iconSize={24} bg={t.primarySoft} color={t.primaryInk} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[s.tileTitle, { color: t.text }]}>Market</Text>
             <Text style={[s.tileText, { color: t.muted }]}>Yaqin do'konlardan bron qiling — olib keting yoki yetkazib berishsin</Text>
@@ -191,39 +214,6 @@ export default function Home() {
             <Icon n="next" size={18} color={t.muted} />
           </Pressable>
         ) : null}
-
-        <Pressable onPress={() => router.push('/search')}
-          style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
-          <IconTile n="search" size={48} iconSize={22} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[s.tileTitle, { color: t.text }]}>Qidiruv</Text>
-            <Text style={[s.tileText, { color: t.muted }]}>Ijrochi, qatnov yoki texnikani toping</Text>
-          </View>
-          <Icon n="next" size={18} color={t.muted} />
-        </Pressable>
-
-        {openReqs.length || openBookings.length ? <T kind="label" style={{ marginTop: 6 }}>Faol buyurtmalarim</T> : null}
-        {openReqs.slice(0, 3).map((r) => (
-          <Pressable key={`r${r.id}`} onPress={() => router.push({ pathname: '/request/[id]', params: { id: String(r.id) } })}
-            style={[s.item, { backgroundColor: t.card, borderColor: t.lineSoft }]}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-              <T style={{ fontFamily: font.bold, flex: 1 }} numberOfLines={1}>{r.title || (r.service_type === 'cargo' ? 'Yuk tashish' : 'Maxsus texnika')}</T>
-              <Badge text={REQUEST_STATUS[r.status]?.text ?? r.status} tone={REQUEST_STATUS[r.status]?.tone ?? 'neutral'} />
-            </View>
-            <T kind="small" numberOfLines={1}>{r.from_address}{r.to_address ? ` → ${r.to_address}` : ''}</T>
-            {r.status === 'open' ? <T kind="small" color={t.primary}>{r.offers_count || 0} ta taklif</T> : null}
-          </Pressable>
-        ))}
-        {openBookings.slice(0, 2).map((b) => (
-          <Pressable key={`b${b.id}`} onPress={() => router.push({ pathname: '/trip/[id]', params: { id: String(b.trip_id) } })}
-            style={[s.item, { backgroundColor: t.card, borderColor: t.lineSoft }]}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <T style={{ fontFamily: font.bold }}>Po'putchi · {fmtDateTime(b.departure_at)}</T>
-              <Badge text={BOOKING_STATUS[b.status]?.text ?? b.status} tone={BOOKING_STATUS[b.status]?.tone ?? 'neutral'} />
-            </View>
-            <T kind="small" numberOfLines={1}>{b.from_address} → {b.to_address}</T>
-          </Pressable>
-        ))}
       </ScrollView>
       {/* Xarita skriptlarini oldindan keshga yuklaydi — "Taksi" bosilganda xarita darhol chiqadi */}
       <MapWarmup />
@@ -295,5 +285,6 @@ const s = StyleSheet.create({
   tileTitle: { fontFamily: font.heavy, fontSize: 17 },
   tileText: { fontFamily: font.medium, fontSize: 13, lineHeight: 17 },
   wide: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 24, padding: 16, borderWidth: 1 },
-  item: { borderRadius: 20, padding: 14, gap: 4, borderWidth: 1 },
+  offline: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 14 },
+  offlineText: { flex: 1, fontFamily: font.semibold, fontSize: 13 },
 });

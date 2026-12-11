@@ -176,36 +176,24 @@ async def driver_reject_order(sid, data):
 
 @sio.on("driver:arrived")
 async def driver_arrived(sid, data):
+    from app.services.order_service import advance_order
     session = await sio.get_session(sid)
     driver_id = session.get("driver_id")
     order_id = data.get("order_id")
     from app.database import pool
     async with pool.acquire() as conn:
-        row = await conn.fetchrow(
-            "UPDATE orders SET status='driver_arrived',arrived_at=NOW() WHERE id=$1 AND driver_id=$2 RETURNING passenger_id",
-            order_id, driver_id,
-        )
-        if row:
-            await sio.emit("driver_arrived", {"order_id": order_id}, room=f"passenger:{row['passenger_id']}")
-            from app.services import push
-            push.client_taxi(row["passenger_id"], "driver_arrived", order_id)
+        await advance_order(conn, order_id, driver_id, "driver_arrived")
 
 
 @sio.on("driver:start_ride")
 async def driver_start_ride(sid, data):
+    from app.services.order_service import advance_order
     session = await sio.get_session(sid)
     driver_id = session.get("driver_id")
     order_id = data.get("order_id")
     from app.database import pool
     async with pool.acquire() as conn:
-        row = await conn.fetchrow(
-            "UPDATE orders SET status='in_progress',started_at=NOW() WHERE id=$1 AND driver_id=$2 RETURNING passenger_id",
-            order_id, driver_id,
-        )
-        if row:
-            await sio.emit("ride_started", {"order_id": order_id}, room=f"passenger:{row['passenger_id']}")
-            from app.services import push
-            push.client_taxi(row["passenger_id"], "ride_started", order_id)
+        await advance_order(conn, order_id, driver_id, "in_progress")
 
 
 @sio.on("driver:complete_ride")

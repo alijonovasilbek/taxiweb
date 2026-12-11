@@ -48,7 +48,8 @@ export type VersionInfo = {
   changelog: string | null;
   update_required?: boolean;
   update_available?: boolean;
-  support?: string;
+  support?: string | null;
+  /** Taksi uchun ochiq to'lov usullari (kalitlari sozlanmagani kelmaydi) */ pay_methods?: ('cash' | 'payme' | 'click')[];
 };
 
 export function useAppVersion() {
@@ -128,12 +129,12 @@ export function useActiveOrder(enabled = true) {
   });
 }
 
-export function useOrder(id: number, poll: boolean) {
+export function useOrder(id: number) {
   return useQuery({
     queryKey: qk.order(id),
     queryFn: () => api<TaxiOrder>(`/orders/${id}`),
-    // socket uzilsa ham holat yangilanadi
-    refetchInterval: poll ? 5000 : false,
+    // socket uzilsa ham holat yangilanadi; tugagan buyurtma qayta so'ralmaydi
+    refetchInterval: (q) => (!q.state.data || ACTIVE_STATUSES.includes(q.state.data.status) ? 5000 : false),
   });
 }
 
@@ -195,6 +196,8 @@ export type Booking = {
   price_per_seat: number | string;
   driver_name: string;
   driver_phone: string | null;
+  trip_status?: string;
+  reviewed?: boolean;
 };
 
 export function useTrip(id: number) {
@@ -238,6 +241,7 @@ export type ServiceRequest = {
   offers_count?: number;
   created_at: string;
   is_client?: boolean;
+  /** mijoz ijrochini baholagan */ reviewed?: boolean;
   offers?: RequestOffer[];
 };
 

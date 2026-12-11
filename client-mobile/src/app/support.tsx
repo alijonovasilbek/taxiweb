@@ -8,6 +8,6 @@ export default function Support() {
   return (
     <ChatView path="/chat/support" thread="support:" title="Qo'llab-quvvatlash" subtitle="Chortoq administratorlari"
       onBack={() => router.back()} empty="Savolingiz yoki muammoingizni yozing — administrator tez orada javob beradi"
-      quick={['Haydovchi bilan muammo', "To'lov bo'yicha savol", 'Ilova ishlamayapti']} />
+      quick={['Buyurtma yoki bron bo‘yicha', 'Haydovchi bilan muammo', "To'lov bo'yicha savol", 'Ilova ishlamayapti']} />
   );
 }

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.database import get_db
 from app.auth import get_current_user
 from app.schemas.order import CreateOrderRequest, CancelOrderRequest
-from app.services.order_service import create_order, accept_order, complete_order, reject_offer, close_offers
+from app.services.order_service import advance_order, create_order, accept_order, complete_order, reject_offer, close_offers
 from app.services import push
 from app.services.yandex_service import resolve_route
 from app.services.pricing_service import estimate_price, tariff_public
@@ -154,45 +154,38 @@ async def reject(order_id: int, body: CancelOrderRequest, user=Depends(get_curre
     return {"success": await reject_offer(conn, order_id, driver_id)}
 
 
+async def _my_driver(conn: asyncpg.Connection, user: dict) -> int:
+    driver_id = await conn.fetchval("SELECT id FROM drivers WHERE telegram_id=$1", user.get("telegram_id"))
+    if not driver_id:
+        raise HTTPException(404, "Haydovchi topilmadi")
+    return driver_id
+
+
+def _check_step(got: str | None, want: str) -> dict:
+    """Takroriy bosish — muvaffaqiyat; bekor qilingan yoki boshqa bosqichdagi buyurtma — tushunarli xato."""
+    if got == want:
+        return {"success": True}
+    if got is None:
+        raise HTTPException(404, "Buyurtma topilmadi")
+    raise HTTPException(409, {
+        "cancelled": "Buyurtma bekor qilingan",
+        "completed": "Safar allaqachon yakunlangan",
+    }.get(got, "Buyurtma holati o'zgargan. Ekranni yangilang."))
+
+
 @router.put("/{order_id}/arrived")
 async def arrived(order_id: int, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
-    driver = await conn.fetchrow("SELECT id FROM drivers WHERE telegram_id=$1", user.get("telegram_id"))
-    if not driver:
-        raise HTTPException(404, "Haydovchi topilmadi")
-    row = await conn.fetchrow(
-        "UPDATE orders SET status='driver_arrived',arrived_at=NOW() WHERE id=$1 AND driver_id=$2 RETURNING passenger_id",
-        order_id, driver["id"],
-    )
-    if row:
-        await sio.emit("driver_arrived", {"order_id": order_id}, room=f"passenger:{row['passenger_id']}")
-        from app.services import push
-        push.client_taxi(row["passenger_id"], "driver_arrived", order_id)
-    return {"success": True}
+    return _check_step(await advance_order(conn, order_id, await _my_driver(conn, user), "driver_arrived"), "driver_arrived")
 
 
 @router.put("/{order_id}/start")
 async def start_ride(order_id: int, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
-    driver = await conn.fetchrow("SELECT id FROM drivers WHERE telegram_id=$1", user.get("telegram_id"))
-    if not driver:
-        raise HTTPException(404, "Haydovchi topilmadi")
-    row = await conn.fetchrow(
-        "UPDATE orders SET status='in_progress',started_at=NOW() WHERE id=$1 AND driver_id=$2 RETURNING passenger_id",
-        order_id, driver["id"],
-    )
-    if row:
-        await sio.emit("ride_started", {"order_id": order_id}, room=f"passenger:{row['passenger_id']}")
-        from app.services import push
-        push.client_taxi(row["passenger_id"], "ride_started", order_id)
-    return {"success": True}
+    return _check_step(await advance_order(conn, order_id, await _my_driver(conn, user), "in_progress"), "in_progress")
 
 
 @router.put("/{order_id}/complete")
 async def complete(order_id: int, user=Depends(get_current_user), conn: asyncpg.Connection = Depends(get_db)):
-    driver = await conn.fetchrow("SELECT id FROM drivers WHERE telegram_id=$1", user.get("telegram_id"))
-    if not driver:
-        raise HTTPException(404, "Haydovchi topilmadi")
-    await complete_order(conn, order_id, driver["id"])
-    return {"success": True}
+    return _check_step(await complete_order(conn, order_id, await _my_driver(conn, user)), "completed")
 
 
 @router.put("/{order_id}/cancel")

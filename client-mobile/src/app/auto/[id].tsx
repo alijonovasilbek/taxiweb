@@ -79,7 +79,7 @@ export default function AutoShop() {
             style={[s.round, { top: insets.top + 10, left: 16, backgroundColor: t.card, borderColor: t.line }]}><Icon n="back" size={22} /></Pressable>
           <Pressable onPress={toggleFav} hitSlop={10} accessibilityLabel="Sevimli" accessibilityState={{ selected: isFav }}
             style={[s.round, { top: insets.top + 10, right: 16, backgroundColor: t.card, borderColor: t.line }]}>
-            <Icon n="heart" size={22} color={isFav ? t.primary : t.text} filled={isFav} />
+            <Icon n="heart" size={22} color={isFav ? t.primaryInk : t.text} filled={isFav} />
           </Pressable>
         </View>
         <View style={{ padding: 16, gap: 12 }}>

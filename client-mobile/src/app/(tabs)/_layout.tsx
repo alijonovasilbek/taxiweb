@@ -44,7 +44,8 @@ export default function TabsLayout() {
       void qc.invalidateQueries({ queryKey: qk.requests });
       void qc.invalidateQueries({ queryKey: qk.bookings });
       void qc.invalidateQueries({ queryKey: ['market-orders'] });
-      void qc.invalidateQueries({ queryKey: ['auto-visits'] });
+      // Bitta bron/so'rov sahifasi ochiq turgan bo'lsa — u ham yangilanadi
+      for (const key of ['auto-visits', 'auto-visit', 'resort-bookings', 'resort-booking', 'request', 'trip']) void qc.invalidateQueries({ queryKey: [key] });
       if (n?.data?.market_order_id) void qc.invalidateQueries({ queryKey: ['market-order', Number(n.data.market_order_id)] });
       if (n?.title) notifyIfBackground(n.title, n.message ?? '', { ...n.data, type: n.type });
     };

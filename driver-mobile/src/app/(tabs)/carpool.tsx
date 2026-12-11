@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { RefreshControl } from 'react-native';
 
 import { useMyTrips } from '../../api/hooks';
-import { Badge, Button, Card, Empty, ErrorNote, Row, Screen, T, money } from '../../components/ui';
+import { Badge, Button, Card, Empty, LoadState, Row, Screen, T, money } from '../../components/ui';
 import { TRIP_STATUS, fmtDateTime } from '../../lib/format';
 import { useTheme } from '../../theme';
 
@@ -10,7 +10,7 @@ import { useTheme } from '../../theme';
 export default function Carpool() {
   const t = useTheme();
   const router = useRouter();
-  const { data, error, isRefetching, refetch } = useMyTrips();
+  const { data, error, isFetching, isRefetching, refetch } = useMyTrips();
   const active = (data ?? []).filter((x) => ['active', 'full', 'departed'].includes(x.status));
   const past = (data ?? []).filter((x) => !['active', 'full', 'departed'].includes(x.status)).slice(0, 15);
 
@@ -18,10 +18,10 @@ export default function Carpool() {
     <Screen refresh={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.primary} />}>
       <T kind="title">Qatnovlar</T>
       <Button title="Yangi qatnov ochish" icon="carpool" onPress={() => router.push('/trip/new')} />
-      <ErrorNote error={error} />
+      {!data ? <LoadState error={error} busy={isFetching} onRetry={() => void refetch()} /> : null}
       {data && !active.length ? (
         <Card>
-          <Empty icon="carpool" title="Faol qatnov yo'q" text="Qatnov oching — yo'lovchilar Mini App'da topib, joy band qiladi. Bron so'rovlari shu yerda tasdiqlanadi." />
+          <Empty icon="carpool" title="Faol qatnov yo'q" text="Qatnov oching — yo'lovchilar ilovada topib, joy band qiladi. Bron so'rovlari shu yerda tasdiqlanadi." />
         </Card>
       ) : null}
       {active.map((tr) => (

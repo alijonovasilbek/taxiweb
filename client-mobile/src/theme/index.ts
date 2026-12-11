@@ -9,6 +9,8 @@ const light = {
   // Dizayn tokenlari (Chortoq taksi dizayni): iliq neytral fon, oq kartalar, bordo aksent
   primary: '#7b1e3a',
   primaryDark: '#5a1229',
+  /** Bordo yozuv va belgilar: tungi fonda asosiy bordo o'qilmaydi, shuning uchun ochroq */
+  primaryInk: '#7b1e3a',
   primarySoft: '#efe4e7',
   hero: '#7b1e3a',
   onPrimary: '#ffffff',
@@ -51,7 +53,8 @@ const dark: typeof light = {
   scheme: 'dark',
   primary: '#7b1e3a',
   primaryDark: '#5a1229',
-  primarySoft: '#2e1219',
+  primaryInk: '#f0a3b9',
+  primarySoft: '#3d1826',
   hero: '#5a1229',
   ink: '#f2f2ee',
   onInk: '#141414',

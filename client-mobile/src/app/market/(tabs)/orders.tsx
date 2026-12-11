@@ -1,12 +1,11 @@
 /** Bronlarim (shu bo'lim — Market yoki Dorixonalar): faol va tarix */
 import { useRouter } from 'expo-router';
-import { RefreshControl, View } from 'react-native';
+import { RefreshControl } from 'react-native';
 
-import { MARKET_TONE, ofSection, SECTIONS, useMarketOrders, useSection } from '../../../api/market';
-import { Thumb } from '../../../components/Thumb';
-import { Badge, Card, Empty, money, Screen, T } from '../../../components/ui';
-import { fmtDateTime } from '../../../lib/format';
-import { font, useTheme } from '../../../theme';
+import { ofSection, SECTIONS, useMarketOrders, useSection } from '../../../api/market';
+import { MarketRow } from '../../../components/OrderRows';
+import { Button, Empty, LoadState, Screen, T } from '../../../components/ui';
+import { useTheme } from '../../../theme';
 
 export default function MarketOrders() {
   const t = useTheme();
@@ -18,22 +17,14 @@ export default function MarketOrders() {
   return (
     <Screen refresh={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} colors={[t.primary]} />}>
       <T kind="title">Bronlarim</T>
-      {q.data && rows.length === 0 ? <Empty icon={section === 'pharmacy' ? 'medkit' : 'basket'} title="Hali bron yo'q" text={S.ordersEmpty} /> : null}
-      {rows.map((o) => (
-        <Card key={o.id} onPress={() => router.push({ pathname: '/market/order/[id]', params: { id: String(o.id) } })}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Thumb url={o.logo_url} icon={S.icon} size={48} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <T style={{ fontFamily: font.bold }} numberOfLines={1}>{o.merchant_name}</T>
-              <T kind="small">#{o.id} · {o.items_count} ta mahsulot · {fmtDateTime(o.created_at)}</T>
-            </View>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <T style={{ fontFamily: font.heavy }}>{money(o.total)}</T>
-              <Badge text={o.status === 'completed' && !o.rated ? 'Baholang' : o.status_name} tone={MARKET_TONE[o.status]} />
-            </View>
-          </View>
-        </Card>
-      ))}
+      {!q.data ? <LoadState error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : null}
+      {q.data && rows.length === 0 ? (
+        <>
+          <Empty icon={section === 'pharmacy' ? 'medkit' : 'basket'} title="Hali bron yo'q" text={S.ordersEmpty} />
+          <Button title={`${S.shop} tanlash`} onPress={() => router.navigate(section === 'pharmacy' ? '/pharmacy' : '/market')} />
+        </>
+      ) : null}
+      {rows.map((o) => <MarketRow key={o.id} o={o} />)}
     </Screen>
   );
 }

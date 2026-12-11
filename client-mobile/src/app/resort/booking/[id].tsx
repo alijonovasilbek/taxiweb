@@ -5,14 +5,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, View } from 'react-native';
 
 import { api } from '../../../api/client';
 import { getSocket } from '../../../api/socket';
 import { BOOKING_TONE, dayText, iso, rk, unitsText, useBooking } from '../../../api/resort';
 import { Thumb } from '../../../components/Thumb';
 import { Input } from '../../../components/form';
-import { BackHeader, Badge, Button, Card, ErrorNote, Icon, money, Screen, T } from '../../../components/ui';
+import { BackHeader, Badge, Button, Card, ErrorNote, Icon, LoadScreen, money, Screen, T } from '../../../components/ui';
 import { fmtDateTime } from '../../../lib/format';
 import { font, useTheme } from '../../../theme';
 
@@ -57,20 +57,13 @@ export default function ResortBookingScreen() {
     }
   };
 
-  if (!b) {
-    return (
-      <Screen>
-        <BackHeader title="Bron" onBack={() => router.back()} />
-        {q.error ? <ErrorNote error={q.error} /> : <T kind="muted">Yuklanmoqda…</T>}
-      </Screen>
-    );
-  }
+  if (!b) return <LoadScreen title={`Bron #${id}`} onBack={() => router.back()} error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />;
   const step = STEPS.indexOf(b.status);
   const started = b.check_in.slice(0, 10) <= iso(new Date());
   const canCancel = b.status === 'pending' || (b.status === 'confirmed' && !started);
   const time = (v?: string) => String(v || '').slice(0, 5);
   return (
-    <Screen refresh={undefined}>
+    <Screen refresh={<RefreshControl refreshing={q.isRefetching && !busy} onRefresh={() => void q.refetch()} colors={[t.primary]} />}>
       <BackHeader title={`Bron #${b.id}`} onBack={() => router.back()} />
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -78,8 +71,8 @@ export default function ResortBookingScreen() {
           <View style={{ flex: 1, gap: 2 }}>
             <T style={{ fontFamily: font.heavy, fontSize: 16 }} numberOfLines={1}>{b.merchant_name}</T>
             <T kind="small">{b.room_name} × {b.rooms}{unitsText(b) ? ` · ${unitsText(b)}` : ''}</T>
+            <View style={{ marginTop: 4 }}><Badge text={b.status_name} tone={BOOKING_TONE[b.status]} /></View>
           </View>
-          <Badge text={b.status_name} tone={BOOKING_TONE[b.status]} />
         </View>
         {step >= 0 ? (
           <View style={{ gap: 8, marginTop: 14 }}>
@@ -132,7 +125,7 @@ export default function ResortBookingScreen() {
             onPress={() => void act('rate', { stars, comment: review.trim() || null })} />
         </Card>
       ) : null}
-      {b.rating ? <Card><T>Bahoyingiz: {'★'.repeat(b.rating)}{b.review ? ` — ${b.review}` : ''}</T></Card> : null}
+      {b.rating ? <Card><T>Bahongiz: {'★'.repeat(b.rating)}{b.review ? ` — ${b.review}` : ''}</T></Card> : null}
 
       {canCancel ? (
         cancelOpen ? (

@@ -58,7 +58,7 @@ export function PlacePicker({ label, value, onChange }: { label: string; value: 
         onPress={() => setOpen(true)}
         style={{ backgroundColor: t.card, borderRadius: radius.md, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: t.line }}
       >
-        <Icon n="pin" size={20} color={t.primary} />
+        <Icon n="pin" size={20} color={t.primaryInk} />
         <View style={{ flex: 1 }}>
           <T kind="small">{label}</T>
           <T numberOfLines={1} color={value ? t.text : t.faint}>{value?.address ?? 'Tanlang'}</T>
@@ -165,7 +165,7 @@ export function PlaceSearch({ title, initial, onClose, onPick, onMap }: {
             {text ? <Pressable onPress={() => setText('')} hitSlop={8}><Icon n="close" size={18} color={t.muted} /></Pressable> : null}
           </View>
         </View>
-        {busy ? <ActivityIndicator color={t.primary} style={{ marginVertical: 6 }} /> : null}
+        {busy ? <ActivityIndicator color={t.primaryInk} style={{ marginVertical: 6 }} /> : null}
         {error ? <View style={{ paddingHorizontal: 16 }}><T color={t.redInk}>{error}</T></View> : null}
         <FlatList
           data={q.length >= 2 ? items : []}
@@ -197,9 +197,9 @@ function Row({ icon, title, subtitle, right, onPress }: { icon: string; title: s
   const t = useTheme();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [s.row, { borderBottomColor: t.line }, pressed && { opacity: 0.6 }]}>
-      <View style={[s.rowIc, { backgroundColor: t.fill }]}><Icon n={icon} size={18} color={icon === 'map' ? t.primary : t.text} /></View>
+      <View style={[s.rowIc, { backgroundColor: t.fill }]}><Icon n={icon} size={18} color={icon === 'map' ? t.primaryInk : t.text} /></View>
       <View style={{ flex: 1, gap: 1 }}>
-        <Text numberOfLines={1} style={[s.rowTitle, { color: icon === 'map' ? t.primary : t.text }]}>{title}</Text>
+        <Text numberOfLines={1} style={[s.rowTitle, { color: icon === 'map' ? t.primaryInk : t.text }]}>{title}</Text>
         {subtitle ? <Text numberOfLines={1} style={[s.rowSub, { color: t.muted }]}>{subtitle}</Text> : null}
       </View>
       {right ? <Text style={[s.rowSub, { color: t.muted }]}>{right}</Text> : null}
@@ -244,12 +244,12 @@ export function MapPick({ title, initial, onClose, onPick }: { title?: string; i
           <View style={[s.mapTitle, { backgroundColor: t.card }]}><Text style={[s.rowTitle, { color: t.text }]}>{title || 'Manzil'}: xaritani suring</Text></View>
         </SafeAreaView>
         <Pressable onPress={() => void locate()} style={[s.fab, { position: 'absolute', right: 14, bottom: 170 + insets.bottom, backgroundColor: t.card }]}>
-          <Icon n="nav" size={20} color={t.primary} />
+          <Icon n="nav" size={20} color={t.primaryInk} />
         </Pressable>
         <View style={[s.mapSheet, { backgroundColor: t.sheet, paddingBottom: 16 + insets.bottom }]}>
           <View style={[s.addr, { backgroundColor: t.fill }]}>
-            <Icon n="pin" size={19} color={t.primary} />
-            {!pin?.address || moving ? <ActivityIndicator size="small" color={t.primary} /> : (
+            <Icon n="pin" size={19} color={t.primaryInk} />
+            {!pin?.address || moving ? <ActivityIndicator size="small" color={t.primaryInk} /> : (
               <Text numberOfLines={2} style={[s.rowTitle, { color: t.text, flex: 1 }]}>{pin.address}</Text>
             )}
           </View>

@@ -4,7 +4,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,7 +12,7 @@ import { num, SECTIONS, useCategories, useMerchants, type Merchant } from '../..
 import { ACTIVE_BOOKING, dayText, useBookings } from '../../../api/resort';
 import { myLocation } from '../../../components/PlacePicker';
 import { Cover } from '../../../components/Thumb';
-import { Badge, Empty, Icon, IconTile, money, T, TAB_SPACE } from '../../../components/ui';
+import { Badge, Empty, Icon, IconTile, LoadState, money, T, TAB_SPACE } from '../../../components/ui';
 import { font, useTheme } from '../../../theme';
 
 const S = SECTIONS.resort;
@@ -23,9 +23,14 @@ export default function ResortHome() {
   const insets = useSafeAreaInsets();
   const [cat, setCat] = useState<number | null>(null);
   const [q, setQ] = useState('');
+  const [term, setTerm] = useState(''); // yozish to'xtagach qidiriladi
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(q.trim()), 350);
+    return () => clearTimeout(id);
+  }, [q]);
   const here = useQuery({ queryKey: ['market-here'], queryFn: () => myLocation().catch(() => null), staleTime: 5 * 60_000 });
   const cats = useCategories('resort');
-  const list = useMerchants('resort', cat, q.trim().length >= 2 ? q.trim() : '', here.data);
+  const list = useMerchants('resort', cat, term.length >= 2 ? term : '', here.data);
   const bookings = useBookings();
   const active = (bookings.data ?? []).filter((b) => ACTIVE_BOOKING.includes(b.status));
 
@@ -80,7 +85,7 @@ export default function ResortHome() {
         ) : null}
 
         {list.data && list.data.length === 0 ? <Empty icon="leaf" title={q ? 'Topilmadi' : S.empty} text={q ? undefined : S.emptyText} /> : null}
-        {list.isLoading ? <T kind="muted">Yuklanmoqda…</T> : null}
+        {!list.data ? <LoadState error={list.error} busy={list.isFetching} onRetry={() => { void list.refetch(); void cats.refetch(); }} /> : null}
         {(list.data ?? []).map((m) => <ResortCard key={m.id} m={m} onPress={() => router.push({ pathname: '/resort/[id]', params: { id: String(m.id) } })} />)}
       </ScrollView>
     </View>

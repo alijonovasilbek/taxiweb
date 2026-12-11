@@ -6,7 +6,7 @@ import { Alert, Pressable, RefreshControl, View } from 'react-native';
 import { api } from '../../api/client';
 import { qk, tripKeys, useTrip, type Booking } from '../../api/hooks';
 import { SeatLegend, SeatMap } from '../../components/SeatMap';
-import { BackHeader, Badge, Button, Card, ErrorNote, Icon, Row, Screen, T, money } from '../../components/ui';
+import { BackHeader, Badge, Button, Card, ErrorNote, Icon, LoadScreen, Row, Screen, T, money } from '../../components/ui';
 import { BOOKING_STATUS, TRIP_STATUS, fmtDateTime } from '../../lib/format';
 import { callPhone } from '../../lib/navigator';
 import { useTheme } from '../../theme';
@@ -17,7 +17,7 @@ export default function TripDetail() {
   const router = useRouter();
   const qc = useQueryClient();
   const id = Number(useLocalSearchParams<{ id: string }>().id);
-  const { data: trip, error, isRefetching, refetch } = useTrip(id);
+  const { data: trip, error, isFetching, isRefetching, refetch } = useTrip(id);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -42,7 +42,14 @@ export default function TripDetail() {
     Alert.alert(confirm, '', [{ text: 'Yo‘q', style: 'cancel' }, { text: 'Ha', style: 'destructive', onPress: run }]);
   };
 
-  const bookings = trip?.bookings ?? [];
+  const reject = (b: Booking) => Alert.alert('Bronni rad etasizmi?', `${b.first_name}ga xabar boradi, o'rindiqlar bo'shaydi.`, [
+    { text: 'Yo‘q', style: 'cancel' },
+    { text: 'Rad etish', style: 'destructive', onPress: () => act(`r${b.id}`, () => api(`/carpool/bookings/${b.id}/reject`, { method: 'POST', body: {} })) },
+  ]);
+
+  if (!trip) return <LoadScreen title="Qatnov" onBack={() => router.back()} error={error} busy={isFetching} onRetry={() => void refetch()} />;
+
+  const bookings = trip.bookings ?? [];
   const pending = bookings.filter((b) => b.status === 'pending');
   const confirmed = bookings.filter((b) => b.status === 'confirmed' || b.status === 'completed');
   const st = trip ? TRIP_STATUS[trip.status] : undefined;
@@ -51,7 +58,7 @@ export default function TripDetail() {
   return (
     <Screen refresh={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.primary} />}>
       <BackHeader title="Qatnov" onBack={() => router.back()} />
-      <ErrorNote error={error ?? err} />
+      <ErrorNote error={err} />
       {trip ? (
         <>
           <Card>
@@ -81,7 +88,7 @@ export default function TripDetail() {
                     <Button title="Tasdiqlash" icon="check" style={{ flex: 1, height: 44 }} loading={busy === `c${b.id}`}
                       onPress={() => act(`c${b.id}`, () => api(`/carpool/bookings/${b.id}/confirm`, { method: 'POST', body: {} }))} />
                     <Button title="Rad etish" kind="danger" style={{ flex: 1, height: 44 }} loading={busy === `r${b.id}`}
-                      onPress={() => act(`r${b.id}`, () => api(`/carpool/bookings/${b.id}/reject`, { method: 'POST', body: {} }))} />
+                      onPress={() => reject(b)} />
                   </View>
                 </BookingRow>
               ))}
@@ -96,7 +103,7 @@ export default function TripDetail() {
           {live ? (
             <Card>
               {trip.status !== 'departed' ? (
-                <Button title="Jo'nab ketdim" icon="carpool" loading={busy === 'departed'} onPress={() => setStatus('departed')} />
+                <Button title="Jo'nab ketdim" icon="carpool" loading={busy === 'departed'} onPress={() => setStatus('departed', pending.length ? `Jo'nab ketasizmi? ${pending.length} ta bron hali tasdiqlanmagan.` : "Jo'nab ketasizmi? Yangi bron qabul qilinmaydi.")} />
               ) : null}
               <Button title="Qatnovni yakunlash" kind="secondary" icon="check" loading={busy === 'completed'}
                 onPress={() => setStatus('completed', 'Qatnov yakunlansinmi?')} />

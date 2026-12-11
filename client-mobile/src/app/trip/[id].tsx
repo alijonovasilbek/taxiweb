@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, View } from 'react-native';
+import { Alert, Linking, RefreshControl, View } from 'react-native';
 
 import { api } from '../../api/client';
-import { qk, useTrip } from '../../api/hooks';
+import { qk, useBookings, useTrip } from '../../api/hooks';
 import { Field, Input, Stepper } from '../../components/form';
-import { BackHeader, Badge, Button, Card, ErrorNote, money, Row, Screen, T } from '../../components/ui';
+import { ReviewCard } from '../../components/ReviewCard';
+import { BackHeader, Badge, Button, Card, ErrorNote, LoadScreen, money, Row, Screen, T } from '../../components/ui';
 import { BOOKING_STATUS, fmtDateTime, TRIP_STATUS } from '../../lib/format';
 import { font, useTheme } from '../../theme';
 
@@ -18,6 +19,7 @@ export default function TripDetail() {
   const tripId = Number(id);
   const q = useTrip(tripId);
   const trip = q.data;
+  const bookings = useBookings();
   const [seats, setSeats] = useState(1);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,28 +39,26 @@ export default function TripDetail() {
     }
   };
 
-  if (!trip) {
-    return (
-      <Screen>
-        <BackHeader title="Qatnov" onBack={() => router.back()} />
-        {q.isError ? <ErrorNote error={q.error} /> : <ActivityIndicator color={t.primary} />}
-      </Screen>
-    );
-  }
+  if (!trip) return <LoadScreen title="Qatnov" onBack={() => router.back()} error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />;
 
   const my = trip.my_booking;
+  const toRate = my?.status === 'completed' && bookings.data?.some((b) => b.id === my.id && !b.reviewed);
+  const cancel = (bookingId: number) => Alert.alert('Bronni bekor qilasizmi?', 'O‘rindiq boshqa yo‘lovchilarga ochiladi.', [
+    { text: "Yo'q", style: 'cancel' },
+    { text: 'Bekor qilish', style: 'destructive', onPress: () => void act(() => api(`/carpool/bookings/${bookingId}/cancel`, { method: 'POST' })) },
+  ]);
   const canBook = !trip.is_owner && trip.status === 'active' && (!my || !['pending', 'confirmed'].includes(my.status));
   const map = trip.seat_map;
   const total = Number(trip.price_per_seat) * seats;
   const minPrice = map ? Math.min(...map.rows.flat().filter((c) => c && c.kind === 'seat' && c.status === 'free').map((c) => c?.price ?? 0)) : 0;
 
   return (
-    <Screen>
+    <Screen refresh={<RefreshControl refreshing={q.isRefetching && !busy} onRefresh={() => void q.refetch()} colors={[t.primary]} />}>
       <BackHeader title="Qatnov" onBack={() => router.back()} />
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Badge text={TRIP_STATUS[trip.status]?.text ?? trip.status} tone={TRIP_STATUS[trip.status]?.tone ?? 'neutral'} />
-          <T style={{ fontFamily: font.heavy, color: t.primary, fontSize: 20 }}>{money(trip.price_per_seat)} <T kind="small">/ o'rin</T></T>
+          <T style={{ fontFamily: font.heavy, color: t.primaryInk, fontSize: 20 }}>{money(trip.price_per_seat)} <T kind="small">/ o'rin</T></T>
         </View>
         <T>{trip.from_address}</T>
         <T kind="muted">→ {trip.to_address}</T>
@@ -84,10 +84,13 @@ export default function TripDetail() {
           {my.amount ? <T kind="muted">Jami: {money(my.amount)}</T> : null}
           {my.status === 'pending' ? <T kind="small">Haydovchi tasdiqlashi kutilmoqda — tasdiqlansa xabar keladi.</T> : null}
           {['pending', 'confirmed'].includes(my.status) ? (
-            <Button title="Bronni bekor qilish" kind="danger" loading={busy}
-              onPress={() => act(() => api(`/carpool/bookings/${my.id}/cancel`, { method: 'POST' }))} />
+            <Button title="Bronni bekor qilish" kind="danger" loading={busy} onPress={() => cancel(my.id)} />
           ) : null}
         </Card>
+      ) : null}
+
+      {my && toRate ? (
+        <ReviewCard title={`${trip.driver_name} bilan qatnov qanday o'tdi?`} service="carpool" refId={my.id} onDone={() => bookings.refetch()} />
       ) : null}
 
       {canBook ? (
@@ -109,7 +112,7 @@ export default function TripDetail() {
             <>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <T kind="muted">Jami</T>
-                <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(total)}</T>
+                <T style={{ fontFamily: font.heavy, color: t.primaryInk }}>{money(total)}</T>
               </View>
               <Button title="Bron qilish" icon="check" loading={busy}
                 onPress={() => act(() => api(`/carpool/trips/${trip.id}/book`, { method: 'POST', body: { seats, pickup_note: note || null } }))} />

@@ -1,14 +1,15 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 
 import { api } from '../../api/client';
 
-import { useCredentials, useMe, useSessions } from '../../api/hooks';
+import { qk, useCredentials, useMe, useSessions } from '../../api/hooks';
 import { Field, Input } from '../../components/form';
 import { Button, Card, ErrorNote, Icon, Row, Screen, T } from '../../components/ui';
 import { DeleteAccountRow } from '../../components/DeleteAccount';
-import { DRIVER_APP_URL, SUPPORT } from '../../config';
+import { BOT_URL, DRIVER_APP_URL } from '../../config';
 import { appVersion } from '../../lib/device';
 import { useAuth } from '../../store/auth';
 import { font, useTheme, useThemePref, type ThemePref } from '../../theme';
@@ -16,7 +17,6 @@ import { font, useTheme, useThemePref, type ThemePref } from '../../theme';
 export default function Profile() {
   const t = useTheme();
   const router = useRouter();
-  const { data: u } = useMe();
   const sessions = useSessions();
   const [showAll, setShowAll] = useState(false);
   const allSessions = [...(sessions.data ?? [])].sort((a, b) => Number(b.current) - Number(a.current));
@@ -38,11 +38,7 @@ export default function Profile() {
   return (
     <Screen>
       <T kind="title">Profil</T>
-      <Card>
-        <T kind="h2">{u?.first_name ?? '…'}</T>
-        <T kind="muted">{u?.phone ?? 'Telefon tasdiqlanmagan'}</T>
-        {u?.rating ? <T kind="small">★ {Number(u.rating).toFixed(1)} · yo'lovchi reytingi</T> : null}
-      </Card>
+      <NameCard />
 
       <Card>
         <T kind="label">Mavzu</T>
@@ -89,9 +85,67 @@ export default function Profile() {
 
       <View style={{ alignItems: 'center', gap: 4, marginTop: 8 }}>
         <Icon n="shield" size={16} color={t.faint} />
-        <T kind="small">Chortoq {appVersion()} · Yordam: {SUPPORT}</T>
+        <T kind="small">Chortoq {appVersion()}</T>
       </View>
     </Screen>
+  );
+}
+
+/** Ism (tahrirlanadi), telefon va reyting. Raqam faqat bot orqali tasdiqlanadi. */
+function NameCard() {
+  const t = useTheme();
+  const qc = useQueryClient();
+  const { data: u } = useMe();
+  const [name, setName] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const save = async () => {
+    const v = (name ?? '').trim();
+    if (v.length < 2) return setErr('Ismingizni yozing');
+    setBusy(true);
+    setErr(null);
+    try {
+      await api('/users/me', { method: 'PUT', body: { first_name: v } });
+      await qc.invalidateQueries({ queryKey: qk.me });
+      setName(null);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Saqlab bo'lmadi");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      {name === null ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <T kind="h2">{u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : '…'}</T>
+            {u?.phone ? <T kind="muted">{u.phone}</T> : null}
+            {u?.rating ? <T kind="small">★ {Number(u.rating).toFixed(1)} · yo'lovchi reytingi</T> : null}
+          </View>
+          {u ? (
+            <Pressable onPress={() => setName(u.first_name)} hitSlop={8} accessibilityLabel="Ismni o'zgartirish"
+              style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.fill, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon n="edit" size={19} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : (
+        <View style={{ gap: 10 }}>
+          <Field label="Ismingiz" hint="Haydovchi va do'konlar shu ismni ko'radi"><Input value={name} onChangeText={setName} maxLength={60} /></Field>
+          <ErrorNote error={err} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Bekor" kind="secondary" onPress={() => { setName(null); setErr(null); }} style={{ flex: 1 }} />
+            <Button title="Saqlash" icon="check" loading={busy} onPress={save} style={{ flex: 1.4 }} />
+          </View>
+        </View>
+      )}
+      {u && !u.phone ? (
+        <Row icon="call" title="Telefon raqamni tasdiqlash" subtitle="Telegram botda «Raqamni ulashish» tugmasini bosing" onPress={() => void Linking.openURL(BOT_URL)} />
+      ) : null}
+    </Card>
   );
 }
 

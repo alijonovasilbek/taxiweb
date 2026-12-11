@@ -31,7 +31,7 @@ export function PlacePicker({ label, value, onChange }: { label: string; value: 
         onPress={() => setOpen(true)}
         style={{ backgroundColor: t.card, borderRadius: radius.md, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: t.line }}
       >
-        <Icon n="pin" size={20} color={t.primary} />
+        <Icon n="pin" size={20} color={t.primaryInk} />
         <View style={{ flex: 1 }}>
           <T kind="small">{label}</T>
           <T numberOfLines={1} color={value ? t.text : t.faint}>{value?.address ?? 'Tanlang'}</T>
@@ -122,7 +122,7 @@ function SearchModal({ onClose, onPick }: { onClose: () => void; onPick: (p: Pla
           <Button title="Yopish" kind="ghost" onPress={onClose} />
         </View>
         <Button title="Hozirgi joylashuvim" kind="secondary" icon="pin" onPress={current} />
-        {busy ? <ActivityIndicator color={t.primary} /> : null}
+        {busy ? <ActivityIndicator color={t.primaryInk} /> : null}
         {error ? <T color={t.redInk}>{error}</T> : null}
         <FlatList
           data={text.trim().length >= 2 ? items : []}

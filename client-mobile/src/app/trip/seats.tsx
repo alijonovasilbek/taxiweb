@@ -6,13 +6,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../api/client';
 import { qk, type Trip } from '../../api/hooks';
 import { SeatLegend, SeatMap } from '../../components/SeatMap';
-import { Button, ErrorNote, Icon, money } from '../../components/ui';
+import { Button, ErrorNote, Icon, LoadState, money } from '../../components/ui';
 import { fmtDateTime } from '../../lib/format';
 import { font, useTheme } from '../../theme';
 
@@ -74,7 +74,7 @@ export default function ChooseSeats() {
       </View>
 
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 16, gap: 18, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false}>
-        {!trip ? (q.isError ? <ErrorNote error={q.error} /> : <ActivityIndicator color={t.primary} style={{ marginTop: 40 }} />) : !map ? (
+        {!trip ? <LoadState error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : !map ? (
           <ErrorNote error="Bu qatnovda o'rindiq sxemasi yo'q" />
         ) : (
           <>

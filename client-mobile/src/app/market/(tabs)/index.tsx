@@ -4,17 +4,17 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ImageBackground, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  ACTIVE_MARKET, imageSrc, num, ofSection, SECTIONS, useBanners, useCategories, useDeals, useMarketOrders, useMerchants,
-  useProductSearch, useSection, worksToday, type Merchant, type ShopFilter,
+  ACTIVE_MARKET, imageSrc, num, ofSection, openText, SECTIONS, useBanners, useCategories, useDeals, useMarketOrders, useMerchants,
+  useProductSearch, useSection, type Merchant, type ShopFilter,
 } from '../../../api/market';
 import { myLocation } from '../../../components/PlacePicker';
 import { Cover, Thumb } from '../../../components/Thumb';
-import { Badge, Empty, Icon, IconTile, money, T, TAB_SPACE } from '../../../components/ui';
+import { Badge, Empty, Icon, IconTile, LoadState, money, T, TAB_SPACE } from '../../../components/ui';
 import { font, radius, useTheme } from '../../../theme';
 
 export default function MarketHome() {
@@ -28,8 +28,16 @@ export default function MarketHome() {
   const here = useQuery({ queryKey: ['market-here'], queryFn: () => myLocation().catch(() => null), staleTime: 5 * 60_000 });
   const cats = useCategories(section);
   const [filter, setFilter] = useState<ShopFilter>(null);
-  const shops = useMerchants(section, cat, '', here.data, filter);
-  const found = useProductSearch(q.trim(), section, here.data);
+  // Har bosilgan harfda emas, yozish to'xtaganda qidiriladi
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(q.trim()), 350);
+    return () => clearTimeout(id);
+  }, [q]);
+  const searching = q.trim().length >= 2;
+  const byName = searching && term.length >= 2;
+  const shops = useMerchants(section, byName ? null : cat, byName ? term : '', here.data, byName ? null : filter);
+  const found = useProductSearch(term, section, here.data);
   const banners = useBanners(section);
   const deals = useDeals(section, here.data);
   const FILTERS: { v: ShopFilter; label: string; icon: string }[] = [
@@ -39,7 +47,6 @@ export default function MarketHome() {
   ];
   const orders = useMarketOrders();
   const active = ofSection(orders.data, section).filter((o) => ACTIVE_MARKET.includes(o.status));
-  const searching = q.trim().length >= 2;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -65,7 +72,7 @@ export default function MarketHome() {
           {q ? <Pressable onPress={() => setQ('')} hitSlop={8}><Icon n="close" size={18} color={t.muted} /></Pressable> : null}
         </View>
 
-        {active.map((o) => (
+        {(searching ? [] : active).map((o) => (
           <Pressable key={o.id} onPress={() => router.push({ pathname: '/market/order/[id]', params: { id: String(o.id) } })}
             style={[s.active, { backgroundColor: t.ink }]}>
             <IconTile n={section === 'pharmacy' ? 'medkit' : 'basket'} bg={t.primary} color="#fff" size={44} />
@@ -79,8 +86,9 @@ export default function MarketHome() {
 
         {searching ? (
           <>
-            <T kind="label">Mahsulotlar</T>
-            {found.data?.length === 0 ? <Empty icon="search" title="Hech narsa topilmadi" text="Boshqa so'z bilan qidirib ko'ring" /> : null}
+            {!found.data ? <LoadState error={found.error} busy={found.isFetching} onRetry={() => void found.refetch()} /> : null}
+            {found.data?.length ? <T kind="label">{section === 'pharmacy' ? 'Dorilar' : 'Mahsulotlar'}</T> : null}
+            {found.data?.length === 0 && !shops.data?.length ? <Empty icon="search" title="Hech narsa topilmadi" text="Boshqa so'z bilan qidirib ko'ring" /> : null}
             {(found.data ?? []).map((p) => (
               <Pressable key={p.id} onPress={() => router.push({ pathname: '/market/shop/[id]', params: { id: String(p.merchant_id), focus: String(p.id) } })}
                 style={[s.found, { backgroundColor: t.card, borderColor: t.lineSoft }]}>
@@ -96,6 +104,12 @@ export default function MarketHome() {
                 </View>
               </Pressable>
             ))}
+            {byName && shops.data?.length ? (
+              <>
+                <T kind="label">{S.shops}</T>
+                {shops.data.slice(0, 5).map((m) => <ShopCard key={m.id} m={m} />)}
+              </>
+            ) : null}
           </>
         ) : (
           <>
@@ -158,7 +172,7 @@ export default function MarketHome() {
               })}
             </View>
             <T kind="label">{S.shops}</T>
-            {shops.isLoading ? <T kind="muted">Yuklanmoqda…</T> : null}
+            {!shops.data ? <LoadState error={shops.error} busy={shops.isFetching} onRetry={() => { void shops.refetch(); void cats.refetch(); }} /> : null}
             {shops.data?.length === 0 ? (
               filter === 'fav' ? <Empty icon="heart" title="Sevimlilar yo'q" text={`${S.shop} sahifasida ♡ ni bosing`} />
                 : filter ? <Empty icon="clock" title="Hozir mos joy topilmadi" text="Filtrni olib tashlab ko'ring" />
@@ -192,9 +206,8 @@ function ShopCard({ m }: { m: Merchant }) {
             {m.category || S.shop}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${rating.toFixed(1)}` : ''}
           </T>
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 2 }}>
-            <Badge text={m.open_now ? (m.always_open ? 'Ochiq · 24/7' : `Ochiq · ${String(m.work_to).slice(0, 5)} gacha`)
-              : !worksToday(m) ? 'Bugun dam olish' : `Yopiq · ${String(m.work_from).slice(0, 5)} da ochiladi`} tone={m.open_now ? 'green' : 'neutral'} />
-            {m.is_fav ? <Icon n="heart" size={16} color={t.primary} filled /> : null}
+            <Badge text={openText(m)} tone={m.open_now ? 'green' : 'neutral'} />
+            {m.is_fav ? <Icon n="heart" size={16} color={t.primaryInk} filled /> : null}
             {m.platform_delivery || m.own_delivery ? <Badge text="Yetkazadi" tone="brand" /> : null}
             {m.pickup ? <Badge text="Olib ketish" tone="neutral" /> : null}
           </View>

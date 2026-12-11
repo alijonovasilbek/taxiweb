@@ -6,12 +6,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, View } from 'react-native';
 
 import { api } from '../../api/client';
 import { dk, useDelivery } from '../../api/market';
 import { Field, Input } from '../../components/form';
-import { BackHeader, Badge, Button, Card, Empty, ErrorNote, Icon, Screen, SwipeButton, T, money } from '../../components/ui';
+import { BackHeader, Badge, Button, Card, ErrorNote, Icon, LoadScreen, Screen, SwipeButton, T, money } from '../../components/ui';
 import { callPhone, openNavigator } from '../../lib/navigator';
 import { font, useTheme } from '../../theme';
 
@@ -70,18 +70,17 @@ export default function DeliveryScreen() {
     { text: 'Voz kechish', style: 'destructive', onPress: async () => { if (await act('release', { reason: 'Kuryer voz kechdi' })) router.back(); } },
   ]);
 
-  if (q.isLoading) return <Screen><BackHeader title={`Yetkazish #${id}`} onBack={() => router.back()} /></Screen>;
-  if (!d) return <Screen><BackHeader title="Yetkazish" onBack={() => router.back()} /><Empty icon="basket" title="Topilmadi" /></Screen>;
+  if (!d) return <LoadScreen title={`Yetkazish #${id}`} onBack={() => router.back()} error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />;
 
   const picked = d.status === 'delivering';
   const clientName = `${d.client.first_name} ${d.client.last_name || ''}`.trim();
   return (
-    <Screen>
+    <Screen refresh={<RefreshControl refreshing={q.isRefetching && !busy} onRefresh={() => void q.refetch()} tintColor={t.primary} />}>
       <BackHeader title={`Yetkazish #${d.id}`} onBack={() => router.back()} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Badge text={d.status_name} tone={d.status === 'completed' ? 'green' : d.status === 'cancelled' ? 'red' : 'orange'} />
         <View style={{ flex: 1 }} />
-        <T style={{ fontFamily: font.heavy, fontSize: 20 }} color={t.primary}>{money(d.delivery_fee)}</T>
+        <T style={{ fontFamily: font.heavy, fontSize: 20 }} color={t.primaryInk}>{money(d.delivery_fee)}</T>
       </View>
       {d.status === 'cancelled' ? <Card style={{ backgroundColor: t.redSoft }}><T color={t.redInk}>Bekor qilindi{d.cancel_reason ? `: ${d.cancel_reason}` : ''}</T></Card> : null}
 
@@ -110,7 +109,7 @@ export default function DeliveryScreen() {
       {['confirmed', 'ready'].includes(d.status) ? (
         <>
           <SwipeButton title="Mahsulotni oldim" loading={busy} onSwipe={() => void act('picked')} />
-          <Pressable onPress={release} style={{ alignSelf: 'center', padding: 8 }}><T kind="small" color={t.redInk}>Voz kechish</T></Pressable>
+          <Button title="Voz kechish" kind="ghost" onPress={release} />
         </>
       ) : null}
 
@@ -141,7 +140,7 @@ export default function DeliveryScreen() {
       {active ? (
         <Pressable onPress={() => router.push({ pathname: '/market-chat/[id]', params: { id: String(d.id), name: clientName } })}
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12 }}>
-          <Icon n="chat" size={20} color={t.primary} /><T color={t.primary} style={{ fontFamily: font.bold }}>Mijoz va do'kon bilan chat</T>
+          <Icon n="chat" size={20} color={t.primaryInk} /><T color={t.primaryInk} style={{ fontFamily: font.bold }}>Mijoz va do'kon bilan chat</T>
         </Pressable>
       ) : null}
     </Screen>

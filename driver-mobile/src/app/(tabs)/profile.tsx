@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
 
 import { api } from '../../api/client';
 
@@ -8,7 +8,7 @@ import { useCredentials, useProviderHome, useSessions } from '../../api/hooks';
 import { Field, Input } from '../../components/form';
 import { Button, Card, ErrorNote, Icon, Row, Screen, T } from '../../components/ui';
 import { DeleteAccountRow } from '../../components/DeleteAccount';
-import { SUPPORT } from '../../config';
+import { BOT_URL } from '../../config';
 import { appVersion } from '../../lib/device';
 import { useAuth } from '../../store/auth';
 import { font, useTheme, useThemePref, type ThemePref } from '../../theme';
@@ -45,12 +45,18 @@ export default function Profile() {
       <T kind="title">Profil</T>
       <Card>
         <T kind="h2">{u?.first_name ?? '…'}</T>
-        <T kind="muted">{u?.phone ?? 'Telefon tasdiqlanmagan'}</T>
+        <T kind="muted">{u ? u.phone ?? 'Telefon tasdiqlanmagan' : '…'}</T>
         <T kind="small">
           {(u?.roles ?? []).filter((r) => r !== 'client').map((r) => ROLE_NAMES[r] ?? r).join(' · ') || 'Ijrochi roli hali yo‘q'}
           {u?.provider_rating ? ` · ★ ${Number(u.provider_rating).toFixed(1)}` : ''}
         </T>
       </Card>
+
+      {u && !u.phone ? (
+        <Card>
+          <Row icon="phone" title="Telefon raqamni tasdiqlash" subtitle="Botda «📱 Raqamni ulashish» tugmasini bosing" onPress={() => void Linking.openURL(BOT_URL)} />
+        </Card>
+      ) : null}
 
       <Card>
         <T kind="label">Mavzu</T>
@@ -71,6 +77,7 @@ export default function Profile() {
 
       <Card>
         <Row icon="wallet" title="Balans" subtitle="To'ldirish, cheklar va xizmat haqlari" onPress={() => router.push('/balance')} />
+        <Row icon="bell" title="Bildirishnomalar" subtitle={data?.unread_notifications ? `O'qilmagan: ${data.unread_notifications}` : undefined} onPress={() => router.push('/notifications')} />
         <Row icon="help" title="Qo'llab-quvvatlash" subtitle="Administratorga yozish" onPress={() => router.push('/support')} />
         <Row icon="shield" title="Ruxsatlar va telefon sozlamalari" subtitle="Joylashuv, bildirishnoma, batareya" onPress={() => router.push('/permissions')} />
       </Card>
@@ -95,7 +102,7 @@ export default function Profile() {
 
       <View style={{ alignItems: 'center', gap: 4, marginTop: 8 }}>
         <Icon n="shield" size={16} color={t.faint} />
-        <T kind="small">Chortoq · haydovchi {appVersion()} · Yordam: {SUPPORT}</T>
+        <T kind="small">Chortoq · haydovchi {appVersion()}</T>
       </View>
     </Screen>
   );

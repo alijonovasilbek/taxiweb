@@ -6,16 +6,17 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../../api/client';
 import { ACTIVE_STATUSES, qk, useOrder, type TaxiOrder } from '../../api/hooks';
 import { getSocket } from '../../api/socket';
 import { CancelSheet } from '../../components/CancelSheet';
+import { Input } from '../../components/form';
 import { MapView, type LatLng, type MapHandle, type MapMarker } from '../../components/MapView';
 import { dial, SafetySheet } from '../../components/SafetySheet';
-import { Avatar, Button, ErrorNote, Grabber, Icon, IconTile, MapFab, money, Plate, RouteCard, T } from '../../components/ui';
+import { Avatar, Button, ErrorNote, Grabber, Icon, IconTile, LoadScreen, MapFab, money, Plate, RouteCard, T } from '../../components/ui';
 import { useChatUnread } from '../../lib/chat';
 import { PAYMENT } from '../../lib/format';
 import { font, useTheme } from '../../theme';
@@ -30,6 +31,7 @@ const TOP: Record<string, string> = {
 };
 
 const FINISHED_SET = new Set(['cancelled', 'no_drivers']);
+const BAD_TAGS = ['Qo‘pol muomala', 'Xavfli haydadi', 'Uzoq kuttirdi', 'Mashina iflos', 'Ortiqcha pul so‘radi'];
 const TAGS = ['Toza mashina', 'Xushmuomala', 'Yaxshi haydadi', 'Tez yetib keldi', 'Yoqimli musiqa'];
 const num = (v: number | string | null | undefined) => (v === null || v === undefined ? NaN : Number(v));
 const fmtKm = (v: number) => `${v.toFixed(1).replace('.', ',')} km`;
@@ -56,7 +58,7 @@ export default function Ride() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sheetH, setSheetH] = useState(0);
-  const q = useOrder(orderId, true);
+  const q = useOrder(orderId);
   const o = q.data;
   const status = o?.status ?? 'searching';
   const active = ACTIVE_STATUSES.includes(status);
@@ -155,6 +157,15 @@ export default function Ride() {
     else router.replace('/(tabs)');
   };
 
+  /** Bekor bo'lgan safar: o'sha yo'nalish bilan tarif tanlashga */
+  const again = () => {
+    if (!o) return;
+    router.replace({ pathname: '/taxi', params: {
+      from_lat: String(o.pickup_lat), from_lng: String(o.pickup_lng), from_address: o.pickup_address,
+      to_lat: String(o.dropoff_lat), to_lng: String(o.dropoff_lng), to_address: o.dropoff_address,
+    } });
+  };
+
   const [safety, setSafety] = useState(false);
   const unread = useChatUnread(o?.id, !!o?.driver && active).data?.order ?? 0;
   const share = () => {
@@ -170,7 +181,8 @@ export default function Ride() {
     if (o) router.push({ pathname: '/chat/[id]', params: { id: String(o.id), name: o.driver?.name ?? 'Haydovchi' } });
   };
 
-  if (status === 'completed' && o) return <Finish order={o} onDone={leave} />;
+  if (!o) return <LoadScreen title="Safar" onBack={leave} error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />;
+  if (status === 'completed') return <Finish order={o} onDone={leave} />;
 
   const arriveMin = status === 'accepted' && driverLoc && pickup && !Number.isNaN(pickup.lat) ? minutes(driverLoc, pickup) : null;
   const rideMin = status === 'in_progress' && driverLoc && dropoff && !Number.isNaN(dropoff.lat) ? minutes(driverLoc, dropoff) : null;
@@ -190,7 +202,7 @@ export default function Ride() {
           <Text style={[s.statusText, { color: bad ? '#fff' : t.onInk }]} numberOfLines={1}>{TOP[status] ?? TOP.searching}</Text>
         </View>
         {driverLoc && active && status !== 'searching' ? (
-          <MapFab icon="taxi" color={t.primary} onPress={() => map.current?.center(driverLoc, 16)} />
+          <MapFab icon="taxi" color={t.primaryInk} onPress={() => map.current?.center(driverLoc, 16)} />
         ) : null}
       </SafeAreaView>
 
@@ -215,7 +227,7 @@ export default function Ride() {
           </View>
 
           {status === 'cancelled' && o?.cancel_reason ? <T kind="muted">{o.cancel_reason}</T> : null}
-          {status === 'searching' ? <T kind="muted">Yaqin haydovchilarga navbat bilan yuborildi</T> : null}
+          {status === 'searching' ? <Searching since={o.created_at} /> : null}
 
           {o?.driver && !bad ? (
             <View style={[s.driver, { backgroundColor: t.fill }]}>
@@ -260,6 +272,7 @@ export default function Ride() {
           ) : null}
 
           {status === 'no_drivers' ? <Button title="Qayta qidirish" icon="repeat" loading={busy} onPress={retry} /> : null}
+          {status === 'cancelled' ? <Button title="Qayta chaqirish" icon="repeat" onPress={again} /> : null}
           {bad ? <Button title="Asosiy sahifa" kind="secondary" onPress={leave} /> : null}
         </ScrollView>
       </View>
@@ -267,6 +280,24 @@ export default function Ride() {
       <CancelSheet role="passenger" visible={cancelling} onClose={() => setCancelling(false)} onConfirm={cancel}
         note={status === 'searching' ? undefined : 'Haydovchi allaqachon yo‘lda.'} />
     </View>
+  );
+}
+
+/** Qancha vaqtdan beri qidirilayotgani — ilova "qotib qolmagani" ko'rinib tursin */
+function Searching({ since }: { since: string }) {
+  const [opened] = useState(() => Date.now());
+  const [now, setNow] = useState(opened);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const at = Date.parse(since);
+  const from = at > opened - 1_800_000 && at <= opened ? at : opened; // telefon soati noto'g'ri bo'lsa — ekran ochilgan payt
+  const sec = Math.max(0, Math.floor((now - from) / 1000));
+  return (
+    <T kind="muted">
+      Yaqin haydovchilarga navbat bilan yuborildi · {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}
+    </T>
   );
 }
 
@@ -294,6 +325,11 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
   const qc = useQueryClient();
   const [rating, setRating] = useState(5);
   const [tags, setTags] = useState<string[]>([]);
+  const [comment, setComment] = useState('');
+  const choose = (n: number) => {
+    if ((n > 3) !== (rating > 3)) setTags([]); // yaxshi va yomon baho belgilari har xil
+    setRating(n);
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rated, setRated] = useState(order.passenger_rated);
@@ -317,7 +353,7 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await api('/ratings', { method: 'POST', body: { order_id: order.id, rating, comment: tags.join(', ') || null, target_role: 'driver' } });
+      await api('/ratings', { method: 'POST', body: { order_id: order.id, rating, comment: [tags.join(', '), comment.trim()].filter(Boolean).join('. ').slice(0, 500) || null, target_role: 'driver' } });
       setRated(true);
       void qc.invalidateQueries({ queryKey: qk.order(order.id) });
     } catch (e) {
@@ -329,7 +365,9 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.card }}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 24, gap: 20, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 24, gap: 20, flexGrow: 1 }} showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: 'flex-end' }}>
           <Pressable onPress={onDone} hitSlop={8} style={[s.close, { backgroundColor: t.fill }]}><Icon n="close" size={20} /></Pressable>
         </View>
@@ -365,14 +403,14 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
               </View>
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <Pressable key={n} onPress={() => setRating(n)} hitSlop={4} style={s.star} accessibilityLabel={`${n} yulduz`}>
-                    <Icon n="star" filled={n <= rating} size={38} color={n <= rating ? t.primary : t.faint} />
+                  <Pressable key={n} onPress={() => choose(n)} hitSlop={4} style={s.star} accessibilityLabel={`${n} yulduz`}>
+                    <Icon n="star" filled={n <= rating} size={38} color={n <= rating ? t.primaryInk : t.faint} />
                   </Pressable>
                 ))}
               </View>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-              {TAGS.map((tag) => {
+              {(rating > 3 ? TAGS : BAD_TAGS).map((tag) => {
                 const on = tags.includes(tag);
                 return (
                   <Pressable key={tag} onPress={() => setTags(on ? tags.filter((x) => x !== tag) : [...tags, tag])}
@@ -382,6 +420,7 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
                 );
               })}
             </View>
+            <Input value={comment} onChangeText={setComment} maxLength={300} placeholder={rating > 3 ? 'Fikringiz (ixtiyoriy)' : 'Nima yoqmadi? (ixtiyoriy)'} />
           </>
         )}
 
@@ -389,6 +428,7 @@ function Finish({ order, onDone }: { order: TaxiOrder; onDone: () => void }) {
         <ErrorNote error={error} />
         {rated ? <Button title="Yopish" onPress={onDone} /> : <Button title="Baholash" loading={busy} onPress={rate} />}
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

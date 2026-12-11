@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView as RNWebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { useBuildingPick, viewUrl, type UnitPick } from '../../../api/resort';
-import { Icon, T } from '../../../components/ui';
+import { Icon, LoadState } from '../../../components/ui';
 import { font, useTheme } from '../../../theme';
 
 const WebView = RNWebView as unknown as ComponentType<Record<string, unknown>>;
@@ -21,6 +21,7 @@ export default function ResortView() {
   const { id, name, ci, co } = useLocalSearchParams<{ id: string; name?: string; ci?: string; co?: string }>();
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const onMessage = (e: WebViewMessageEvent) => {
     let m: { type?: string; building?: string; label?: string | null; unit?: UnitPick };
     try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
@@ -36,6 +37,7 @@ export default function ResortView() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <WebView
+        key={attempt}
         source={{ uri: viewUrl(Number(id), t.scheme === 'dark', insets.top + 56, ci, co), headers: { 'ngrok-skip-browser-warning': '1' } }}
         onMessage={onMessage}
         originWhitelist={['*']}
@@ -47,10 +49,13 @@ export default function ResortView() {
         onLoadEnd={() => setLoaded(true)}
         onError={() => setFailed(true)}
         onHttpError={() => setFailed(true)}
+        onRenderProcessGone={() => setFailed(true)}
       />
       {!loaded || failed ? (
-        <View style={[StyleSheet.absoluteFill, s.center, { backgroundColor: t.bg }]} pointerEvents="none">
-          {failed ? <T kind="muted">3D xaritani yuklab bo'lmadi</T> : <ActivityIndicator color={t.primary} />}
+        <View style={[StyleSheet.absoluteFill, s.center, { backgroundColor: t.bg, padding: 24 }]} pointerEvents={failed ? 'auto' : 'none'}>
+          {failed ? (
+            <LoadState error={new Error("3D xaritani yuklab bo'lmadi. Internetni tekshiring")} onRetry={() => { setFailed(false); setLoaded(false); setAttempt((n) => n + 1); }} />
+          ) : <ActivityIndicator color={t.primaryInk} size="large" />}
         </View>
       ) : null}
       <View style={[s.top, { top: insets.top + 10 }]} pointerEvents="box-none">

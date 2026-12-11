@@ -42,7 +42,7 @@ export function SafetySheet({ visible, onClose, onShare }: { visible: boolean; o
             {rows.map((r) => (
               <Pressable key={r.title} onPress={r.onPress}
                 style={({ pressed }) => [s.row, { borderColor: t.line, backgroundColor: t.card }, pressed && { opacity: 0.7 }]}>
-                <IconTile n={r.icon} bg={r.tint ? t.redSoft : t.primarySoft} color={r.tint ? t.redInk : t.primary} />
+                <IconTile n={r.icon} bg={r.tint ? t.redSoft : t.primarySoft} color={r.tint ? t.redInk : t.primaryInk} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[s.rowTitle, { color: r.tint ? t.redInk : t.text }]}>{r.title}</Text>
                   <Text style={[s.rowSub, { color: t.muted }]} numberOfLines={1}>{r.sub}</Text>

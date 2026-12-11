@@ -9,7 +9,7 @@ import { WebView as RNWebView, type WebViewMessageEvent } from 'react-native-web
 
 import { API_URL, DEFAULT_CENTER } from '../config';
 import { isDark, useTheme } from '../theme';
-import { T } from './ui';
+import { Button, T } from './ui';
 
 // react-native-webview 14 tiplari RN 0.88 tiplari bilan "never" bo'lib qoladi — komponentni o'zimiz tiplaymiz
 type WebViewRef = { injectJavaScript: (js: string) => void };
@@ -48,6 +48,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
   const queue = useRef<object[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // Boshlang'ich URL bir marta hisoblanadi — markaz o'zgarsa sahifa qayta yuklanmasin
   const [uri] = useState(() => embedUrl(initial ?? DEFAULT_CENTER, isDark(t)));
 
@@ -73,6 +74,18 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     send({ t: 'route', points: route ?? [] });
   }, [route, send]);
 
+  /** Xotira kam bo'lsa Android xarita jarayonini yopib qo'yadi — "Qayta urinish" sahifani qaytadan ochadi */
+  const fail = () => {
+    ready.current = false;
+    setLoaded(false);
+    setFailed(true);
+  };
+  const retry = () => {
+    queue.current = [...queue.current, { t: 'markers', items: markers ?? [] }, { t: 'route', points: route ?? [] }];
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
+
   const onMessage = (e: WebViewMessageEvent) => {
     let m: any;
     try {
@@ -96,6 +109,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
   return (
     <View style={StyleSheet.absoluteFill}>
       <WebView
+        key={attempt}
         ref={web}
         source={{ uri, headers: { 'ngrok-skip-browser-warning': '1' } }}
         onMessage={onMessage}
@@ -111,10 +125,16 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
         style={{ flex: 1, backgroundColor: t.bg }}
         onError={() => setFailed(true)}
         onHttpError={() => setFailed(true)}
+        onRenderProcessGone={fail}
       />
       {!loaded ? (
-        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg, gap: 10 }]} pointerEvents="none">
-          {failed ? <T kind="muted">Xarita yuklanmadi. Manzilni qidiruv orqali tanlang.</T> : <ActivityIndicator color={t.primary} />}
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg, gap: 10 }]} pointerEvents={failed ? 'auto' : 'none'}>
+          {failed ? (
+            <>
+              <T kind="muted">Xarita yuklanmadi</T>
+              <Button title="Qayta urinish" icon="refresh" kind="secondary" onPress={retry} />
+            </>
+          ) : <ActivityIndicator color={t.primaryInk} />}
         </View>
       ) : null}
     </View>

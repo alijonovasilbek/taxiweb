@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useAppVersion } from '../api/hooks';
 import { getItem, KEYS, setItem } from '../lib/storage';
 import { font, useTheme } from '../theme';
 import { Grabber, Icon } from './ui';
@@ -26,6 +27,9 @@ export async function loadPay(): Promise<Pay> {
   return v === 'click' || v === 'payme' || v === 'cash' ? v : 'cash';
 }
 
+/** Hozir ochiq usullar: server kalitlari sozlangan onlayn to'lovlar + naqd */
+export const usePayMethods = (): Pay[] => useAppVersion().data?.pay_methods ?? ['cash'];
+
 export function PayTile({ id, size = 36 }: { id: Pay; size?: number }) {
   const o = PAY_OPTIONS.find((x) => x.id === id) ?? PAY_OPTIONS[2];
   return (
@@ -44,6 +48,7 @@ export function PaySheet({ visible, value, onPick, onClose }: {
   const { height } = useWindowDimensions();
   // Tanlov "Tayyor" bosilgunicha vaqtinchalik; null — hozirgi qiymat
   const [draft, setDraft] = useState<Pay | null>(null);
+  const methods = usePayMethods();
   const cur = draft ?? value;
   const close = () => {
     setDraft(null);
@@ -56,11 +61,11 @@ export function PaySheet({ visible, value, onPick, onClose }: {
   };
 
   // Oddiy funksiya (komponent emas): har chizishda yangi komponent turi yaratilmasin
-  const section = (title: string, group: Option['group']) => (
+  const section = (title: string, group: Option['group']) => (PAY_OPTIONS.some((o) => o.group === group && methods.includes(o.id)) ? (
     <View key={group} style={{ gap: 6 }}>
       <Text style={[s.section, { color: t.text }]}>{title}</Text>
       <View style={[s.group, { backgroundColor: t.card, borderColor: t.line }]}>
-        {PAY_OPTIONS.filter((o) => o.group === group).map((o, i) => {
+        {PAY_OPTIONS.filter((o) => o.group === group && methods.includes(o.id)).map((o, i) => {
           const on = o.id === cur;
           return (
             <Pressable key={o.id} onPress={() => setDraft(o.id)} accessibilityState={{ selected: on }}
@@ -78,7 +83,7 @@ export function PaySheet({ visible, value, onPick, onClose }: {
         })}
       </View>
     </View>
-  );
+  ) : null);
 
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={close}>

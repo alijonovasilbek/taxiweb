@@ -2,12 +2,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { api } from '../api/client';
 import type { Trip } from '../api/hooks';
 import { Chips } from '../components/form';
-import { BackHeader, Card, Empty, Icon, money, Screen, T } from '../components/ui';
+import { BackHeader, Card, Empty, Icon, LoadState, money, Screen, T } from '../components/ui';
 import { fmtDateTime } from '../lib/format';
 import { font, radius, useTheme } from '../theme';
 
@@ -49,7 +49,7 @@ export default function Search() {
           style={{ flex: 1, height: 50, color: t.text, fontFamily: font.medium, fontSize: 16 }} />
       </View>
       <Chips items={SERVICES} value={service} onChange={setService} />
-      {res.isLoading ? <ActivityIndicator color={t.primary} /> : null}
+      {!r ? <LoadState error={res.error} busy={res.isFetching} onRetry={() => void res.refetch()} /> : null}
 
       {r?.taxi_nearby !== undefined ? (
         <Card onPress={() => router.push('/taxi')}>
@@ -68,7 +68,7 @@ export default function Search() {
 
       {(r?.providers ?? []).length ? <T kind="label">Ijrochilar</T> : null}
       {(r?.providers ?? []).slice(0, 15).map((p) => (
-        <Pressable key={`p${p.id}`} onPress={() => router.push({ pathname: '/request/new', params: { service: p.service_type } })}
+        <Pressable key={`p${p.id}`} onPress={() => router.push({ pathname: '/request/new', params: { service: p.service_type, category: p.category } })}
           style={({ pressed }) => [{ backgroundColor: t.card, borderRadius: 18, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }, pressed && { opacity: 0.7 }]}>
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: p.service_type === 'cargo' ? t.blueSoft : t.orangeSoft, alignItems: 'center', justifyContent: 'center' }}>
             <Icon n={p.service_type === 'cargo' ? 'truck' : 'equipment'} size={20} color={p.service_type === 'cargo' ? t.blueInk : t.orangeInk} />
@@ -80,7 +80,7 @@ export default function Search() {
               {p.distance_km !== null && p.distance_km !== undefined ? ` · ${Number(p.distance_km).toFixed(1)} km` : ''}
             </T>
           </View>
-          {p.expected_price ? <T style={{ fontFamily: font.bold, color: t.primary }}>{money(p.expected_price)}</T> : null}
+          {p.expected_price ? <T style={{ fontFamily: font.bold, color: t.primaryInk }}>{money(p.expected_price)}</T> : null}
         </Pressable>
       ))}
 
@@ -89,7 +89,7 @@ export default function Search() {
         <Card key={`t${tr.id}`} onPress={() => router.push({ pathname: '/trip/[id]', params: { id: String(tr.id) } })}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <T style={{ fontFamily: font.bold }}>{fmtDateTime(tr.departure_at)}</T>
-            <T style={{ fontFamily: font.heavy, color: t.primary }}>{money(tr.price_per_seat)}</T>
+            <T style={{ fontFamily: font.heavy, color: t.primaryInk }}>{money(tr.price_per_seat)}</T>
           </View>
           <T kind="small" numberOfLines={1}>{tr.from_address} → {tr.to_address}</T>
         </Card>
