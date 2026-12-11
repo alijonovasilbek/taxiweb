@@ -84,6 +84,6 @@ export const ask = (text, opts = {}) => open({ title: opts.title || 'Tasdiqlang'
 export const say = (text, opts = {}) => open({ title: opts.title || '', text, ok: 'OK', cancel: null });
 /** Matn so'rash: string yoki null (bekor qilindi). required:false — bo'sh ham qabul */
 export const askText = (title, opts = {}) => open({
-  title, text: opts.text, ok: opts.ok || 'Tasdiqlash', danger: opts.danger,
+  title, text: opts.text, ok: opts.ok || 'Tasdiqlash', danger: opts.danger, cancel: opts.cancel,
   input: { value: opts.value, placeholder: opts.placeholder, maxLength: opts.maxLength || 200, multiline: opts.multiline, required: opts.required },
 });

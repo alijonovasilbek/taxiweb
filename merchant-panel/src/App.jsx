@@ -13,6 +13,7 @@ import Staff from './pages/Staff';
 import Stats from './pages/Stats';
 import Balance from './pages/Balance';
 import { ResortBookings, ResortMap, Rooms, Units } from './pages/Resort';
+import { AutoHome, AutoPosts, AutoServices, AutoStats } from './pages/Auto';
 
 const SHOP_KEY = 'merchant_shop';
 
@@ -37,7 +38,16 @@ function Sidebar({ shops, shop, onPick, badge }) {
   const { pathname } = useLocation();
   const owner = shop?.my_role === 'owner';
   const resort = shop?.section === 'resort';
-  const items = resort ? [
+  const auto = shop?.section === 'auto';
+  const items = auto ? [
+    { path: '/', label: 'Bronlar', icon: 'calendar', badge },
+    { path: '/services', label: 'Xizmatlar', icon: 'wrench' },
+    { path: '/posts', label: 'Bokslar', icon: 'car' },
+    { path: '/stats', label: 'Hisobot', icon: 'chart' },
+    owner && { path: '/settings', label: 'Servis', icon: 'shop' },
+    { path: '/staff', label: 'Xodimlar', icon: 'users' },
+    owner && { path: '/balance', label: 'Balans', icon: 'wallet' },
+  ].filter(Boolean) : resort ? [
     { path: '/', label: 'Bronlar', icon: 'calendar', badge },
     { path: '/units', label: 'Xonalar', icon: 'hash' },
     { path: '/rooms', label: 'Xona turlari', icon: 'package' },
@@ -60,7 +70,7 @@ function Sidebar({ shops, shop, onPick, badge }) {
         <span className="brand-mark"><Mark size={34} /></span>
         <div>
           <div className="n">chortoq <em>market</em></div>
-          <div className="s">{resort ? 'Sanatoriya kabineti' : "Do'kon kabineti"}</div>
+          <div className="s">{auto ? 'Avtoservis kabineti' : resort ? 'Sanatoriya kabineti' : "Do'kon kabineti"}</div>
         </div>
       </div>
       {shops.length > 1 && (
@@ -73,7 +83,7 @@ function Sidebar({ shops, shop, onPick, badge }) {
       <nav className="side-scroll">
         {items.map((item) => (
           <Link key={item.path} to={item.path}
-            className={`side-link${(item.path === '/' ? pathname === '/' || pathname.startsWith('/orders') || pathname.startsWith('/bookings') : pathname.startsWith(item.path)) ? ' active' : ''}`}>
+            className={`side-link${(item.path === '/' ? pathname === '/' || pathname.startsWith('/orders') || pathname.startsWith('/bookings') || pathname.startsWith('/visits') : pathname.startsWith(item.path)) ? ' active' : ''}`}>
             <span className="si"><I n={item.icon} size={16} /></span>{item.label}
             {item.badge > 0 && <span className="side-badge">{item.badge}</span>}
           </Link>
@@ -90,7 +100,8 @@ function Sidebar({ shops, shop, onPick, badge }) {
 
 function Shell() {
   const [data, setData] = useState(null);
-  const [shopId, setShopId] = useState(() => Number(localStorage.getItem(SHOP_KEY)) || null);
+  // Xabardagi havola (?shop=…) — bron qaysi servisniki bo'lsa, o'shasi ochiladi
+  const [shopId, setShopId] = useState(() => Number(new URLSearchParams(window.location.search).get('shop')) || Number(localStorage.getItem(SHOP_KEY)) || null);
   const [tick, setTick] = useState(0);
 
   const load = useCallback(() => api.get('/market/my-shops').then(({ data: d }) => setData(d))
@@ -110,7 +121,12 @@ function Shell() {
       setTick((t) => t + 1);
       load();
     });
-    s.on('notification', (n) => { if (n?.type?.startsWith('market') || n?.type?.startsWith('resort')) toast(n.title); });
+    s.on('auto_visit', (p) => {
+      if (p.status === 'pending') beep();
+      setTick((t) => t + 1);
+      load();
+    });
+    s.on('notification', (n) => { if (['market', 'resort', 'auto_merchant'].some((t) => n?.type?.startsWith(t))) toast(n.title); });
     return () => s.disconnect();
   }, [load]);
 
@@ -122,21 +138,34 @@ function Shell() {
   if (!shops.length) {
     return (
       <main className="main" style={{ marginLeft: 0, maxWidth: 760, margin: '0 auto' }}>
-        <Apply first onDone={(s) => { pick(s.id); load(); }} />
+        <Apply first onDone={(s) => { pick(s.id); return load(); }} />
         <Toasts />
       </main>
     );
   }
   const resort = shop.section === 'resort';
-  const badge = resort ? shop.new_bookings : shop.new_orders;
+  const auto = shop.section === 'auto';
+  const badge = auto ? shop.new_visits : resort ? shop.new_bookings : shop.new_orders;
   return (
     <div>
       <Sidebar shops={shops} shop={shop} onPick={pick} badge={badge} />
       <main className="main">
-        {shop.status === 'pending' && <div className="notice orange"><b>Ariza ko'rib chiqilmoqda.</b> Administrator tasdiqlaguncha mijozlarga ko'rinmaydi. Bu vaqtda {resort ? "xona turlarini" : 'mahsulotlarni'} qo'shib qo'ying.</div>}
+        {shop.status === 'pending' && <div className="notice orange"><b>Ariza ko'rib chiqilmoqda.</b> Administrator tasdiqlaguncha mijozlarga ko'rinmaydi. Bu vaqtda {auto ? 'xizmatlar va bokslarni' : resort ? 'xona turlarini' : 'mahsulotlarni'} qo'shib qo'ying.</div>}
         {shop.status === 'rejected' && <div className="notice red"><b>Ariza rad etildi:</b> {shop.admin_note || 'sababini admin bilan aniqlang'}. Ma'lumotlarni to'g'rilab saqlasangiz, ariza qayta yuboriladi.</div>}
-        {shop.status === 'blocked' && <div className="notice red"><b>Do'kon bloklangan:</b> {shop.admin_note || 'administratorga murojaat qiling'}.</div>}
-        {resort ? (
+        {shop.status === 'blocked' && <div className="notice red"><b>{auto ? 'Servis' : "Do'kon"} bloklangan:</b> {shop.admin_note || 'administratorga murojaat qiling'}.</div>}
+        {auto ? (
+          <Routes>
+            <Route path="/" element={<AutoHome key={shop.id} shop={shop} tick={tick} onChange={load} />} />
+            <Route path="/visits/:vid" element={<AutoHome key={shop.id} shop={shop} tick={tick} onChange={load} />} />
+            <Route path="/services" element={<AutoServices key={shop.id} shop={shop} />} />
+            <Route path="/posts" element={<AutoPosts key={shop.id} shop={shop} />} />
+            <Route path="/stats" element={<AutoStats key={shop.id} shop={shop} feePercent={data.settings.fee_percent} />} />
+            <Route path="/settings" element={<ShopSettings key={shop.id} shop={shop} onSaved={load} />} />
+            <Route path="/staff" element={<Staff shop={shop} />} />
+            <Route path="/balance" element={<Balance feePercent={data.settings.fee_percent} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        ) : resort ? (
           <Routes>
             <Route path="/" element={<ResortBookings shop={shop} tick={tick} onChange={load} />} />
             <Route path="/bookings/:bid" element={<ResortBookings shop={shop} tick={tick} onChange={load} />} />
@@ -157,7 +186,7 @@ function Shell() {
           <Route path="/settings" element={<ShopSettings shop={shop} onSaved={load} />} />
           <Route path="/staff" element={<Staff shop={shop} />} />
           <Route path="/balance" element={<Balance feePercent={data.settings.fee_percent} />} />
-          <Route path="/new" element={<Apply onDone={(s) => { pick(s.id); load(); }} />} />
+          <Route path="/new" element={<Apply onDone={(s) => { pick(s.id); return load(); }} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         )}

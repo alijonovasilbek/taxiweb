@@ -4,6 +4,7 @@ import api from '../services/api';
 import { I } from '../components/icons';
 import { Btn, Card, Field, Header, Input, Switch, errText, toast, loadErr } from '../components/ui';
 import MapPicker from '../components/MapPicker';
+import { AutoConfirmCard } from './Auto';
 
 const EMPTY = {
   name: '', category_id: '', description: '', phone: '', address: '', lat: '', lng: '', work_from: '08:00', work_to: '21:00',
@@ -30,7 +31,7 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
   };
   const submit = async (e) => {
     e.preventDefault();
-    if (!f.lat || !f.lng) return toast("Do'kon joylashuvini belgilang", 'err');
+    if (!f.lat || !f.lng) return toast('Joylashuvni xaritada belgilang', 'err');
     setBusy(true);
     try {
       await onSubmit({
@@ -42,23 +43,24 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
         break_to: f.break_to ? String(f.break_to).slice(0, 5) : null, license_no: (f.license_no || '').trim() || null,
         amenities: String(f.amenities || '').split(',').map((x) => x.trim()).filter(Boolean),
         check_in_time: String(f.check_in_time || '14:00').slice(0, 5), check_out_time: String(f.check_out_time || '12:00').slice(0, 5),
-      });
+      }, section);
     } catch (err) { toast(errText(err), 'err'); } finally { setBusy(false); }
   };
   const hasPoint = f.lat && f.lng;
   const section = cats.find((c) => String(c.id) === String(f.category_id))?.section;
   const pharmacy = section === 'pharmacy';
   const resort = section === 'resort';
+  const auto = section === 'auto';
   const day = (d) => () => setF({ ...f, work_days: f.work_days.includes(d) ? f.work_days.filter((x) => x !== d) : [...f.work_days, d].sort() });
   const always = () => setF({ ...f, work_from: '00:00', work_to: '23:59', work_days: [1, 2, 3, 4, 5, 6, 7], break_from: '', break_to: '' });
   return (
     <form onSubmit={submit}>
       <Card style={{ padding: 22, marginBottom: 14 }}>
-        <Field label={resort ? 'Nomi *' : "Do'kon nomi *"}><Input value={f.name} onChange={set('name')} maxLength={120} required /></Field>
+        <Field label={resort || auto ? 'Nomi *' : "Do'kon nomi *"}><Input value={f.name} onChange={set('name')} maxLength={120} required /></Field>
         <Field label="Kategoriya" hint="Dorixona bo'lsangiz — «Dorixonalar» guruhidan tanlang: mijozlar sizni alohida Dorixonalar bo'limida ko'radi">
           <select className="field" value={f.category_id || ''} onChange={set('category_id')}>
             <option value="">Tanlang</option>
-            {[['market', "Market (do'konlar)"], ['pharmacy', 'Dorixonalar'], ['resort', 'Sanatoriyalar va dam olish']].map(([k, label]) => (
+            {[['market', "Market (do'konlar)"], ['pharmacy', 'Dorixonalar'], ['resort', 'Sanatoriyalar va dam olish'], ['auto', 'Avtoservis (moyka, ustaxona, shinomontaj…)']].map(([k, label]) => (
               <optgroup key={k} label={label}>
                 {cats.filter((c) => (c.section || 'market') === k).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </optgroup>
@@ -70,8 +72,8 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
             <Input value={f.license_no || ''} onChange={set('license_no')} maxLength={60} required placeholder="Masalan: LS-0012345" />
           </Field>
         )}
-        <Field label="Tavsif" hint={resort ? "Davolash yo'nalishlari, sharoitlar, ovqatlanish" : 'Nima sotasiz, qanday afzalliklaringiz bor'}><textarea className="field" rows={3} value={f.description || ''} onChange={set('description')} maxLength={1000} /></Field>
-        <Field label={resort ? 'Qabulxona telefoni' : "Do'kon telefoni"}><Input value={f.phone || ''} onChange={set('phone')} placeholder="+998 90 123 45 67" maxLength={20} /></Field>
+        <Field label="Tavsif" hint={auto ? 'Qaysi mashinalarga, qanday uskunalar bilan xizmat qilasiz' : resort ? "Davolash yo'nalishlari, sharoitlar, ovqatlanish" : 'Nima sotasiz, qanday afzalliklaringiz bor'}><textarea className="field" rows={3} value={f.description || ''} onChange={set('description')} maxLength={1000} /></Field>
+        <Field label={auto ? 'Servis telefoni' : resort ? 'Qabulxona telefoni' : "Do'kon telefoni"}><Input value={f.phone || ''} onChange={set('phone')} placeholder="+998 90 123 45 67" maxLength={20} /></Field>
       </Card>
       <Card style={{ padding: 22, marginBottom: 14 }}>
         <h3 style={{ marginTop: 0 }}>Manzil</h3>
@@ -100,7 +102,7 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
         </Card>
       )}
       {!resort && <Card style={{ padding: 22, marginBottom: 14 }}>
-        <h3 style={{ marginTop: 0 }}>Ish tartibi va topshirish</h3>
+        <h3 style={{ marginTop: 0 }}>{auto ? 'Ish tartibi' : 'Ish tartibi va topshirish'}</h3>
         <div className="row">
           <div style={{ flex: 1 }}><Field label="Ochiladi"><Input type="time" value={String(f.work_from).slice(0, 5)} onChange={set('work_from')} /></Field></div>
           <div style={{ flex: 1 }}><Field label="Yopiladi"><Input type="time" value={String(f.work_to).slice(0, 5)} onChange={set('work_to')} /></Field></div>
@@ -117,11 +119,13 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
           <div style={{ flex: 1 }}><Field label="Tanaffus boshlanishi" hint="Ixtiyoriy — tushlik vaqtida bron qabul qilinmaydi"><Input type="time" value={String(f.break_from || '').slice(0, 5)} onChange={set('break_from')} /></Field></div>
           <div style={{ flex: 1 }}><Field label="Tanaffus tugashi"><Input type="time" value={String(f.break_to || '').slice(0, 5)} onChange={set('break_to')} /></Field></div>
         </div>
+        {!auto && <>
         <label className="row" style={{ marginBottom: 10 }}><Switch on={f.pickup} onChange={flag('pickup')} /> Mijoz o'zi olib ketadi</label>
         <label className="row" style={{ marginBottom: 10 }}><Switch on={f.platform_delivery} onChange={flag('platform_delivery')} /> Platforma kuryeri yetkazadi (narxni tizim hisoblaydi, mijoz kuryerga to'laydi)</label>
         <label className="row" style={{ marginBottom: 10 }}><Switch on={f.own_delivery} onChange={flag('own_delivery')} /> O'z kuryerimiz yetkazadi</label>
         {f.own_delivery && <Field label="O'z kuryeringiz yetkazish narxi, so'm"><Input value={f.own_delivery_fee} inputMode="numeric" onChange={(e) => setF({ ...f, own_delivery_fee: e.target.value.replace(/\D/g, '') })} /></Field>}
         <Field label="Minimal buyurtma, so'm" hint="0 — cheklov yo'q"><Input value={f.min_order} inputMode="numeric" onChange={(e) => setF({ ...f, min_order: e.target.value.replace(/\D/g, '') })} /></Field>
+        </>}
       </Card>}
       <Btn disabled={busy}><I n="check" /> {submitLabel}</Btn>
     </form>
@@ -132,13 +136,13 @@ export function Apply({ first, onDone }) {
   const nav = useNavigate();
   return (
     <div>
-      <Header title={first ? "Do'koningizni Chortoq Market'ga qo'shing" : "Yangi do'kon"}
-        sub="Ariza administrator tomonidan tekshiriladi. Tasdiqlangach do'kon mijozlarga ko'rinadi." />
-      <ShopForm initial={EMPTY} submitLabel="Arizani yuborish" onSubmit={async (body) => {
+      <Header title={first ? "Do'kon yoki servisingizni Chortoq'qa qo'shing" : "Yangi do'kon yoki servis"}
+        sub="Ariza administrator tomonidan tekshiriladi. Tasdiqlangach mijozlarga ko'rinadi. Turini «Kategoriya» dan tanlaysiz." />
+      <ShopForm initial={EMPTY} submitLabel="Arizani yuborish" onSubmit={async (body, section) => {
         const { data } = await api.post('/market/shops', body);
         toast('Ariza yuborildi');
-        onDone(data);
-        nav("/products");
+        await onDone(data);
+        nav(section === 'auto' ? '/services' : '/products');
       }} />
     </div>
   );
@@ -169,7 +173,7 @@ export function ShopSettings({ shop, onSaved }) {
   };
   return (
     <div>
-      <Header title={shop.section === 'resort' ? 'Sanatoriya sozlamalari' : "Do'kon sozlamalari"} sub={shop.name} />
+      <Header title={shop.section === 'auto' ? 'Servis sozlamalari' : shop.section === 'resort' ? 'Sanatoriya sozlamalari' : "Do'kon sozlamalari"} sub={shop.name} />
       <Card style={{ padding: 22, marginBottom: 14 }}>
         <div className="row">
           {shop.logo_url ? <img src={shop.logo_url} alt="" style={{ width: 72, height: 72, borderRadius: 16, objectFit: 'cover' }} />
@@ -194,6 +198,7 @@ export function ShopSettings({ shop, onSaved }) {
           </div>
         )}
       </Card>
+      {shop.section === 'auto' && <AutoConfirmCard shop={shop} />}
       <ShopForm key={shop.id} initial={initial} submitLabel="Saqlash" onSubmit={async (body) => {
         const { data } = await api.put(`/market/shops/${shop.id}`, body);
         toast(data.status === 'pending' && shop.status === 'approved'

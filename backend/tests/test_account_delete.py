@@ -14,11 +14,16 @@ def test_delete_account_anonymizes_and_blocks(client):
         "pickup": {"address": "A", **CHORTOQ},
         "dropoff": {"address": "B", "lat": CHORTOQ["lat"] + 0.01, "lng": CHORTOQ["lng"] + 0.01}}))
     assert o.status_code == 201, o.text
+
+    async def order_status(st):
+        async with database.pool.acquire() as conn:
+            await conn.execute("UPDATE orders SET status=$2 WHERE id=$1", o.json()["id"], st)
+    run(order_status("accepted"))  # 'searching' fonda o'zi 'no_drivers' bo'lib qolishi mumkin
     chk = run(client.get("/api/users/me/delete-check", headers=h(u))).json()
     assert chk["blockers"] == ["Faol taksi buyurtmasi"]
     r = run(client.delete("/api/users/me", headers=h(u)))
     assert r.status_code == 409 and "Faol taksi buyurtmasi" in r.json()["detail"]
-    run(client.put(f"/api/orders/{o.json()['id']}/cancel", headers=h(u), json={"reason": "test"}))
+    run(order_status("cancelled"))
 
     assert run(client.get("/api/users/me/delete-check", headers=h(u))).json()["blockers"] == []
     assert run(client.delete("/api/users/me", headers=h(u))).status_code == 200

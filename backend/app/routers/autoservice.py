@@ -537,10 +537,27 @@ async def _shop_visit(conn, mid: int, vid: int, user: dict) -> asyncpg.Record:
     return v
 
 
+async def _visit_services(conn, vid: int) -> list[int]:
+    return [r["service_id"] for r in await conn.fetch(
+        "SELECT service_id FROM shop_visit_items WHERE visit_id=$1 AND service_id IS NOT NULL", vid)]
+
+
 @router.get("/shops/{mid}/visits/{vid}")
 async def shop_visit(mid: int, vid: int, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
     await _shop_visit(conn, mid, vid, user)
     return await av.visit_full(conn, vid, "staff")
+
+
+@router.get("/shops/{mid}/visits/{vid}/slots")
+async def shop_move_slots(mid: int, vid: int, day: date, user=Depends(current_user),
+                          conn: asyncpg.Connection = Depends(get_db)):
+    """Bronni ko'chirish uchun shu kundagi vaqtlar (bronning o'zi band hisoblanmaydi)."""
+    v = await _shop_visit(conn, mid, vid, user)
+    m = await _auto(conn, mid, approved=False)
+    ids = await _visit_services(conn, vid)
+    minutes = int((v["ends_at"] - v["starts_at"]).total_seconds() // 60)
+    return {"day": day.isoformat(), "duration_min": minutes,
+            "slots": await av.day_slots(conn, m, day, ids, minutes, move_id=vid)}
 
 
 @router.post("/shops/{mid}/walkin", status_code=201)
@@ -591,9 +608,7 @@ async def shop_reschedule(mid: int, vid: int, body: RescheduleIn, user=Depends(c
     if new_time and start < now:
         raise HTTPException(422, "Bu vaqt o'tib ketgan")
     end = start + (v["ends_at"] - v["starts_at"])
-    ids = [r["service_id"] for r in await conn.fetch(
-        "SELECT service_id FROM shop_visit_items WHERE visit_id=$1 AND service_id IS NOT NULL", vid)]
-    posts = await av.posts_for(conn, mid, ids)
+    posts = await av.posts_for(conn, mid, await _visit_services(conn, vid))
     if body.post_id:
         posts = [p for p in posts if p["id"] == body.post_id]
     else:

@@ -11,6 +11,7 @@ from app.database import get_db
 from app.routers.market import _order_full, _shop_out, signed_file
 from app.routers.resort import PlanIn
 from app.services.files import save_public_image
+from app.services import autoservice as av
 from app.services import market as mk
 from app.utils import row_to_dict, rows_to_list
 
@@ -75,13 +76,24 @@ async def summary(admin=Depends(get_admin_user), conn: asyncpg.Connection = Depe
         """SELECT (SELECT COUNT(*) FROM merchants WHERE status='pending') AS shops_pending,
                   (SELECT COUNT(*) FROM merchants WHERE status='approved') AS shops_active,
                   (SELECT COUNT(*) FROM products WHERE is_active) AS products,
-                  (SELECT COUNT(*) FROM market_orders WHERE status = ANY($1::text[])) AS orders_active,
+                  (SELECT COUNT(*) FROM market_orders WHERE status = ANY($1::text[]))
+                    + (SELECT COUNT(*) FROM resort_bookings WHERE status IN ('pending','confirmed'))
+                    + (SELECT COUNT(*) FROM shop_visits WHERE source='app' AND status = ANY($2::text[])) AS orders_active,
                   (SELECT COUNT(*) FROM market_orders WHERE status='completed'
+                     AND completed_at > NOW() - INTERVAL '1 day')
+                    + (SELECT COUNT(*) FROM resort_bookings WHERE status='completed'
+                     AND updated_at > NOW() - INTERVAL '1 day')
+                    + (SELECT COUNT(*) FROM shop_visits WHERE source='app' AND status='completed'
                      AND completed_at > NOW() - INTERVAL '1 day') AS completed_today,
                   (SELECT COALESCE(SUM(items_total),0) FROM market_orders WHERE status='completed'
+                     AND completed_at > NOW() - INTERVAL '30 days')
+                    + (SELECT COALESCE(SUM(total),0) FROM resort_bookings WHERE status='completed'
+                     AND updated_at > NOW() - INTERVAL '30 days')
+                    + (SELECT COALESCE(SUM(final_total),0) FROM shop_visits WHERE source='app' AND status='completed'
                      AND completed_at > NOW() - INTERVAL '30 days') AS gmv_30d,
                   (SELECT COALESCE(-SUM(amount),0) FROM balance_tx WHERE ref_type IN ('market_shop','market_courier','resort_booking','shop_visit')
-                     AND created_at > NOW() - INTERVAL '30 days') AS fees_30d""", list(mk.ACTIVE))
+                     AND created_at > NOW() - INTERVAL '30 days') AS fees_30d""", list(mk.ACTIVE),
+        list(av.ACTIVE))
     return row_to_dict(row)
 
 
@@ -103,8 +115,10 @@ async def merchants(status: str | None = None, q: str | None = None,
     rows = await conn.fetch(
         f"""SELECT m.*, c.name AS category, COALESCE(c.section, 'market') AS section,
                    u.first_name AS owner_name, u.last_name AS owner_last, u.phone AS owner_phone, u.balance AS owner_balance,
-                   (SELECT COUNT(*) FROM products p WHERE p.merchant_id=m.id) AS products,
-                   (SELECT COUNT(*) FROM market_orders o WHERE o.merchant_id=m.id) AS orders
+                   (SELECT COUNT(*) FROM products p WHERE p.merchant_id=m.id)
+                     + (SELECT COUNT(*) FROM shop_services s WHERE s.merchant_id=m.id AND s.deleted_at IS NULL) AS products,
+                   (SELECT COUNT(*) FROM market_orders o WHERE o.merchant_id=m.id)
+                     + (SELECT COUNT(*) FROM shop_visits v WHERE v.merchant_id=m.id AND v.source='app') AS orders
             FROM merchants m JOIN users u ON u.id=m.owner_id LEFT JOIN market_categories c ON c.id=m.category_id
             WHERE {' AND '.join(where)}
             ORDER BY CASE m.status WHEN 'pending' THEN 0 ELSE 1 END, m.id DESC LIMIT 500""", *args)
@@ -124,6 +138,12 @@ async def merchant(mid: int, admin=Depends(get_admin_user), conn: asyncpg.Connec
     d["license_link"] = signed_file("license", mid) if m["license_url"] else None
     d["products"] = rows_to_list(await conn.fetch(
         "SELECT * FROM products WHERE merchant_id=$1 ORDER BY section NULLS LAST, sort_order, name", mid))
+    if m["section"] == "auto":
+        d["services"] = [av.service_out(r) for r in await conn.fetch(
+            "SELECT * FROM shop_services WHERE merchant_id=$1 AND deleted_at IS NULL ORDER BY sort_order, id", mid)]
+        d["posts"] = rows_to_list(await conn.fetch(
+            """SELECT id, name, is_active, note FROM shop_posts WHERE merchant_id=$1 AND deleted_at IS NULL
+               ORDER BY sort_order, id""", mid))
     d["staff"] = rows_to_list(await conn.fetch(
         """SELECT s.user_id, s.role, u.first_name, u.last_name, u.phone FROM merchant_staff s
            JOIN users u ON u.id=s.user_id WHERE s.merchant_id=$1""", mid))
@@ -362,7 +382,6 @@ async def auto_visits(status: str | None = Query(None, max_length=12), q: str | 
                       page: int = Query(1, ge=1), limit: int = Query(20, ge=1, le=100),
                       admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     """Avtoservis bronlari — kuzatish uchun (boshqaruv egasining kabinetida)."""
-    from app.services import autoservice as av
     args: list = []
     where = ["true"]
     if status:

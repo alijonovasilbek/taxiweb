@@ -151,10 +151,12 @@ def is_free(busy: list[Window], start: datetime, end: datetime) -> bool:
     return all(e <= start or s >= end for s, e in busy)
 
 
-async def day_slots(conn: asyncpg.Connection, m, day: date, service_ids: list[int], minutes: int) -> list[dict]:
-    """Kunning hamma boshlanish vaqtlari: bo'sh bokslar soni bilan (0 — band). O'tgan vaqtlar chiqmaydi."""
+async def day_slots(conn: asyncpg.Connection, m, day: date, service_ids: list[int], minutes: int,
+                    move_id: int | None = None) -> list[dict]:
+    """Kunning hamma boshlanish vaqtlari: bo'sh bokslar soni bilan (0 — band). O'tgan vaqtlar chiqmaydi.
+    move_id — servis ko'chirayotgan bron: o'zi band hisoblanmaydi, qabul yopiq bo'lsa ham vaqtlar chiqadi."""
     now = now_local()
-    if not m["is_open"] or day < now.date() or day > now.date() + timedelta(days=HORIZON_DAYS):
+    if not (m["is_open"] or move_id) or day < now.date() or day > now.date() + timedelta(days=HORIZON_DAYS):
         return []
     posts = await posts_for(conn, m["id"], service_ids)
     if not posts:
@@ -162,7 +164,7 @@ async def day_slots(conn: asyncpg.Connection, m, day: date, service_ids: list[in
     dur = timedelta(minutes=minutes)
     wins = windows(m, day, day + timedelta(days=1))
     t, stop = _at(day, time(0)), _at(day + timedelta(days=1), time(0))
-    busy = await busy_ranges(conn, m["id"], t, stop + dur)
+    busy = await busy_ranges(conn, m["id"], t, stop + dur, exclude=move_id)
     earliest = now + timedelta(minutes=LEAD_MIN)
     out = []
     while t < stop:
@@ -309,7 +311,7 @@ async def notify_staff(conn: asyncpg.Connection, v, title: str, text: str, teleg
     from app.services.notify import notify
     for uid in await mk.staff_ids(conn, v["merchant_id"]):
         await notify(uid, "auto_merchant", title, text, {"auto_visit_id": v["id"]}, event="market_merchant",
-                     link=f"/merchant/visits/{v['id']}", telegram=telegram)
+                     link=f"/merchant/visits/{v['id']}?shop={v['merchant_id']}", telegram=telegram)
 
 
 async def notify_client(v, title: str, text: str) -> None:

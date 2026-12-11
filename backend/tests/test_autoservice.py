@@ -166,6 +166,12 @@ def test_workshop_confirm_propose_complete_fee_rating(client):
     r = _book(client, c, mid, [look], _at(2, 10), comment="Motor qiziyapti")
     v = r.json()
     assert r.status_code == 201 and v["status"] == "pending" and v["respond_by"] and not v["price_fixed"]
+    # Ko'chirish vaqtlari: bronning o'zi band hisoblanmaydi; begona ko'ra olmaydi
+    move = lambda who: run(client.get(f"/api/auto/shops/{mid}/visits/{v['id']}/slots", headers=h(who), params={"day": _day(2)}))  # noqa: E731
+    mv = move(owner).json()
+    assert mv["duration_min"] == 60 and {x["label"]: x["free"] for x in mv["slots"]}["10:30"] == 1
+    assert {x["label"]: x["free"] for x in _slots(client, c, mid, [look], _day(2))["slots"]}["10:30"] == 0
+    assert move(c).status_code == 403
     # Boshqa vaqt taklifi: mijoz rozi bo'lguncha yangi vaqt band, eskisi bo'sh
     r = _act(client, owner, mid, v["id"], "reschedule", {"starts_at": _at(2, 15), "note": "Ertalab band"})
     assert r.status_code == 200 and r.json()["status"] == "proposed" and r.json()["orig_starts_at"] == _at(2, 10)
@@ -288,6 +294,10 @@ def test_admin_adds_lists_and_switches_section(client):
     assert _book(client, c, mid, [wash], _at(2, 10)).status_code == 201
     r = run(client.get("/api/admin/market/auto-visits", headers=_admin(), params={"q": "admin moyka"})).json()
     assert r["total"] >= 1 and r["items"][0]["merchant_name"] == "Admin moyka" and r["items"][0]["services"]
+    d = run(client.get(f"/api/admin/market/merchants/{mid}", headers=_admin())).json()
+    assert [x["id"] for x in d["services"]] == [wash] and len(d["posts"]) == 1
+    row = run(client.get("/api/admin/market/merchants", headers=_admin(), params={"section": "auto", "q": "admin moyka"})).json()[0]
+    assert row["products"] == 1 and row["orders"] == 1
     s = run(client.get("/api/admin/market/settings", headers=_admin())).json()
     assert s["auto_enabled"] is True
     put = lambda **kw: run(client.put("/api/admin/market/settings", headers=_admin(), json={**s, **kw}))  # noqa: E731

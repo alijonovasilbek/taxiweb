@@ -44,3 +44,45 @@
   .side-scroll .side-badge { position: absolute; top: 2px; right: calc(50% - 22px); margin: 0; }
   .main { padding-bottom: 90px; }
 }
+
+/* ── Avtoservis: tanlov tugmalari va kunlik jadval (bokslar × soatlar) ── */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { border: 1px solid var(--line-strong); background: var(--card); color: var(--text); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; text-align: left; }
+.chip:hover:not(:disabled) { border-color: var(--faint); }
+.chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.chip:disabled { opacity: .4; cursor: default; }
+.form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.form-2 .field { width: 100%; }
+.order-card.in_progress, .order-card.proposed { border-left-color: var(--teal-ink); }
+.order-card.completed, .order-card.no_show { opacity: .8; }
+.auto-board { overflow: hidden; }
+.ab-scroll { overflow: auto; max-height: calc(100vh - 290px); min-height: 320px; }
+.ab-grid { display: grid; min-width: min-content; }
+.ab-head { position: sticky; top: 0; z-index: 4; background: var(--surface-2); border-bottom: 1px solid var(--line); padding: 9px 10px; font-size: 13px; text-align: center; min-height: 38px; }
+.ab-hours { position: sticky; left: 0; z-index: 3; background: var(--card); border-right: 1px solid var(--line); }
+.ab-hours span { position: absolute; right: 7px; font-size: 11px; color: var(--faint); padding-top: 2px; }
+.ab-col { position: relative; border-right: 1px solid var(--line); background-color: var(--fill); overflow: hidden; }
+.ab-open { position: absolute; left: 0; right: 0; background-color: var(--card); background-image: linear-gradient(var(--line) 1px, transparent 1px); }
+.ab-visit { position: absolute; left: 4px; right: 4px; z-index: 1; border: 0; border-left: 3px solid currentColor; border-radius: 7px; padding: 1px 7px; overflow: hidden; text-align: left; font: inherit; font-size: 12px; line-height: 1.3; cursor: pointer; background: var(--card); display: flex; flex-direction: column; }
+.ab-visit::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: .15; pointer-events: none; }
+.ab-visit b { white-space: nowrap; }
+.ab-visit small { opacity: .85; font-size: 11.5px; }
+.ab-visit.short { flex-direction: row; gap: 8px; align-items: center; padding-top: 0; padding-bottom: 0; }
+.ab-visit.short span, .ab-visit.short small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-visit:hover { filter: brightness(1.05); box-shadow: var(--shadow); }
+.ab-visit.pending, .ab-visit.proposed { color: var(--orange-ink); z-index: 2; }
+.ab-visit.proposed { border-left-style: dashed; }
+.ab-visit.confirmed { color: var(--blue-ink); z-index: 2; }
+.ab-visit.in_progress { color: var(--teal-ink); z-index: 2; }
+.ab-visit.completed { color: var(--green-ink); }
+.ab-visit.no_show { color: var(--muted); z-index: 0; }
+.ab-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--red); z-index: 3; pointer-events: none; }
+.ab-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.ab-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ab-legend i, .ab-legend i.ab-visit { position: relative; left: 0; right: 0; width: 14px; height: 12px; padding: 0; border-radius: 3px; display: inline-block; cursor: default; }
+.auto-agenda { display: none; }
+@media (max-width: 640px) {
+  .auto-board { display: none; }
+  .auto-agenda { display: grid; gap: 10px; }
+  .form-2 { grid-template-columns: 1fr; }
+}

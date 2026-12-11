@@ -57,7 +57,7 @@ export default function Orders({ shop, tick, onChange }) {
   );
 }
 
-function OpenSwitch({ shop, onChange }) {
+export function OpenSwitch({ shop, onChange }) {
   const toggle = async () => {
     try { await api.put(`/market/shops/${shop.id}/open`, { is_open: !shop.is_open }); onChange(); } catch (e) { toast(errText(e), 'err'); }
   };

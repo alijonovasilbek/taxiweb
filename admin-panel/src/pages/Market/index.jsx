@@ -19,7 +19,7 @@ export default function Market() {
   useEffect(() => { loadSum(); }, [loadSum]);
   return (
     <div>
-      <Header title="Market, dorixonalar va sanatoriyalar" sub="Do'konlar, dorixonalar, sanatoriyalar, mahsulotlar va bronlar" />
+      <Header title="Market, sanatoriya va avtoservis" sub="Do'konlar, dorixonalar, sanatoriyalar, avtoservislar va ularning bronlari" />
       {sum && (
         <div className="grid4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, marginBottom: 18 }}>
           <Stat icon="shop" label="Faol do'konlar" value={sum.shops_active} sub={sum.shops_pending ? `${sum.shops_pending} ta ariza kutmoqda` : 'Yangi ariza yo\'q'} />
@@ -29,12 +29,13 @@ export default function Market() {
         </div>
       )}
       <div style={{ marginBottom: 16 }}>
-        <Tabs value={tab} onChange={setTab} items={[['shops', "Do'konlar", sum?.shops_pending], ['orders', 'Bronlar'], ['resort', 'Sanatoriya bronlari'],
+        <Tabs value={tab} onChange={setTab} items={[['shops', "Do'konlar", sum?.shops_pending], ['orders', 'Bronlar'], ['resort', 'Sanatoriya bronlari'], ['auto', 'Avtoservis bronlari'],
           ['categories', 'Kategoriyalar'], ['banners', 'Bannerlar'], ['settings', 'Sozlamalar']]} />
       </div>
       {tab === 'shops' && <Shops onChange={loadSum} />}
       {tab === 'orders' && <Orders />}
       {tab === 'resort' && <ResortBookings />}
+      {tab === 'auto' && <AutoVisits />}
       {tab === 'categories' && <Categories />}
       {tab === 'banners' && <Banners />}
       {tab === 'settings' && <Settings />}
@@ -51,10 +52,11 @@ const ORDER = {
 const DELIVERY = { pickup: "O'zi olib ketadi", platform: 'Kuryer', own: "Do'kon kuryeri" };
 const ACTOR = { client: 'Mijoz', merchant: "Do'kon", courier: 'Kuryer', system: 'Tizim', admin: 'Admin' };
 const time = (t) => String(t || '').slice(0, 5);
-const SECTION_TABS = [['', 'Hammasi'], ['market', "Do'konlar"], ['pharmacy', 'Dorixonalar'], ['resort', 'Sanatoriyalar']];
-const SECTION_OPTIONS = <><option value="market">Market</option><option value="pharmacy">Dorixonalar</option><option value="resort">Sanatoriyalar</option></>;
+const SECTION_TABS = [['', 'Hammasi'], ['market', "Do'konlar"], ['pharmacy', 'Dorixonalar'], ['resort', 'Sanatoriyalar'], ['auto', 'Avtoservis']];
+const ORDER_SECTIONS = SECTION_TABS.filter(([k]) => !['resort', 'auto'].includes(k)); // ularning bronlari alohida tablarda
+const SECTION_OPTIONS = <><option value="market">Market</option><option value="pharmacy">Dorixonalar</option><option value="resort">Sanatoriyalar</option><option value="auto">Avtoservis</option></>;
 const SectionBadge = ({ s }) => (s === 'pharmacy' ? <Badge color="green">Dorixona</Badge>
-  : s === 'resort' ? <Badge color="blue">Sanatoriya</Badge> : null);
+  : s === 'resort' ? <Badge color="blue">Sanatoriya</Badge> : s === 'auto' ? <Badge color="teal">Avtoservis</Badge> : null);
 
 function Shops({ onChange }) {
   const [status, setStatus] = useState('pending');
@@ -76,21 +78,24 @@ function Shops({ onChange }) {
         <Tabs value={status} onChange={setStatus} items={[['pending', 'Arizalar'], ['approved', 'Faol'], ['blocked', 'Bloklangan'], ['rejected', 'Rad etilgan'], ['all', 'Hammasi']]} />
         <Tabs value={section} onChange={setSection} items={SECTION_TABS} />
         <SearchInput value={q} onChange={setQ} placeholder="Nomi yoki telefon" />
-        <Btn onClick={() => setAdding(true)} style={{ marginLeft: 'auto' }}><I n="plus" /> Sanatoriya qo'shish</Btn>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Btn kind="ghost" onClick={() => setAdding('resort')}><I n="plus" /> Sanatoriya qo'shish</Btn>
+          <Btn kind="ghost" onClick={() => setAdding('auto')}><I n="plus" /> Avtoservis qo'shish</Btn>
+        </div>
       </div>
       <Table exportName="dokonlar" loading={loading} rows={rows} empty="Do'konlar yo'q" onRowClick={(m) => setOpen(m.id)}
         columns={[
           { title: "Do'kon", render: (m) => <div><b>{m.name}</b> <SectionBadge s={m.section} /><div className="muted" style={{ fontSize: 12 }}>{m.category || '—'}</div></div> },
           { title: 'Egasi', render: (m) => <Person id={m.owner_id} name={`${m.owner_name || ''} ${m.owner_last || ''}`.trim()} sub={m.owner_phone} /> },
           { title: 'Manzil', render: (m) => <span className="muted">{m.address}</span> },
-          { title: 'Mahsulot', render: (m) => m.products },
+          { title: 'Mahsulot / xizmat', render: (m) => m.products },
           { title: 'Bronlar', render: (m) => m.orders },
           { title: 'Reyting', render: (m) => (m.rating_count ? `★ ${Number(m.rating).toFixed(1)} (${m.rating_count})` : '—') },
           { title: 'Holat', render: (m) => { const [l, c] = SHOP[m.status] || [m.status, 'gray']; return <Badge color={c}>{l}</Badge>; } },
           { title: 'Sana', render: (m) => <span className="muted">{fmtDate(m.created_at)}</span> },
         ]} />
       {open && <ShopDrawer id={open} onClose={() => setOpen(null)} onDone={() => { load(); onChange(); }} />}
-      {adding && <AddResort onClose={() => setAdding(false)} onDone={(id) => { setAdding(false); setStatus('approved'); setSection('resort'); onChange(); setOpen(id); }} />}
+      {adding && <AddPlace kind={adding} onClose={() => setAdding(false)} onDone={(id) => { setAdding(false); setStatus('approved'); setSection(adding); onChange(); setOpen(id); }} />}
     </>
   );
 }
@@ -143,8 +148,8 @@ function ShopDrawer({ id, onClose, onDone }) {
         ['Manzil', <a key="a" href={`https://yandex.uz/maps/?pt=${m.lng},${m.lat}&z=17`} target="_blank" rel="noreferrer">{m.address}</a>],
         ['Ish vaqti', `${time(m.work_from)} – ${time(m.work_to)}${m.break_from ? `, tanaffus ${time(m.break_from)}–${time(m.break_to)}` : ''}${m.is_open ? '' : ' (yopiq)'}`],
         ['Ish kunlari', (m.work_days || []).length === 7 ? 'Har kuni' : (m.work_days || []).map((d) => ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'][d - 1]).join(', ')],
-        ['Topshirish', [m.pickup && "O'zi olib ketadi", m.platform_delivery && 'Platforma kuryeri', m.own_delivery && `O'z kuryeri (${fmtMoney(m.own_delivery_fee)})`].filter(Boolean).join(', ')],
-        ['Minimal buyurtma', fmtMoney(m.min_order)],
+        m.section !== 'auto' && ['Topshirish', [m.pickup && "O'zi olib ketadi", m.platform_delivery && 'Platforma kuryeri', m.own_delivery && `O'z kuryeri (${fmtMoney(m.own_delivery_fee)})`].filter(Boolean).join(', ')],
+        m.section !== 'auto' && ['Minimal buyurtma', fmtMoney(m.min_order)],
         ['Tavsif', m.description],
         ['Yakunlangan bronlar', m.orders_done],
         ['Xodimlar', m.staff.map((s) => `${s.first_name} (${s.role === 'owner' ? 'egasi' : 'xodim'})`).join(', ')],
@@ -170,8 +175,20 @@ function ShopDrawer({ id, onClose, onDone }) {
         </div>
       )}
       {planOpen && <ResortPlan merchant={m} onClose={closePlan} />}
-      {m.section !== 'resort' && <h3 style={{ margin: '0 0 8px' }}>Mahsulotlar ({m.products.length})</h3>}
-      {m.section !== 'resort' && m.products.length === 0 && <div className="muted">Hali mahsulot qo'shilmagan</div>}
+      {m.section === 'auto' && (
+        <>
+          <h3 style={{ margin: '0 0 8px' }}>Xizmatlar ({m.services.length})</h3>
+          {!m.services.length && <div className="muted">Egasi hali xizmat kiritmagan — mijozlar bron qila olmaydi</div>}
+          {m.services.map((s) => (
+            <div key={s.id} className="kv-row"><span className="k">{s.name} · {s.duration_min} daqiqa{s.is_active ? '' : ' · yashirilgan'}</span>
+              <span className="v">{s.price_type === 'inspect' ? "ko'rikdan keyin" : `${fmtMoney(s.price)}${s.price_type === 'from' ? ' dan' : ''}`}</span></div>
+          ))}
+          <h3 style={{ margin: '16px 0 8px' }}>Bokslar ({m.posts.length})</h3>
+          {m.posts.map((p) => <div key={p.id} className="kv-row"><span className="k">{p.name}</span><span className="v">{p.is_active ? 'Ochiq' : `Yopiq${p.note ? ` · ${p.note}` : ''}`}</span></div>)}
+        </>
+      )}
+      {!['resort', 'auto'].includes(m.section) && <h3 style={{ margin: '0 0 8px' }}>Mahsulotlar ({m.products.length})</h3>}
+      {!['resort', 'auto'].includes(m.section) && m.products.length === 0 && <div className="muted">Hali mahsulot qo'shilmagan</div>}
       {m.products.map((p) => (
         <div key={p.id} className="kv-row" style={{ alignItems: 'center', gap: 10 }}>
           {p.image_url ? <img src={p.image_url} alt="" style={{ width: 36, height: 36, borderRadius: 8, objectFit: 'cover' }} /> : <span style={{ width: 36 }} />}
@@ -192,7 +209,7 @@ function Orders() {
       <div style={{ display: 'flex', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
         <Tabs value={list.params.status} onChange={(v) => list.set({ status: v })}
           items={[['active', 'Faol'], ['completed', 'Yakunlangan'], ['cancelled', 'Bekor qilingan'], ['', 'Hammasi']]} />
-        <Tabs value={list.params.section || ''} onChange={(v) => list.set({ section: v })} items={SECTION_TABS} />
+        <Tabs value={list.params.section || ''} onChange={(v) => list.set({ section: v })} items={ORDER_SECTIONS} />
       </div>
       <Table exportName="market-buyurtmalar" fetchAll={() => fetchAllPages('/market/orders', list.params)} loading={list.loading} rows={list.rows} empty="Bronlar yo'q" onRowClick={(o) => setOpen(o.id)}
         columns={[
@@ -318,7 +335,11 @@ function Settings() {
   };
   return (
     <Card style={{ padding: 22, maxWidth: 560 }}>
-      <Field label="Do'kondan xizmat haqi, %" hint="Har yakunlangan bron mahsulot summasidan do'kon egasi balansidan yechiladi"><Input {...num('fee_percent')} /></Field>
+      <div style={{ marginBottom: 18 }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Switch on={s.auto_enabled} onChange={(v) => setS({ ...s, auto_enabled: v })} /> <b>Avtoservis bo'limi {s.auto_enabled ? 'yoqilgan' : "o'chirilgan"}</b></label>
+        <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>O'chirilsa, yangi bron ochilmaydi. Mavjud bronlar saqlanadi. «Saqlash» bosilgandan keyin ishlaydi.</div>
+      </div>
+      <Field label="Do'kon, sanatoriya va servisdan xizmat haqi, %" hint="Har yakunlangan bron summasidan egasining balansidan yechiladi"><Input {...num('fee_percent')} /></Field>
       <Field label="Kuryerdan xizmat haqi, so'm" hint="Har bir yetkazish uchun kuryer balansidan"><Input {...num('courier_fee')} /></Field>
       <Field label="Yetkazish: boshlang'ich narx, so'm" hint="Birinchi 1 km shu narxga kiradi"><Input {...num('delivery_base')} /></Field>
       <Field label="Yetkazish: har km uchun, so'm"><Input {...num('delivery_per_km')} /></Field>
@@ -417,19 +438,56 @@ function ResortBookings() {
   );
 }
 
-/** Admin sanatoriyani o'zi qo'shadi: egasi ilovada ro'yxatdan o'tgan bo'lishi kerak (telefoni bo'yicha topiladi) */
-function AddResort({ onClose, onDone }) {
+const VISIT = {
+  pending: ['Javob kutilmoqda', 'orange'], proposed: ['Boshqa vaqt taklif qilingan', 'yellow'], confirmed: ['Tasdiqlangan', 'blue'],
+  in_progress: ['Bajarilmoqda', 'teal'], completed: ['Yakunlandi', 'green'], rejected: ['Rad etildi', 'red'],
+  cancelled: ['Bekor qilindi', 'red'], no_show: ['Kelmadi', 'gray'],
+};
+
+/** Avtoservis bronlari — faqat kuzatish (boshqaruv egasining kabinetida) */
+function AutoVisits() {
+  const list = useList('/market/auto-visits', { status: '', q: '' });
+  return (
+    <>
+      <div style={{ display: 'flex', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
+        <Tabs value={list.params.status} onChange={(v) => list.set({ status: v })} items={[['', 'Hammasi'], ...Object.entries(VISIT).map(([k, [l]]) => [k, l])]} />
+        <SearchInput value={list.params.q} onChange={(q) => list.set({ q })} placeholder="Servis, mijoz, telefon, mashina raqami yoki #" />
+      </div>
+      <Table exportName="avtoservis-bronlari" fetchAll={() => fetchAllPages('/market/auto-visits', list.params)} loading={list.loading} rows={list.rows} empty="Bronlar yo'q"
+        columns={[
+          { title: '#', render: (v) => v.id },
+          { title: 'Servis', render: (v) => <div><b>{v.merchant_name}</b><div className="muted" style={{ fontSize: 12 }}>{v.services.join(', ')}</div></div> },
+          { title: 'Mijoz', render: (v) => (v.source === 'walkin' ? <span className="muted">Navbatsiz{v.client_phone ? ` · ${v.client_phone}` : ''}</span> : <Person id={v.client_id} name={v.client_name} sub={v.client_phone} />) },
+          { title: 'Mashina', render: (v) => <span>{v.car_model || v.car_class_name}<div className="faint" style={{ fontSize: 12 }}>{v.car_plate}</div></span> },
+          { title: 'Vaqti', render: (v) => fmtDate(v.starts_at) },
+          { title: 'Summa', render: (v) => (v.final_total != null ? fmtMoney(v.final_total) : v.price_fixed ? fmtMoney(v.total) : Number(v.total) ? `${fmtMoney(v.total)} dan` : "Ko'rikdan keyin") },
+          { title: 'Holat', render: (v) => { const [l, c] = VISIT[v.status] || [v.status, 'gray']; return <span><Badge color={c}>{l}</Badge>{v.cancel_reason && <div className="faint" style={{ fontSize: 11, maxWidth: 180 }}>{v.cancel_reason}</div>}</span>; } },
+          { title: 'Baho', render: (v) => (v.rating ? `★ ${v.rating}` : '—') },
+        ]} />
+      <Pager page={list.params.page} total={list.total} limit={list.params.limit} onChange={list.setPage} onLimit={list.setLimit} />
+    </>
+  );
+}
+
+const PLACE = {
+  resort: { title: "Sanatoriya qo'shish", url: '/market/resorts', phone: 'Qabulxona telefoni', done: "Sanatoriya qo'shildi. Endi 3D rejasini chizing" },
+  auto: { title: "Avtoservis qo'shish", url: '/market/autos', phone: 'Servis telefoni', done: "Avtoservis qo'shildi. Xizmat va narxlarni egasi kabinetida kiritadi" },
+};
+
+/** Admin sanatoriya yoki avtoservisni o'zi qo'shadi: egasi ilovada ro'yxatdan o'tgan bo'lishi kerak (telefoni bo'yicha topiladi) */
+function AddPlace({ kind, onClose, onDone }) {
+  const place = PLACE[kind];
   const [cats, setCats] = useState([]);
   const [f, setF] = useState({ owner_phone: '', category_id: '', name: '', description: '', phone: '', address: '', lat: null, lng: null });
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
   useEffect(() => {
     api.get('/market/categories').then(({ data }) => {
-      const rc = data.filter((c) => c.section === 'resort' && c.is_active);
+      const rc = data.filter((c) => c.section === kind && c.is_active);
       setCats(rc);
       if (rc[0]) setF((x) => ({ ...x, category_id: rc[0].id }));
     }).catch(loadErr);
-  }, []);
+  }, [kind]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault();
@@ -437,18 +495,18 @@ function AddResort({ onClose, onDone }) {
     const { lat, lng } = f;
     setBusy(true);
     try {
-      const { data } = await api.post('/market/resorts', {
+      const { data } = await api.post(place.url, {
         owner_phone: f.owner_phone.trim(), category_id: Number(f.category_id), name: f.name.trim(),
         description: f.description.trim() || null, phone: f.phone.trim() || null, address: f.address.trim(), lat, lng,
       });
-      toast("Sanatoriya qo'shildi. Endi 3D rejasini chizing");
+      toast(place.done);
       onDone(data.id);
     } catch (err) { toast(errText(err), 'err'); } finally { setBusy(false); }
     return null;
   };
   return (
     <>
-    <Modal title="Sanatoriya qo'shish" onClose={onClose} width={520}>
+    <Modal title={place.title} onClose={onClose} width={520}>
       <form onSubmit={submit}>
         <Field label="Egasining telefoni" hint="Egasi Chortoq ilovasida shu raqam bilan ro'yxatdan o'tgan bo'lishi kerak">
           <Input value={f.owner_phone} onChange={set('owner_phone')} placeholder="+998 90 123 45 67" required />
@@ -460,7 +518,7 @@ function AddResort({ onClose, onDone }) {
         </Field>
         <Field label="Nomi"><Input value={f.name} onChange={set('name')} required minLength={2} maxLength={120} /></Field>
         <Field label="Tavsif"><textarea className="field" rows={3} value={f.description} onChange={set('description')} maxLength={1000} style={{ width: '100%' }} /></Field>
-        <Field label="Qabulxona telefoni"><Input value={f.phone} onChange={set('phone')} maxLength={20} /></Field>
+        <Field label={place.phone}><Input value={f.phone} onChange={set('phone')} maxLength={20} /></Field>
         <Field label="Manzil"><Input value={f.address} onChange={set('address')} required minLength={3} /></Field>
         <Field label="Joylashuv" hint="Xaritada bosing yoki qidiruvdan toping — manzil avtomatik to'ldiriladi">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
