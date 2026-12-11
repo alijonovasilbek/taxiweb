@@ -38,14 +38,15 @@ export default function TabsLayout() {
       if (d?.order_id) void qc.invalidateQueries({ queryKey: qk.order(Number(d.order_id)) });
       if (note) notifyIfBackground(note[0], d?.reason || note[1], { order_id: d?.order_id }, note[2]);
     }]);
-    const onNotification = (n: { title?: string; message?: string; data?: Record<string, unknown> }) => {
+    const onNotification = (n: { type?: string; title?: string; message?: string; data?: Record<string, unknown> }) => {
       void qc.invalidateQueries({ queryKey: qk.unread });
       void qc.invalidateQueries({ queryKey: qk.notifications });
       void qc.invalidateQueries({ queryKey: qk.requests });
       void qc.invalidateQueries({ queryKey: qk.bookings });
       void qc.invalidateQueries({ queryKey: ['market-orders'] });
+      void qc.invalidateQueries({ queryKey: ['auto-visits'] });
       if (n?.data?.market_order_id) void qc.invalidateQueries({ queryKey: ['market-order', Number(n.data.market_order_id)] });
-      if (n?.title) notifyIfBackground(n.title, n.message ?? '', n.data ?? {});
+      if (n?.title) notifyIfBackground(n.title, n.message ?? '', { ...n.data, type: n.type });
     };
     handlers.forEach(([ev, fn]) => socket.on(ev, fn));
     socket.on('notification', onNotification);

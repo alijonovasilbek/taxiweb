@@ -7,6 +7,7 @@ import { api } from '../api/client';
 import { qk, useNotifications, type Notification } from '../api/hooks';
 import { BackHeader, Button, Card, Empty, Screen, T } from '../components/ui';
 import { fmtDateTime } from '../lib/format';
+import { notifyHref } from '../lib/notifyLink';
 import { useTheme } from '../theme';
 
 export default function Notifications() {
@@ -25,10 +26,8 @@ export default function Notifications() {
   }, [items, qc]);
 
   const open = (n: Notification) => {
-    const d = n.data || {};
-    if (d.order_id) router.push({ pathname: '/ride/[id]', params: { id: String(d.order_id) } });
-    else if (d.request_id) router.push({ pathname: '/request/[id]', params: { id: String(d.request_id) } });
-    else if (d.trip_id) router.push({ pathname: '/trip/[id]', params: { id: String(d.trip_id) } });
+    const to = notifyHref(n.data, n.type);
+    if (to) router.push(to);
   };
 
   return (

@@ -88,7 +88,7 @@ xizmat haqi foizi, butun bo'limni o'chirib qo'yish.
 1. ✅ **Backend:** migratsiya, bo'sh soat hisobi, bronlar, testlar (bir vaqtda ikki bron, tanaffus, tungi ish vaqti).
 2. ✅ **Kabinet va admin:** xizmatlar, postlar, kunlik jadval, navbatsiz mijoz, admin qo'shishi.
 3. ✅ **Mini App:** bosh sahifa kartasi, ro'yxat, xarita, servis sahifasi, bron. *Shu yerda haqiqiy sinov mumkin.*
-4. **Android mijoz ilovasi:** xuddi shu ekranlar, yangi APK.
+4. ✅ **Android mijoz ilovasi:** xuddi shu ekranlar, yangi APK.
 5. **Sayqal:** eslatmalar, kelmaganlar hisobi, hisobot.
 
 **Keyinga:** evakuator va joyga usta chaqirish, ehtiyot qismlar (Market bilan bog'lash), moyka abonementi,

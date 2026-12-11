@@ -8,7 +8,7 @@ import { getItem, setItem } from '../lib/storage';
 import { api } from './client';
 
 /** Bo'limlar: Market (do'konlar) va Dorixonalar — bitta tizim, kategoriya bo'limi bo'yicha ajratiladi */
-export type Section = 'market' | 'pharmacy' | 'resort';
+export type Section = 'market' | 'pharmacy' | 'resort' | 'auto';
 export const SECTIONS = {
   market: {
     base: '/market', title: 'Market', sub: "Yaqin do'konlardan bron qiling", shops: "Do'konlar", shop: "Do'kon",
@@ -28,12 +28,18 @@ export const SECTIONS = {
     empty: "Hozircha sanatoriya yo'q", emptyText: "Sanatoriyalar ulanishi bilan shu yerda paydo bo'ladi",
     ordersEmpty: 'Sanatoriyadan xona tanlab bron qiling', pickHint: 'Xona turini tanlang',
   },
+  auto: {
+    base: '/auto', title: 'Avtoservis', sub: 'Moyka, ustaxona va shinomontajga navbatsiz yoziling', shops: 'Servislar', shop: 'Avtoservis',
+    icon: 'wrench', marker: 'auto', item: 'wrench', search: 'Yuvish, moy almashtirish…', mapTitle: 'Avtoservislar xaritasi',
+    empty: "Yaqin atrofda servis yo'q", emptyText: "Avtoservislar ulanishi bilan shu yerda paydo bo'ladi",
+    ordersEmpty: 'Servis tanlab, qulay vaqtga yoziling', pickHint: 'Xizmatni tanlang',
+  },
 } as const;
 
 /** Joriy bo'lim — yo'ldan (/pharmacy/... → dorixonalar) */
 export function useSection(): Section {
   const path = usePathname();
-  return path.startsWith('/pharmacy') ? 'pharmacy' : path.startsWith('/resort') ? 'resort' : 'market';
+  return path.startsWith('/pharmacy') ? 'pharmacy' : path.startsWith('/resort') ? 'resort' : path.startsWith('/auto') ? 'auto' : 'market';
 }
 
 export const mk = {
@@ -59,9 +65,10 @@ export type Merchant = {
   work_days?: number[]; break_from?: string | null; break_to?: string | null; license_no?: string | null;
   /** sanatoriya */ amenities?: string[] | null; check_in_time?: string | null; check_out_time?: string | null;
   has_plan?: boolean; min_price?: string | number | null;
+  /** avtoservis: hozir bo'sh bokslar */ free_posts?: number | null;
 };
-/** Ro'yxat filtri: hozir ochiq · 24/7 · sevimlilar */
-export type ShopFilter = 'open' | 'always' | 'fav' | null;
+/** Ro'yxat filtri: hozir ochiq · 24/7 · sevimlilar · hozir bo'sh (avtoservis) */
+export type ShopFilter = 'open' | 'always' | 'fav' | 'free' | null;
 export type Banner = { id: number; title: string; subtitle: string | null; image_url: string | null; merchant_id: number | null };
 export type Review = { stars: number; comment: string | null; first_name: string | null; created_at: string };
 export type Product = {
@@ -124,6 +131,7 @@ export function useMerchants(section: Section, cat: number | null, q: string, he
       query: {
         section, category_id: cat, q: q || undefined, lat: here?.lat, lng: here?.lng,
         open_now: filter === 'open' || undefined, always_open: filter === 'always' || undefined, favorites: filter === 'fav' || undefined,
+        free_now: filter === 'free' || undefined,
       },
     }),
   });
@@ -164,6 +172,16 @@ export function worksToday(m: Pick<Merchant, 'work_days'>) {
   const d = new Date(Date.now() + 5 * 3600_000).getUTCDay();
   return (m.work_days ?? [1, 2, 3, 4, 5, 6, 7]).includes(d === 0 ? 7 : d);
 }
+
+/** Hozir tushlik tanaffusimi (Toshkent vaqti) */
+const onBreak = (m: Pick<Merchant, 'break_from' | 'break_to'>) => {
+  const now = new Date(Date.now() + 5 * 3600_000).toISOString().slice(11, 16);
+  return !!m.break_from && now >= hm(m.break_from) && now < hm(m.break_to);
+};
+/** "Ochiq · 21:00 gacha" / "Tanaffus · 14:00 gacha" / "Yopiq · 09:00 da ochiladi" */
+export const openText = (m: Merchant | MerchantPage) =>
+  (m.open_now ? (m.always_open ? 'Ochiq · 24/7' : `Ochiq · ${hm(m.work_to)} gacha`)
+    : !worksToday(m) ? 'Bugun dam olish' : onBreak(m) ? `Tanaffus · ${hm(m.break_to)} gacha` : `Yopiq · ${hm(m.work_from)} da ochiladi`);
 
 /** Qoldiq kuzatilsa — eng ko'p bron qilish mumkin bo'lgan son */
 export const maxQty = (p: Product) => (p.stock_qty == null ? Infinity : Number(p.stock_qty));

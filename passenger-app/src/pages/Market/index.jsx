@@ -70,8 +70,13 @@ function worksToday(m) {
   const d = new Date(Date.now() + 5 * 3600000).getUTCDay();
   return (m.work_days || [1, 2, 3, 4, 5, 6, 7]).includes(d === 0 ? 7 : d);
 }
+// Hozir tushlik tanaffusimi (Toshkent vaqti)
+const onBreak = (m) => {
+  const now = new Date(Date.now() + 5 * 3600000).toISOString().slice(11, 16);
+  return !!m.break_from && now >= hm(m.break_from) && now < hm(m.break_to);
+};
 export const openText = (m) => (m.open_now ? (m.always_open ? 'Ochiq · 24/7' : `Ochiq · ${hm(m.work_to)} gacha`)
-  : !worksToday(m) ? 'Bugun dam olish' : `Yopiq · ${hm(m.work_from)} da ochiladi`);
+  : !worksToday(m) ? 'Bugun dam olish' : onBreak(m) ? `Tanaffus · ${hm(m.break_to)} gacha` : `Yopiq · ${hm(m.work_from)} da ochiladi`);
 const pct = (p) => Math.round((1 - num(p.price) / num(p.old_price)) * 100);
 const cartTotal = (lines) => Object.values(lines).reduce((a, l) => a + num(l.product.price) * l.qty, 0);
 

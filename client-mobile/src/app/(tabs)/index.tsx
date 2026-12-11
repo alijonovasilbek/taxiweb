@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   recentPlaces, useActiveOrder, useBookings, useCatalog, useHere, useMe, useMyRequests, useRides, useUnread, type SavedPlace,
 } from '../../api/hooks';
+import { useAutoConfig } from '../../api/auto';
 import { MapWarmup } from '../../components/MapView';
 import { Badge, Icon, IconTile, T, TAB_SPACE } from '../../components/ui';
 import { BOOKING_STATUS, fmtDateTime, greeting, ORDER_STATUS, REQUEST_STATUS } from '../../lib/format';
@@ -32,6 +33,7 @@ export default function Home() {
   const rides = useRides();
   const requests = useMyRequests();
   const bookings = useBookings();
+  const auto = useAutoConfig();
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(useCallback(() => {
@@ -177,6 +179,18 @@ export default function Home() {
           </View>
           <Icon n="next" size={18} color={t.muted} />
         </Pressable>
+
+        {auto.data?.enabled !== false ? (
+          <Pressable onPress={() => router.push('/auto')}
+            style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
+            <IconTile n="wrench" size={48} iconSize={24} bg={t.orangeSoft} color={t.orangeInk} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[s.tileTitle, { color: t.text }]}>Avtoservis</Text>
+              <Text style={[s.tileText, { color: t.muted }]}>Moyka, ustaxona, shinomontaj — qulay soatga navbatsiz yoziling</Text>
+            </View>
+            <Icon n="next" size={18} color={t.muted} />
+          </Pressable>
+        ) : null}
 
         <Pressable onPress={() => router.push('/search')}
           style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>

@@ -108,6 +108,10 @@ const ICONS: Record<string, Glyph> = {
   grid: ['ion', 'grid', 'grid-outline'],
   key: ['ion', 'key', 'key-outline'],
   trash: ['ion', 'trash', 'trash-outline'],
+  // Avtoservis
+  wrench: ['mci', 'wrench', 'wrench-outline'],
+  car: ['ion', 'car', 'car-outline'],
+  edit: ['ion', 'create', 'create-outline'],
 };
 export type IconName = keyof typeof ICONS;
 

@@ -14,6 +14,7 @@ import { queryClient } from '../api/queryClient';
 import { Button, Icon, ICON_FONTS, T } from '../components/ui';
 import { BOT_URL } from '../config';
 import { appVersion } from '../lib/device';
+import { notifyHref } from '../lib/notifyLink';
 import { useAuth } from '../store/auth';
 import { isDark, useTheme, useThemePref } from '../theme';
 
@@ -55,19 +56,15 @@ export default function RootLayout() {
   );
 }
 
-/** Bildirishnoma bosilsa — tegishli ekran (safar, so'rov, qatnov) */
+/** Bildirishnoma bosilsa — tegishli ekran (safar, so'rov, qatnov, bron) */
 function NotificationTaps() {
   const router = useRouter();
   const status = useAuth((s) => s.status);
   useEffect(() => {
     if (status !== 'signedIn') return;
     const open = (data: Record<string, any> | undefined) => {
-      if (!data) return;
-      if (data.resort_booking_id) router.push({ pathname: '/resort/booking/[id]', params: { id: String(data.resort_booking_id) } });
-      else if (data.market_order_id) router.push({ pathname: '/market/order/[id]', params: { id: String(data.market_order_id) } });
-      else if (data.order_id) router.push({ pathname: '/ride/[id]', params: { id: String(data.order_id) } });
-      else if (data.request_id) router.push({ pathname: '/request/[id]', params: { id: String(data.request_id) } });
-      else if (data.trip_id) router.push({ pathname: '/trip/[id]', params: { id: String(data.trip_id) } });
+      const to = notifyHref(data);
+      if (to) router.push(to);
     };
     const last = Notifications.getLastNotificationResponse();
     if (last) open(last.notification.request.content.data as Record<string, any>);

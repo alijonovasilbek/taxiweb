@@ -1,5 +1,5 @@
 /**
- * Market / Dorixonalar xaritasi: yaqin do'konlar belgilari (yopiqlari kulrang). Belgi bosilsa — pastda do'kon kartasi,
+ * Market / Dorixonalar / Sanatoriyalar / Avtoservis xaritasi: yaqin do'konlar belgilari (yopiqlari kulrang). Belgi bosilsa — pastda do'kon kartasi,
  * kartani bosib do'konga o'tiladi. Kategoriya bo'yicha saralash va "mening joyim".
  */
 import { useQuery } from '@tanstack/react-query';
@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SECTIONS, useCategories, useMerchants, useSection, type Merchant } from '../../../api/market';
 import { DEFAULT_CENTER } from '../../../config';
+import { AutoBadges } from '../../../components/AutoBadges';
 import { MapView, type MapHandle, type MapMarker } from '../../../components/MapView';
 import { myLocation } from '../../../components/PlacePicker';
 import { Thumb } from '../../../components/Thumb';
@@ -44,6 +45,7 @@ export default function MarketMap() {
     return () => clearTimeout(h);
   }, [ready, fitKey]);
 
+  const iconOf = (m: Merchant) => (section === 'auto' ? S.icon : m.category_icon || S.icon);
   const select = (m: Merchant) => {
     setPicked(m.id);
     map.current?.center({ lat: m.lat, lng: m.lng }, 16);
@@ -83,9 +85,10 @@ export default function MarketMap() {
         {shop ? (
           <Pressable onPress={() => router.push(section === 'resort'
             ? { pathname: '/resort/[id]', params: { id: String(shop.id) } }
+            : section === 'auto' ? { pathname: '/auto/[id]', params: { id: String(shop.id) } }
             : { pathname: '/market/shop/[id]', params: { id: String(shop.id) } })}
             style={[s.card, { backgroundColor: t.card, borderColor: t.line }]}>
-            <Thumb url={shop.logo_url || shop.cover_url || null} icon={shop.category_icon || S.icon} size={60} />
+            <Thumb url={shop.logo_url || shop.cover_url || null} icon={iconOf(shop)} size={60} />
             <View style={{ flex: 1, gap: 3 }}>
               <T style={{ fontFamily: font.heavy, fontSize: 16 }} numberOfLines={1}>{shop.name}</T>
               <T kind="small" numberOfLines={1}>{shop.category || S.shop}{shop.distance_km != null ? ` · ${shop.distance_km} km` : ''} · {shop.address}</T>
@@ -94,7 +97,7 @@ export default function MarketMap() {
                   {shop.min_price != null ? <Badge text={`${money(shop.min_price)} / kecha dan`} tone="brand" /> : null}
                   {shop.has_plan ? <Badge text="3D xarita" tone="green" /> : null}
                 </View>
-              ) : (
+              ) : section === 'auto' ? <AutoBadges m={shop} /> : (
                 <View style={{ flexDirection: 'row', gap: 6 }}>
                   <Badge text={shop.open_now ? 'Ochiq' : 'Yopiq'} tone={shop.open_now ? 'green' : 'neutral'} />
                   {shop.platform_delivery || shop.own_delivery ? <Badge text="Yetkazadi" tone="brand" /> : null}
@@ -107,7 +110,7 @@ export default function MarketMap() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {list.map((m) => (
               <Pressable key={m.id} onPress={() => select(m)} style={[s.mini, { backgroundColor: t.card, borderColor: t.line, opacity: m.open_now ? 1 : 0.7 }]}>
-                <Thumb url={m.logo_url || m.cover_url || null} icon={m.category_icon || S.icon} size={40} />
+                <Thumb url={m.logo_url || m.cover_url || null} icon={iconOf(m)} size={40} />
                 <View style={{ maxWidth: 150 }}>
                   <T style={{ fontFamily: font.bold }} numberOfLines={1}>{m.name}</T>
                   <T kind="small" numberOfLines={1}>{m.distance_km != null ? `${m.distance_km} km` : m.category || ''}</T>

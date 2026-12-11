@@ -252,6 +252,7 @@ export function useRequest(id: number) {
 // ── Bildirishnomalar ──────────────────────────────────────────────────────────
 export type Notification = {
   id: number;
+  type?: string;
   title: string;
   message: string | null;
   is_read: boolean;
