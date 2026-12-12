@@ -161,7 +161,7 @@ for r in [files.router, auth.router, users.router, drivers.router, orders.router
           market.router, admin_market.router,
           # Sanatoriyalar va dam olish maskanlari
           resort.router,
-          # Avtoservis: moyka, ustaxona, shinomontaj (soatlik bron)
+          # Xizmatlar: avtoservis, sartaroshxona, go'zallik saloni, klinika... (soatlik bron)
           autoservice.router]:
     app.include_router(r, prefix="/api")
 

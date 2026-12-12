@@ -238,7 +238,7 @@ def test_limits_no_show_cars_and_staff_setting(client):
         ids.append(r.json()["id"])
     assert _book(client, c, mid, [wash], _at(5, 15)).status_code == 409  # 3 ta faol bron
     blockers = run(client.get("/api/users/me/delete-check", headers=h(c))).json()["blockers"]
-    assert any("Avtoservis" in b for b in blockers)
+    assert any("Xizmatlar" in b for b in blockers)
     # Uch marta kelmagan mijozga darhol tasdiq yo'q
     run(_sql("UPDATE shop_visits SET status='no_show', starts_at=starts_at-INTERVAL '7 days', "
              "ends_at=ends_at-INTERVAL '7 days' WHERE id=ANY($1::int[])", ids))
@@ -412,3 +412,27 @@ def test_no_show_history_undo_and_reports(client):
     assert st["hours"][0]["n"] == 1 and st["unanswered"] == 0
     done = lambda **kw: run(client.get(f"/api/auto/shops/{mid}/visits", headers=h(owner), params={"status": "done", **kw})).json()["total"]  # noqa: E731
     assert done(days=7) == 2 and done() == 3
+
+
+def test_general_service_without_car(client):
+    """Sartaroshxona: mashina so'ralmaydi, mashina turi bo'yicha narx saqlanmaydi, joy — «1-joy»."""
+    owner, c = login(client, "Sartarosh"), login(client, "Mijoz soch")
+    cats = run(client.get("/api/market/categories", params={"section": "auto"}, headers=h(c))).json()
+    assert {x["name"]: x["vehicle"] for x in cats}["Sartaroshxona"] is False
+    assert {x["name"]: x["vehicle"] for x in cats}["Avtomoyka"] is True
+    mid = _auto(client, owner, "Sartaroshxona")
+    cut = _service(client, owner, mid, name="Soch olish", price=50000, prices={"suv": 90000}, car_classes=["truck"])
+    info = run(client.get(f"/api/auto/{mid}/services", headers=h(c))).json()
+    assert info["vehicle"] is False and info["services"][0]["prices"] == {}
+    cab = run(client.get(f"/api/auto/shops/{mid}/services", headers=h(owner))).json()
+    assert cab["vehicle"] is False and any(t["name"] == "Soch olish" for t in cab["templates"])
+    assert [p["name"] for p in run(client.get(f"/api/auto/shops/{mid}/posts", headers=h(owner))).json()] == ["1-joy"]
+    assert _slots(client, c, mid, [cut], _day(2), car_class="truck")["total"] == 50000
+    r = _book(client, c, mid, [cut], _at(2, 11), car_class="suv")  # mashina ma'lumoti e'tiborga olinmaydi
+    assert r.status_code == 201, r.text
+    v = r.json()
+    assert v["car_class"] is None and v["car_model"] is None and v["car_plate"] is None and float(v["total"]) == 50000
+    page = run(client.get(f"/api/market/merchants/{mid}", headers=h(c))).json()
+    assert page["vehicle"] is False
+    w = run(client.post(f"/api/auto/shops/{mid}/walkin", headers=h(owner), json={"service_ids": [cut], "car_plate": "x"}))
+    assert w.status_code == 201 and w.json()["car_class"] is None and w.json()["car_plate"] is None

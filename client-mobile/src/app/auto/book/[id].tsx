@@ -1,5 +1,5 @@
 /**
- * Avtoservis: kun va soat tanlash, mashina, telefon, izoh va bron qilish.
+ * Servis broni: kun va soat tanlash, mashina (faqat avtoservisda), telefon, izoh va bron qilish.
  * Birinchi ochilishda bugun joy bo'lmasa — bir hafta ichidagi eng yaqin bo'sh kun ochiladi.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -30,7 +30,8 @@ export default function AutoBook() {
   const p = useLocalSearchParams<{ id: string; services: string; cls: string; car?: string; instant?: string }>();
   const mid = Number(p.id);
   const ids = p.services;
-  const cls = p.cls as CarClass;
+  const cls = (p.cls || null) as CarClass | null; // bo'sh — mashinasiz xizmat
+  const clsKey = cls ?? '';
   const shop = useMerchant(mid);
   const info = useServices(mid);
   const cars = useCars();
@@ -50,8 +51,8 @@ export default function AutoBook() {
     queryFn: async () => {
       for (let i = 0; i <= 7; i += 1) {
         const d = plusDays(today, i);
-        const list = await fetchSlots(mid, d, ids, cls);
-        qc.setQueryData(ak.slots(mid, d, ids, cls), list);
+        const list = await fetchSlots(mid, d, ids, clsKey);
+        qc.setQueryData(ak.slots(mid, d, ids, clsKey), list);
         if (list.some((x) => x.free > 0)) return d;
       }
       return today;
@@ -59,10 +60,10 @@ export default function AutoBook() {
   });
   const day = pickedDay ?? first.data ?? null;
   const slots = useQuery({
-    queryKey: ak.slots(mid, day ?? '', ids, cls),
+    queryKey: ak.slots(mid, day ?? '', ids, clsKey),
     enabled: !!day,
     refetchInterval: 60_000,
-    queryFn: () => fetchSlots(mid, day!, ids, cls),
+    queryFn: () => fetchSlots(mid, day!, ids, clsKey),
   });
   const slot = slots.data?.find((x) => x.starts_at === starts && x.free > 0) ?? null;
   const anyFree = slots.data?.some((x) => x.free > 0);
@@ -157,7 +158,7 @@ export default function AutoBook() {
                 </View>
                 <T kind="small">
                   {p.instant ? 'Bron darhol tasdiqlanadi.' : 'Servis bronni tasdiqlashi kerak, javobi haqida xabar keladi.'} To'lov joyida.
-                  {!sum.fixed ? " Yakuniy narxni usta ko'rikdan keyin aytadi." : ''}
+                  {!sum.fixed ? " Yakuniy narx ko'rikdan keyin aytiladi." : ''}
                 </T>
               </Card>
             </BookForm>
@@ -170,13 +171,13 @@ export default function AutoBook() {
 
 /** Mashina, telefon, izoh. Kun almashsa ham yozilganlari saqlanadi (forma yashiriladi, o'chirilmaydi). */
 function BookForm({ mid, ids, cls, car, startsAt, children, onTaken, onDone }: {
-  mid: number; ids: number[]; cls: CarClass; car: Car | null; startsAt: string | null; children: ReactNode;
+  mid: number; ids: number[]; cls: CarClass | null; car: Car | null; startsAt: string | null; children: ReactNode;
   onTaken: () => void; onDone: (v: Visit) => void;
 }) {
   const t = useTheme();
   const me = useMe();
   const save = useSaveCar();
-  const [draft, setDraft] = useState<CarDraft>({ model: '', plate: '', car_class: cls });
+  const [draft, setDraft] = useState<CarDraft>({ model: '', plate: '', car_class: cls ?? 'sedan' });
   const [remember, setRemember] = useState(true);
   const [phone, setPhone] = useState<string | null>(null);
   const [comment, setComment] = useState('');
@@ -185,7 +186,7 @@ function BookForm({ mid, ids, cls, car, startsAt, children, onTaken, onDone }: {
   const phoneValue = phone ?? me.data?.phone ?? '';
 
   const submit = async () => {
-    if (!car && draft.model.trim().length < 2) return setError('Mashina rusumini yozing. Masalan: Cobalt');
+    if (cls && !car && draft.model.trim().length < 2) return setError('Mashina rusumini yozing. Masalan: Cobalt');
     setBusy(true);
     setError(null);
     try {
@@ -193,11 +194,11 @@ function BookForm({ mid, ids, cls, car, startsAt, children, onTaken, onDone }: {
         method: 'POST',
         body: {
           merchant_id: mid, service_ids: ids, starts_at: startsAt, phone: phoneValue.trim() || null, comment: comment.trim() || null,
-          ...(car ? { car_id: car.id } : { car_class: cls, car_model: draft.model.trim(), car_plate: draft.plate.trim() || null }),
+          ...(!cls ? {} : car ? { car_id: car.id } : { car_class: cls, car_model: draft.model.trim(), car_plate: draft.plate.trim() || null }),
         },
       });
       // Bron bo'lgach saqlanadi: saqlanmasa ham (masalan, 10 tadan ko'p) bronga ta'sir qilmaydi
-      if (!car && remember) await save(draft).catch(() => undefined);
+      if (cls && !car && remember) await save(draft).catch(() => undefined);
       onDone(v);
     } catch (e) {
       setError(e);
@@ -208,7 +209,7 @@ function BookForm({ mid, ids, cls, car, startsAt, children, onTaken, onDone }: {
 
   return (
     <View style={{ gap: 14 }}>
-      {car ? (
+      {!cls ? null : car ? (
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconTile n="car" size={40} />
           <View style={{ flex: 1 }}>
@@ -227,7 +228,7 @@ function BookForm({ mid, ids, cls, car, startsAt, children, onTaken, onDone }: {
       )}
       <Field label="Telefon"><Input value={phoneValue} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+998" maxLength={20} /></Field>
       <Field label="Izoh (ixtiyoriy)">
-        <Input value={comment} onChangeText={setComment} multiline maxLength={500} placeholder="Nima bezovta qilyapti, istaklaringiz…" />
+        <Input value={comment} onChangeText={setComment} multiline maxLength={500} placeholder={cls ? 'Nima bezovta qilyapti, istaklaringiz…' : 'Istaklaringiz, ustaning ismi…'} />
       </Field>
       {children}
       <ErrorNote error={error} />

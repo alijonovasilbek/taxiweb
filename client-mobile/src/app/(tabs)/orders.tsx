@@ -24,7 +24,7 @@ type Tab = 'active' | 'taxi' | 'requests' | 'carpool' | 'market' | 'pharmacy' | 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'active', label: 'Faol' }, { value: 'taxi', label: 'Taksi' }, { value: 'requests', label: 'Yuk / texnika' }, { value: 'carpool', label: "Po'puti" },
   { value: 'market', label: 'Market' }, { value: 'pharmacy', label: 'Dorixona' }, { value: 'resort', label: 'Sanatoriya' },
-  { value: 'auto', label: 'Avtoservis' },
+  { value: 'auto', label: 'Xizmatlar' },
 ];
 const EMPTY = {
   active: ['receipt', "Faol buyurtma yo'q", 'Tugallanganlari bo‘limlarda saqlanadi', 'Xizmatlarni ko‘rish', '/'],
@@ -34,7 +34,7 @@ const EMPTY = {
   market: ['basket', "Bronlar yo'q", "Do'kondan mahsulot tanlab bron qiling", "Do'konlar", '/market'],
   pharmacy: ['medkit', "Bronlar yo'q", 'Dorixonadan dori tanlab bron qiling', 'Dorixonalar', '/pharmacy'],
   resort: ['bed', "Bronlar yo'q", 'Sanatoriyadan xona tanlab bron qiling', 'Sanatoriyalar', '/resort'],
-  auto: ['wrench', "Bronlar yo'q", 'Servis tanlab, qulay vaqtga yoziling', 'Avtoservislar', '/auto'],
+  auto: ['services', "Bronlar yo'q", 'Servis tanlab, qulay vaqtga yoziling', 'Servislar', '/auto'],
 } as const;
 const FINAL_TONE: Record<string, 'green' | 'red' | 'orange' | 'brand' | 'neutral'> = { completed: 'green', cancelled: 'red', no_drivers: 'red' };
 

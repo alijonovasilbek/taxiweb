@@ -25,7 +25,7 @@ export function useRunning(): Running[] {
       badge: o.status_name, tone: MARKET_TONE[o.status], href: { pathname: '/market/order/[id]', params: { id: String(o.id) } },
     })),
     ...(visits.data ?? []).filter((v) => ACTIVE_VISIT.includes(v.status)).map((v): Running => ({
-      key: `a${v.id}`, icon: 'wrench', title: v.merchant_name, sub: `${when(v.starts_at)} · ${v.services.join(', ')}`,
+      key: `a${v.id}`, icon: 'services', title: v.merchant_name, sub: `${when(v.starts_at)} · ${v.services.join(', ')}`,
       badge: v.status_name, tone: VISIT_TONE[v.status], href: { pathname: '/auto/visit/[id]', params: { id: String(v.id) } },
     })),
     ...(requests.data ?? []).filter((r) => ['open', 'assigned', 'in_progress'].includes(r.status)).map((r): Running => ({

@@ -1,4 +1,4 @@
-/** Avtoservis pastki menyusi: Servislar · Xarita · Bronlarim · Mashinam */
+/** Xizmatlar pastki menyusi: Servislar · Xarita · Bronlarim · Mashinam */
 import { Tabs } from 'expo-router';
 
 import { ACTIVE_VISIT, useVisits } from '../../../api/auto';
@@ -6,7 +6,7 @@ import { TabBar } from '../../../components/ui';
 import { useTheme } from '../../../theme';
 
 const TABS: Record<string, { title: string; icon: string }> = {
-  index: { title: 'Servislar', icon: 'wrench' },
+  index: { title: 'Servislar', icon: 'services' },
   map: { title: 'Xarita', icon: 'map' },
   visits: { title: 'Bronlarim', icon: 'calendar' },
   cars: { title: 'Mashinam', icon: 'car' },

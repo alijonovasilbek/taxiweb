@@ -23,7 +23,7 @@ function addMarkers(map, ymaps, markers, onDragEndRef, markersRef, onMarkerRef) 
       m.type === 'shop'    ? (m.on === false ? 'islands#grayShoppingCircleIcon' : 'islands#redShoppingCircleIcon') :
       m.type === 'pharmacy' ? (m.on === false ? 'islands#grayMedicalCircleIcon' : 'islands#greenMedicalCircleIcon') :
       m.type === 'resort'  ? 'islands#blueLeisureCircleIcon' :
-      m.type === 'auto'    ? (m.on === false ? 'islands#grayAutoCircleIcon' : 'islands#orangeAutoCircleIcon') :
+      m.type === 'auto'    ? `islands#${m.on === false ? 'gray' : 'orange'}${m.vehicle === false ? 'CircleDotIcon' : 'AutoCircleIcon'}` :
       m.type === 'driver'  ? 'islands#blueCarIcon' :
       m.type === 'pickup'  ? 'islands#greenIcon' :
                              'islands#redIcon';

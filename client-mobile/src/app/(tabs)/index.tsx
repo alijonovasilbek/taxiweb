@@ -206,10 +206,10 @@ export default function Home() {
         {auto.data?.enabled !== false ? (
           <Pressable onPress={() => router.push('/auto')}
             style={({ pressed }) => [s.wide, { backgroundColor: t.card, borderColor: t.lineSoft }, pressed && s.pressed]}>
-            <IconTile n="wrench" size={48} iconSize={24} bg={t.orangeSoft} color={t.orangeInk} />
+            <IconTile n="services" size={48} iconSize={24} bg={t.orangeSoft} color={t.orangeInk} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[s.tileTitle, { color: t.text }]}>Avtoservis</Text>
-              <Text style={[s.tileText, { color: t.muted }]}>Moyka, ustaxona, shinomontaj — qulay soatga navbatsiz yoziling</Text>
+              <Text style={[s.tileTitle, { color: t.text }]}>Xizmatlar</Text>
+              <Text style={[s.tileText, { color: t.muted }]}>Avtoservis, sartarosh, go'zallik saloni, klinika — qulay soatga navbatsiz yoziling</Text>
             </View>
             <Icon n="next" size={18} color={t.muted} />
           </Pressable>

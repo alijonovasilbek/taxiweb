@@ -1,4 +1,4 @@
-/** Avtoservis kartasi belgilari: ochiq/yopiq, hozir bo'sh joy, eng arzon narx */
+/** Servis kartasi belgilari: ochiq/yopiq, hozir bo'sh joy, eng arzon narx */
 import { View } from 'react-native';
 
 import { num, openText, type Merchant } from '../api/market';

@@ -1,6 +1,6 @@
 /**
- * Avtoservis — ro'yxat: qidiruv (xizmat nomi bo'yicha ham), filtrlar (ochiq / bo'sh / sevimli), reyting bo'yicha saralash,
- * turlar (moyka, ustaxona, shinomontaj…), faol bronlar va servis kartalari.
+ * Xizmatlar — ro'yxat: qidiruv (xizmat nomi bo'yicha ham), filtrlar (ochiq / bo'sh / sevimli), reyting bo'yicha saralash,
+ * turlar (sartaroshxona, moyka, stomatologiya…), faol bronlar va servis kartalari.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -86,7 +86,7 @@ export default function AutoHome() {
         {active.map((v) => (
           <Pressable key={v.id} onPress={() => router.push({ pathname: '/auto/visit/[id]', params: { id: String(v.id) } })}
             style={[s.active, { backgroundColor: t.ink }]}>
-            <IconTile n="car" bg={t.primary} color="#fff" size={44} />
+            <IconTile n={S.icon} bg={t.primary} color="#fff" size={44} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[s.activeTitle, { color: t.onInk }]}>{v.status_name}</Text>
               <Text style={[s.activeSub, { color: t.onInk }]} numberOfLines={1}>{v.merchant_name} · {when(v.starts_at)}</Text>
@@ -106,7 +106,7 @@ export default function AutoHome() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.strip} contentContainerStyle={s.stripIn}>
               <Chip label="Hammasi" on={!cat} onPress={() => setCat(null)} />
               {(cats.data ?? []).filter((c) => c.shops > 0).map((c) => (
-                <Chip key={c.id} label={c.name} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
+                <Chip key={c.id} label={c.name} icon={c.icon || undefined} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
               ))}
             </ScrollView>
           ) : null}
@@ -142,7 +142,7 @@ function AutoCard({ m, onPress }: { m: Merchant; onPress: () => void }) {
   return (
     <Pressable onPress={onPress}
       style={({ pressed }) => [s.card, { backgroundColor: t.card, borderColor: t.lineSoft, opacity: m.open_now ? 1 : 0.75 }, pressed && { transform: [{ scale: 0.99 }] }]}>
-      <Cover url={m.cover_url || m.logo_url} icon="wrench" height={140} />
+      <Cover url={m.cover_url || m.logo_url} icon={m.category_icon || S.icon} height={140} />
       <View style={{ padding: 14, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {m.is_fav ? <Icon n="heart" size={16} color={t.primaryInk} filled /> : null}

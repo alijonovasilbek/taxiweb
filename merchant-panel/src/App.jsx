@@ -13,7 +13,7 @@ import Staff from './pages/Staff';
 import Stats from './pages/Stats';
 import Balance from './pages/Balance';
 import { ResortBookings, ResortMap, Rooms, Units } from './pages/Resort';
-import { AutoHome, AutoPosts, AutoServices, AutoStats } from './pages/Auto';
+import { AutoHome, AutoPosts, AutoServices, AutoStats, isVeh } from './pages/Auto';
 
 const SHOP_KEY = 'merchant_shop';
 
@@ -42,7 +42,7 @@ function Sidebar({ shops, shop, onPick, badge }) {
   const items = auto ? [
     { path: '/', label: 'Bronlar', icon: 'calendar', badge },
     { path: '/services', label: 'Xizmatlar', icon: 'wrench' },
-    { path: '/posts', label: 'Bokslar', icon: 'car' },
+    { path: '/posts', label: isVeh(shop) ? 'Bokslar' : 'Joylar (ustalar)', icon: isVeh(shop) ? 'car' : 'users' },
     { path: '/stats', label: 'Hisobot', icon: 'chart' },
     owner && { path: '/settings', label: 'Servis', icon: 'shop' },
     { path: '/staff', label: 'Xodimlar', icon: 'users' },
@@ -70,7 +70,7 @@ function Sidebar({ shops, shop, onPick, badge }) {
         <span className="brand-mark"><Mark size={34} /></span>
         <div>
           <div className="n">chortoq <em>market</em></div>
-          <div className="s">{auto ? 'Avtoservis kabineti' : resort ? 'Sanatoriya kabineti' : "Do'kon kabineti"}</div>
+          <div className="s">{auto ? (isVeh(shop) ? 'Avtoservis kabineti' : 'Servis kabineti') : resort ? 'Sanatoriya kabineti' : "Do'kon kabineti"}</div>
         </div>
       </div>
       {shops.length > 1 && (
@@ -150,7 +150,7 @@ function Shell() {
     <div>
       <Sidebar shops={shops} shop={shop} onPick={pick} badge={badge} />
       <main className="main">
-        {shop.status === 'pending' && <div className="notice orange"><b>Ariza ko'rib chiqilmoqda.</b> Administrator tasdiqlaguncha mijozlarga ko'rinmaydi. Bu vaqtda {auto ? 'xizmatlar va bokslarni' : resort ? 'xona turlarini' : 'mahsulotlarni'} qo'shib qo'ying.</div>}
+        {shop.status === 'pending' && <div className="notice orange"><b>Ariza ko'rib chiqilmoqda.</b> Administrator tasdiqlaguncha mijozlarga ko'rinmaydi. Bu vaqtda {auto ? `xizmatlar va ${isVeh(shop) ? 'bokslarni' : 'joylarni'}` : resort ? 'xona turlarini' : 'mahsulotlarni'} qo'shib qo'ying.</div>}
         {shop.status === 'rejected' && <div className="notice red"><b>Ariza rad etildi:</b> {shop.admin_note || 'sababini admin bilan aniqlang'}. Ma'lumotlarni to'g'rilab saqlasangiz, ariza qayta yuboriladi.</div>}
         {shop.status === 'blocked' && <div className="notice red"><b>{auto ? 'Servis' : "Do'kon"} bloklangan:</b> {shop.admin_note || 'administratorga murojaat qiling'}.</div>}
         {auto ? (

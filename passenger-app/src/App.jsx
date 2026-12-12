@@ -33,7 +33,7 @@ import { I, ServiceIcon } from './components/icons';
 import { MarketCart, MarketHome, MarketMap, MarketOrder, MarketOrders, MarketShop } from './pages/Market';
 import { ResortBooking, ResortBookings, ResortHome, ResortMap, ResortPage } from './pages/Resort';
 
-// Avtoservis ekranlari alohida bo'lakda yuklanadi
+// Xizmatlar (avtoservis, sartarosh...) ekranlari alohida bo'lakda yuklanadi
 const auto = (name) => lazy(() => import('./pages/Auto').then((m) => ({ default: m[name] })));
 const AutoHome = auto('AutoHome');
 const AutoMap = auto('AutoMap');

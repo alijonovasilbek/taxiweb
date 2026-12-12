@@ -13,7 +13,8 @@ import { loadErr } from '../../utils/loadErr';
 import { apiError, formatPrice } from '../../utils/formatters';
 
 /**
- * Avtoservis (Mini App): moyka, ustaxona, shinomontaj — ro'yxat, xarita, xizmat va soat tanlab bron, mening mashinalarim.
+ * Xizmatlar (Mini App): avtoservis, sartaroshxona, go'zallik saloni, klinika… — ro'yxat, xarita, xizmat va soat tanlab bron,
+ * mening mashinalarim. Mashina (turi, raqami, turiga qarab narx) faqat `vehicle` servislarda so'raladi.
  * API: /api/auto/* va /api/market/merchants?section=auto. To'lov joyida.
  */
 
@@ -40,7 +41,7 @@ const when = (ts) => (ts ? `${dayName(ts.slice(0, 10))}, ${ts.slice(11, 16)}` : 
 const minutesText = (m) => (m < 60 ? `${m} daqiqa` : `${Math.floor(m / 60)} soat${m % 60 ? ` ${m % 60} daqiqa` : ''}`);
 const routeUrl = (m) => `https://yandex.uz/maps/?rtext=~${m.lat},${m.lng}&rtt=auto`;
 
-const unitPrice = (s, cls) => (s.price_type === 'inspect' ? null : num(s.prices?.[cls] ?? s.price));
+const unitPrice = (s, cls) => (s.price_type === 'inspect' ? null : num((cls && s.prices?.[cls]) ?? s.price));
 const priceText = (s, cls) => (s.price_type === 'inspect' ? "Ko'rikdan keyin" : `${formatPrice(unitPrice(s, cls))}${s.price_type === 'from' ? ' dan' : ''}`);
 const totalText = (total, fixed) => (fixed ? formatPrice(total) : num(total) ? `${formatPrice(total)} dan` : "Ko'rikdan keyin");
 const visitPrice = (v) => (v.final_total != null ? formatPrice(v.final_total) : totalText(v.total, v.price_fixed));
@@ -71,7 +72,7 @@ function AutoNav({ refresh }) {
   useEffect(() => { load(); }, [load, refresh]);
   useVisitEvents(load);
   const items = [
-    { path: '/auto', icon: 'wrench', label: 'Servislar' },
+    { path: '/auto', icon: 'services', label: 'Servislar' },
     { path: '/auto/map', icon: 'map', label: 'Xarita' },
     { path: '/auto/visits', icon: 'calendar', label: 'Bronlarim', badge: active },
     { path: '/auto/cars', icon: 'car', label: 'Mashinam' },
@@ -93,7 +94,7 @@ function AutoNav({ refresh }) {
 }
 
 const Meta = ({ m }) => (
-  <div className="faint ellipsis">{m.category || 'Avtoservis'}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${num(m.rating).toFixed(1)}` : ''}</div>
+  <div className="faint ellipsis">{m.category || 'Servis'}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}{m.rating_count ? ` · ★ ${num(m.rating).toFixed(1)}` : ''}</div>
 );
 function OpenBadges({ m }) {
   return (
@@ -140,7 +141,7 @@ export function AutoHome() {
     : rows), [rows, sort]);
 
   return (
-    <Page title="Avtoservis" sub="Moyka, ustaxona va shinomontajga navbatsiz yoziling">
+    <Page title="Xizmatlar" sub="Avtoservis, sartarosh, go'zallik saloni, klinika — qulay soatga navbatsiz yoziling">
       {!enabled && <div className="card accent-left"><b>Bo'lim vaqtincha to'xtatilgan</b><div className="faint mt8">Yangi bron qabul qilinmaydi, avvalgi bronlaringiz saqlanadi.</div></div>}
       <div className="card row" style={{ padding: '10px 14px' }}>
         <I n="search" size={18} color="var(--faint)" />
@@ -149,7 +150,7 @@ export function AutoHome() {
       </div>
       {active.map((v) => (
         <div key={v.id} className="card clickable row accent-left" onClick={() => navigate(`/auto/visits/${v.id}`)}>
-          <I n="car" size={24} color="var(--primary)" />
+          <I n="services" size={24} color="var(--primary)" />
           <div className="grow"><div className="bold">{v.status_name}</div><div className="faint ellipsis">{v.merchant_name} · {when(v.starts_at)}</div></div>
           <I n="next" size={18} className="chev" />
         </div>
@@ -167,10 +168,10 @@ export function AutoHome() {
       {rows === null && <Spinner />}
       {rows?.length === 0 && (filter === 'fav' ? <Empty icon="heart" title="Sevimlilar yo'q" text="Servis sahifasida ♡ ni bosing" />
         : q || filter || cat ? <Empty icon="search" title="Mos servis topilmadi" text="Qidiruv yoki filtrni o'zgartirib ko'ring" />
-          : <Empty icon="wrench" title="Yaqin atrofda servis yo'q" text="Avtoservislar ulanishi bilan shu yerda paydo bo'ladi" />)}
+          : <Empty icon="services" title="Yaqin atrofda servis yo'q" text="Servislar ulanishi bilan shu yerda paydo bo'ladi" />)}
       {list?.map((m) => (
         <div key={m.id} className="card clickable" style={{ padding: 0, overflow: 'hidden', opacity: m.open_now ? 1 : 0.75 }} onClick={() => navigate(`/auto/${m.id}`)}>
-          <Cover url={m.cover_url || m.logo_url} icon="wrench" height={130} />
+          <Cover url={m.cover_url || m.logo_url} icon="services" height={130} />
           <div style={{ padding: 12 }}>
             <div className="bold ellipsis" style={{ fontSize: 17 }}>{m.is_fav ? <span style={{ color: 'var(--primary)' }}>♥ </span> : null}{m.name}</div>
             <Meta m={m} />
@@ -196,7 +197,7 @@ export function AutoMap() {
     api.get('/market/merchants', { params: { section: 'auto', lat: here?.lat, lng: here?.lng, limit: 100 } }).then(({ data }) => setRows(data)).catch(loadErr);
   }, [here]);
   const markers = useMemo(() => [
-    ...rows.map((m) => ({ id: m.id, type: 'auto', on: m.open_now, lat: m.lat, lng: m.lng, title: m.name })),
+    ...rows.map((m) => ({ id: m.id, type: 'auto', on: m.open_now, vehicle: m.vehicle, lat: m.lat, lng: m.lng, title: m.name })),
     ...(here ? [{ type: 'pickup', lat: here.lat, lng: here.lng }] : []),
   ], [rows, here]);
   const show = (r) => { setPicked(r.id); setFocus({ lat: r.lat, lng: r.lng, ts: Date.now() }); };
@@ -208,13 +209,13 @@ export function AutoMap() {
         onMarkerClick={(x) => { const r = rows.find((y) => y.id === x.id); if (r) show(r); }} />
       <div className="card row" style={{ position: 'absolute', top: 'calc(10px + env(safe-area-inset-top))', left: 12, right: 12, zIndex: 5, padding: '10px 14px', boxShadow: '0 6px 20px rgba(0,0,0,.16)' }}>
         <I n="map" size={18} color="var(--primary)" />
-        <b className="grow">Avtoservislar xaritasi</b>
+        <b className="grow">Servislar xaritasi</b>
         <span className="faint">{rows.length} ta</span>
       </div>
       <div style={{ position: 'absolute', left: 12, right: 12, bottom: 'calc(84px + env(safe-area-inset-bottom))', zIndex: 5 }}>
         {m ? (
           <div className="card clickable row" style={{ margin: 0, boxShadow: '0 8px 24px rgba(0,0,0,.2)' }} onClick={() => navigate(`/auto/${m.id}`)}>
-            <Thumb url={m.logo_url || m.cover_url} icon="wrench" size={56} />
+            <Thumb url={m.logo_url || m.cover_url} icon="services" size={56} />
             <div className="grow"><div className="bold ellipsis">{m.name}</div><Meta m={m} /><OpenBadges m={m} /></div>
             <I n="next" size={20} />
           </div>
@@ -242,7 +243,7 @@ export function AutoShop() {
   const [info, setInfo] = useState(null);
   const [cars, setCars] = useState(null);
   const [carId, setCarId] = useState(null);
-  const [cls, setCls] = useState('sedan');
+  const [carCls, setCls] = useState('sedan');
   const [picked, setPicked] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [carForm, setCarForm] = useState(false);
@@ -265,8 +266,10 @@ export function AutoShop() {
     api.get(`/market/merchants/${shopId}/reviews`).then(({ data }) => setReviews(data)).catch(() => {});
   }, [shopId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const car = cars?.find((c) => c.id === carId) || null;
-  const fitsCar = (s) => s.car_classes.includes(cls);
+  const vehicle = info?.vehicle !== false; // sartarosh, klinika… — mashina so'ralmaydi
+  const car = vehicle ? cars?.find((c) => c.id === carId) || null : null;
+  const cls = vehicle ? carCls : null;
+  const fitsCar = (s) => !cls || s.car_classes.includes(cls);
   const chosen = (info?.services || []).filter((s) => picked.includes(s.id) && fitsCar(s));
   const minutes = chosen.reduce((a, s) => a + s.duration_min, 0);
   const total = chosen.reduce((a, s) => a + num(unitPrice(s, cls)), 0);
@@ -280,12 +283,12 @@ export function AutoShop() {
     try { if (on) await api.post(`/market/merchants/${m.id}/favorite`); else await api.delete(`/market/merchants/${m.id}/favorite`); } catch (e) { setM({ ...m, is_fav: !on }); toast('Xatolik', apiError(e), 'error'); }
   };
 
-  if (gone) return <Page title="Avtoservis"><Empty icon="wrench" title="Servis topilmadi" action={<button className="btn" onClick={() => navigate('/auto', { replace: true })}>Servislar ro'yxati</button>} /></Page>;
-  if (!m || !info || !cars) return <Page title="Avtoservis"><Spinner /></Page>;
+  if (gone) return <Page title="Servis"><Empty icon="services" title="Servis topilmadi" action={<button className="btn" onClick={() => navigate('/auto', { replace: true })}>Servislar ro'yxati</button>} /></Page>;
+  if (!m || !info || !cars) return <Page title="Servis"><Spinner /></Page>;
   return (
-    <Page title={m.name} sub={`${m.category || 'Avtoservis'}${m.distance_km != null ? ` · ${m.distance_km} km` : ''} · ${openText(m)}`}>
+    <Page title={m.name} sub={`${m.category || 'Servis'}${m.distance_km != null ? ` · ${m.distance_km} km` : ''} · ${openText(m)}`}>
       <div className="card" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}>
-        <Cover url={m.cover_url || m.logo_url} icon="wrench" height={180} />
+        <Cover url={m.cover_url || m.logo_url} icon="services" height={180} />
         <button onClick={toggleFav} aria-label="Sevimli" style={{ position: 'absolute', top: 10, right: 10, width: 42, height: 42, borderRadius: 21, border: 'none',
           background: 'var(--card)', color: m.is_fav ? 'var(--primary)' : 'var(--text)', fontSize: 22, cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,.15)' }}>{m.is_fav ? '♥' : '♡'}</button>
         <div style={{ padding: 14 }}>
@@ -300,7 +303,7 @@ export function AutoShop() {
         {m.phone && <a className="btn ghost grow" href={`tel:${m.phone}`}><I n="phone" size={16} /> Qo'ng'iroq</a>}
       </div>
 
-      <div className="card">
+      {vehicle && <div className="card">
         <div className="between" style={{ marginBottom: 10 }}>
           <b>{cars.length ? 'Mashinangiz' : 'Mashina turi'}</b>
           <button className="btn sm ghost" onClick={() => setCarForm(true)}><I n="plus" size={14} /> Mashina</button>
@@ -311,10 +314,10 @@ export function AutoShop() {
             : CLASSES.map(([k, l]) => <button key={k} className={`chip${cls === k ? ' active' : ''}`} onClick={() => setCls(k)}>{l}</button>)}
         </div>
         <div className="hint" style={{ marginLeft: 0 }}>{car ? `${className(cls)}. Narxlar shu turga ko'ra ko'rsatilgan` : "Narx mashina turiga qarab o'zgaradi"}</div>
-      </div>
+      </div>}
 
       <h3 style={{ margin: '16px 0 8px' }}>Xizmatlar</h3>
-      {!info.services.length && <Empty icon="wrench" title="Xizmatlar hali kiritilmagan" text="Narx va vaqtni telefon orqali so'rang" />}
+      {!info.services.length && <Empty icon="services" title="Xizmatlar hali kiritilmagan" text="Narx va vaqtni telefon orqali so'rang" />}
       {info.services.length > 0 && !info.bookable && (
         <div className="card accent-left faint">Servis hozir ilova orqali bron qabul qilmayapti. Qo'ng'iroq qilib yozilishingiz mumkin.</div>
       )}
@@ -390,7 +393,7 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
       try {
         for (;;) {
           // eslint-disable-next-line no-await-in-loop
-          const { data: r } = await api.get(`/auto/${shop.id}/slots`, { params: { day: d, service_ids: ids, car_class: cls } });
+          const { data: r } = await api.get(`/auto/${shop.id}/slots`, { params: { day: d, service_ids: ids, car_class: cls || undefined } });
           if (!live) return;
           if (!seek.current || r.slots.some((s) => s.free > 0) || days.indexOf(d) >= 7) {
             const empty = seek.current && !r.slots.some((s) => s.free > 0);
@@ -416,11 +419,11 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
   const anyFree = data?.slots.some((s) => s.free > 0);
 
   const submit = async () => {
-    if (!car && model.trim().length < 2) { toast('Mashina rusumini yozing', 'Masalan: Cobalt', 'error'); return; }
+    if (cls && !car && model.trim().length < 2) { toast('Mashina rusumini yozing', 'Masalan: Cobalt', 'error'); return; }
     setBusy(true);
     try {
       let c = car;
-      if (!c && remember) {
+      if (cls && !c && remember) {
         // Saqlanmasa ham (masalan, 10 tadan ko'p) bron to'xtamaydi
         try {
           c = (await api.post('/auto/cars', { model: model.trim(), plate: plate.trim() || null, car_class: cls })).data;
@@ -429,7 +432,7 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
       }
       const { data: v } = await api.post('/auto/visits', {
         merchant_id: shop.id, service_ids: services.map((s) => s.id), starts_at: slot.starts_at, phone: phone.trim() || null, comment: comment.trim() || null,
-        ...(c ? { car_id: c.id } : { car_class: cls, car_model: model.trim(), car_plate: plate.trim() || null }),
+        ...(!cls ? {} : c ? { car_id: c.id } : { car_class: cls, car_model: model.trim(), car_plate: plate.trim() || null }),
       });
       toast(v.status === 'confirmed' ? 'Bron tasdiqlandi' : 'Bron yuborildi', v.status === 'confirmed' ? `${when(v.starts_at)} da kutamiz` : 'Servis javob bergach xabar olasiz', 'success');
       onDone(v);
@@ -472,7 +475,7 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
       })}
       {slot && (
         <div ref={form}>
-          {car ? <div className="card row"><I n="car" size={20} /><div className="grow"><b>{car.model}</b><div className="faint">{[car.plate, className(car.car_class)].filter(Boolean).join(' · ')}</div></div></div> : (
+          {!cls ? null : car ? <div className="card row"><I n="car" size={20} /><div className="grow"><b>{car.model}</b><div className="faint">{[car.plate, className(car.car_class)].filter(Boolean).join(' · ')}</div></div></div> : (
             <div className="card">
               <div className="grid2">
                 <Field label="Mashina"><input className="input" value={model} onChange={(e) => setModel(e.target.value)} maxLength={60} placeholder="Cobalt" /></Field>
@@ -482,14 +485,14 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
             </div>
           )}
           <Field label="Telefon"><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" maxLength={20} placeholder="+998" /></Field>
-          <Field label="Izoh (ixtiyoriy)"><textarea className="input" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} placeholder="Nima bezovta qilyapti, istaklaringiz…" /></Field>
+          <Field label="Izoh (ixtiyoriy)"><textarea className="input" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} placeholder={cls ? 'Nima bezovta qilyapti, istaklaringiz…' : 'Istaklaringiz, ustaning ismi…'} /></Field>
           <div className="card">
             {services.map((s) => <div key={s.id} className="between" style={{ padding: '3px 0' }}><span className="faint">{s.name}</span><span>{priceText(s, cls)}</span></div>)}
             <div className="between" style={{ marginTop: 6 }}><b>Jami · {minutesText(minutes)}</b><b>{totalText(total, fixed)}</b></div>
           </div>
           <div className="faint" style={{ margin: '0 4px 12px' }}>
             {instant ? 'Bron darhol tasdiqlanadi.' : 'Servis bronni tasdiqlashi kerak, javobi haqida xabar keladi.'} To'lov joyida.
-            {!fixed && " Yakuniy narxni usta ko'rikdan keyin aytadi."}
+            {!fixed && " Yakuniy narx ko'rikdan keyin aytiladi."}
           </div>
           <button className="btn block" disabled={busy} onClick={submit}><I n="check" size={18} /> {when(slot.starts_at)} ga bron qilish</button>
         </div>
@@ -513,11 +516,11 @@ export function AutoVisits() {
         action={<button className="btn" onClick={() => navigate('/auto', { replace: true })}>Servis tanlash</button>} />}
       {rows?.map((v) => (
         <div key={v.id} className="card clickable row" onClick={() => navigate(`/auto/visits/${v.id}`)}>
-          <Thumb url={v.logo_url} icon="wrench" size={48} />
+          <Thumb url={v.logo_url} icon="services" size={48} />
           <div className="grow">
             <div className="between"><b className="ellipsis">{v.merchant_name}</b><span className={`badge ${TONE[v.status]}`}>{v.status === 'completed' && !v.rated ? 'Baholang' : v.status_name}</span></div>
             <div className="ellipsis" style={{ fontSize: 14, marginTop: 3 }}>{v.services.join(', ')}</div>
-            <div className="between faint" style={{ marginTop: 3 }}><span className="ellipsis">{when(v.starts_at)} · {carText(v)}</span><span style={{ flexShrink: 0 }}>{visitPrice(v)}</span></div>
+            <div className="between faint" style={{ marginTop: 3 }}><span className="ellipsis">{[when(v.starts_at), carText(v)].filter(Boolean).join(' · ')}</span><span style={{ flexShrink: 0 }}>{visitPrice(v)}</span></div>
           </div>
         </div>
       ))}
@@ -568,7 +571,7 @@ export function AutoVisit() {
   const rows = [
     ['Vaqti', `${when(v.starts_at)} – ${v.ends_at.slice(11, 16)}`],
     ...(['confirmed', 'in_progress'].includes(v.status) && v.post_name ? [['Joyi', v.post_name]] : []),
-    ['Mashina', carText(v)],
+    ...(carText(v) ? [['Mashina', carText(v)]] : []),
     ...(v.comment ? [['Izohingiz', v.comment]] : []),
   ];
   return (

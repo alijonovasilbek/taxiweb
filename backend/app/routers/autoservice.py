@@ -1,4 +1,7 @@
-"""Avtoservis API: mijoz (xizmatlar, bo'sh vaqt, bron, mashinalar) va servis kabineti (jadval, xizmatlar, bokslar).
+"""Xizmatlar API (avtoservis, sartaroshxona, go'zallik saloni, klinika...): mijoz (xizmatlar, bo'sh vaqt, bron,
+mashinalar) va servis kabineti (jadval, xizmatlar, joylar — boks / usta / kreslo).
+
+Mashina turi, raqami va mashina turiga qarab narx faqat `vehicle` kategoriyalarda (moyka, ustaxona...) ishlatiladi.
 
 Servislar ro'yxati, sahifasi, sharhlar va sevimlilar — /market/merchants?section=auto. Mantiq — services/autoservice.py.
 """
@@ -47,7 +50,7 @@ class VisitIn(BaseModel):
     service_ids: list[int] = Field(min_length=1, max_length=10)
     starts_at: datetime
     car_id: int | None = None
-    car_class: CarClass = "sedan"
+    car_class: CarClass | None = None  # mashinali xizmatda berilmasa — yengil
     car_model: str | None = Field(None, max_length=60)
     car_plate: str | None = Field(None, max_length=20)
     phone: str | None = Field(None, max_length=20)
@@ -100,7 +103,7 @@ class PostIn(BaseModel):
 
 class WalkinIn(BaseModel):
     service_ids: list[int] = Field(min_length=1, max_length=10)
-    car_class: CarClass = "sedan"
+    car_class: CarClass | None = None
     car_model: str | None = Field(None, max_length=60)
     car_plate: str | None = Field(None, max_length=20)
     phone: str | None = Field(None, max_length=20)
@@ -129,11 +132,16 @@ class SettingsIn(BaseModel):
 
 async def _auto(conn, mid: int, approved: bool = True) -> asyncpg.Record:
     m = await conn.fetchrow(
-        """SELECT m.*, c.name AS category, c.instant FROM merchants m JOIN market_categories c ON c.id=m.category_id
-           WHERE m.id=$1 AND c.section='auto'""", mid)
+        """SELECT m.*, c.name AS category, c.instant, c.vehicle FROM merchants m
+           JOIN market_categories c ON c.id=m.category_id WHERE m.id=$1 AND c.section='auto'""", mid)
     if not m or (approved and m["status"] != "approved"):
-        raise HTTPException(404, "Avtoservis topilmadi")
+        raise HTTPException(404, "Servis topilmadi")
     return m
+
+
+def _car_class(m, car_class: str | None) -> str | None:
+    """Mashinali xizmatda — mashina turi (berilmasa yengil), qolganlarida — None."""
+    return (car_class or "sedan") if m["vehicle"] else None
 
 
 async def _staff(conn, mid: int, user: dict) -> asyncpg.Record:
@@ -207,14 +215,14 @@ async def services(mid: int, user=Depends(current_user), conn: asyncpg.Connectio
     anywhere = any(not p["service_ids"] for p in posts)
     out = [{**av.service_out(r), "bookable": anywhere or r["id"] in usable} for r in rows]
     return {"services": out, "bookable": any(s["bookable"] for s in out) and m["is_open"],
-            "instant": await av.is_instant(conn, m, user["id"])}
+            "instant": await av.is_instant(conn, m, user["id"]), "vehicle": m["vehicle"]}
 
 
 @router.get("/{mid}/slots")
-async def slots(mid: int, day: date, service_ids: str = Query(max_length=120), car_class: CarClass = "sedan",
+async def slots(mid: int, day: date, service_ids: str = Query(max_length=120), car_class: CarClass | None = None,
                 user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
     m = await _auto(conn, mid)
-    picked = await av.pick_services(conn, mid, _ids(service_ids), car_class)
+    picked = await av.pick_services(conn, mid, _ids(service_ids), _car_class(m, car_class))
     minutes = sum(s["duration_min"] for s in picked)
     return {"day": day.isoformat(), "duration_min": minutes,
             "total": float(sum((s["unit_price"] or Decimal(0)) for s in picked)),
@@ -230,9 +238,11 @@ async def create_visit(body: VisitIn, user=Depends(current_user), conn: asyncpg.
         raise HTTPException(409, "O'z servisingizga bron qilib bo'lmaydi — «Navbatsiz mijoz» tugmasidan foydalaning")
     if not m["is_open"]:
         raise HTTPException(409, "Servis hozir bron qabul qilmayapti")
-    car = {"car_class": body.car_class, "car_model": (body.car_model or "").strip() or None,
+    car = {"car_class": _car_class(m, body.car_class), "car_model": (body.car_model or "").strip() or None,
            "car_plate": _plate(body.car_plate)}
-    if body.car_id:
+    if not m["vehicle"]:
+        car = {"car_class": None, "car_model": None, "car_plate": None}
+    elif body.car_id:
         c = await conn.fetchrow("SELECT * FROM user_cars WHERE id=$1 AND user_id=$2", body.car_id, user["id"])
         if not c:
             raise HTTPException(404, "Mashina topilmadi")
@@ -268,17 +278,17 @@ async def create_visit(body: VisitIn, user=Depends(current_user), conn: asyncpg.
     await av.emit(conn, v)
     names = ", ".join(s["name"] for s in picked)
     price = money(v["total"]) if v["price_fixed"] else (f"{money(v['total'])} dan" if v["total"] else "ko'rikdan keyin")
-    text = f"#{v['id']} · {av.when(v)}\n🚗 {av.car_text(v)}\n🔧 {names}\n💰 {price}"
+    text = f"#{v['id']} · {av.when(v)}\n{av.visit_lines(v, names)}\n💰 {price}"
     if v["comment"]:
         text += f"\n💬 {v['comment']}"
     missed = await av.missed_count(conn, user["id"])
     if missed:
         text += f"\n⚠️ Mijoz 30 kunda {missed} marta bronga kelmagan"
     if instant:
-        await av.notify_staff(conn, v, "🚗 Yangi bron (tasdiqlangan)", text)
+        await av.notify_staff(conn, v, "📅 Yangi bron (tasdiqlangan)", text)
     else:
-        carded = await av.send_bot_card(conn, v, f"🚗 Yangi bron — tasdiqlang\n\n{text}")
-        await av.notify_staff(conn, v, "🚗 Yangi bron — tasdiqlang", text, telegram=not carded)
+        carded = await av.send_bot_card(conn, v, f"📅 Yangi bron — tasdiqlang\n\n{text}")
+        await av.notify_staff(conn, v, "📅 Yangi bron — tasdiqlang", text, telegram=not carded)
     return await av.visit_full(conn, v["id"])
 
 
@@ -357,40 +367,44 @@ async def shop_services(mid: int, user=Depends(current_user), conn: asyncpg.Conn
             "templates": [{"name": n, "price_type": t, "price": p, "duration_min": d}
                           for n, t, p, d in av.TEMPLATES.get(m["category"], [])],
             "car_classes": [{"code": k, "name": v} for k, v in av.CAR_CLASSES.items()],
-            "auto_confirm": m["auto_confirm"], "instant_default": m["instant"]}
+            "auto_confirm": m["auto_confirm"], "instant_default": m["instant"], "vehicle": m["vehicle"],
+            "category": m["category"]}
 
 
-def _service_args(b: ServiceIn) -> tuple:
-    return (b.name.strip(), b.description, b.price_type, b.price,
-            json.dumps({k: float(v) for k, v in b.prices.items()}), list(dict.fromkeys(b.car_classes)),
+def _service_args(b: ServiceIn, vehicle: bool) -> tuple:
+    """Mashinasiz xizmatda mashina turlari bo'yicha narx va cheklov saqlanmaydi."""
+    prices = {k: float(v) for k, v in b.prices.items()} if vehicle else {}
+    classes = list(dict.fromkeys(b.car_classes)) if vehicle else list(av.CAR_CLASSES)
+    return (b.name.strip(), b.description, b.price_type, b.price, json.dumps(prices), classes,
             b.duration_min, b.is_active, b.sort_order)
 
 
 @router.post("/shops/{mid}/services", status_code=201)
 async def add_service(mid: int, body: ServiceIn, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
-    await _staff(conn, mid, user)
+    m = await _staff(conn, mid, user)
     if await conn.fetchval("SELECT COUNT(*) FROM shop_services WHERE merchant_id=$1 AND deleted_at IS NULL", mid) >= 100:
         raise HTTPException(409, "Xizmatlar soni 100 tadan oshmasin")
     async with conn.transaction():
         r = await conn.fetchrow(
             """INSERT INTO shop_services(merchant_id, name, description, price_type, price, prices, car_classes,
                    duration_min, is_active, sort_order) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10) RETURNING *""",
-            mid, *_service_args(body))
-        # Boks kiritilmaguncha bron qilib bo'lmaydi — birinchi xizmat bilan bittasi o'zi ochiladi
+            mid, *_service_args(body, m["vehicle"]))
+        # Joy (boks / usta) kiritilmaguncha bron qilib bo'lmaydi — birinchi xizmat bilan bittasi o'zi ochiladi
         await conn.execute(
-            """INSERT INTO shop_posts(merchant_id, name) SELECT $1, '1-boks'
-               WHERE NOT EXISTS(SELECT 1 FROM shop_posts WHERE merchant_id=$1)""", mid)
+            """INSERT INTO shop_posts(merchant_id, name) SELECT $1, $2
+               WHERE NOT EXISTS(SELECT 1 FROM shop_posts WHERE merchant_id=$1)""",
+            mid, f"1-{av.POST_WORD[m['vehicle']]}")
     return av.service_out(r)
 
 
 @router.put("/shops/{mid}/services/{sid}")
 async def edit_service(mid: int, sid: int, body: ServiceIn, user=Depends(current_user),
                        conn: asyncpg.Connection = Depends(get_db)):
-    await _staff(conn, mid, user)
+    m = await _staff(conn, mid, user)
     r = await conn.fetchrow(
         """UPDATE shop_services SET name=$3, description=$4, price_type=$5, price=$6, prices=$7::jsonb, car_classes=$8,
                duration_min=$9, is_active=$10, sort_order=$11
-           WHERE id=$2 AND merchant_id=$1 AND deleted_at IS NULL RETURNING *""", mid, sid, *_service_args(body))
+           WHERE id=$2 AND merchant_id=$1 AND deleted_at IS NULL RETURNING *""", mid, sid, *_service_args(body, m["vehicle"]))
     if not r:
         raise HTTPException(404, "Xizmat topilmadi")
     return av.service_out(r)
@@ -407,7 +421,7 @@ async def delete_service(mid: int, sid: int, user=Depends(current_user), conn: a
     return {"success": True}
 
 
-# ── Kabinet: bokslar ─────────────────────────────────────────────────────────
+# ── Kabinet: joylar (boks / usta / kreslo) ─────────────────────────────────────────────────────────
 
 async def _check_post_services(conn, mid: int, ids: list[int]) -> list[int]:
     ids = list(dict.fromkeys(ids))
@@ -432,7 +446,7 @@ async def posts(mid: int, user=Depends(current_user), conn: asyncpg.Connection =
 async def add_post(mid: int, body: PostIn, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
     await _staff(conn, mid, user)
     if await conn.fetchval("SELECT COUNT(*) FROM shop_posts WHERE merchant_id=$1 AND deleted_at IS NULL", mid) >= 30:
-        raise HTTPException(409, "Bokslar soni 30 tadan oshmasin")
+        raise HTTPException(409, "Joylar soni 30 tadan oshmasin")
     return row_to_dict(await conn.fetchrow(
         """INSERT INTO shop_posts(merchant_id, name, service_ids, is_active, note, sort_order)
            VALUES($1,$2,$3,$4,$5,$6) RETURNING id, name, service_ids, is_active, note, sort_order""",
@@ -452,7 +466,7 @@ async def edit_post(mid: int, pid: int, body: PostIn, user=Depends(current_user)
         mid, pid, body.name.strip(), await _check_post_services(conn, mid, body.service_ids), body.is_active, body.note,
         body.sort_order)
     if not r:
-        raise HTTPException(404, "Boks topilmadi")
+        raise HTTPException(404, "Joy topilmadi")
     return {**row_to_dict(r), "upcoming": await _upcoming(conn, pid)}
 
 
@@ -468,10 +482,10 @@ async def delete_post(mid: int, pid: int, user=Depends(current_user), conn: asyn
         # FOR UPDATE: shu payt tushayotgan bron (FK → KEY SHARE) bilan poyga bo'lmasin
         if not await conn.fetchval("SELECT id FROM shop_posts WHERE id=$2 AND merchant_id=$1 AND deleted_at IS NULL "
                                    "FOR UPDATE", mid, pid):
-            raise HTTPException(404, "Boks topilmadi")
+            raise HTTPException(404, "Joy topilmadi")
         n = await _upcoming(conn, pid)
         if n:
-            raise HTTPException(409, f"Bu boksda {n} ta faol bron bor — avval ularni boshqa boksga o'tkazing")
+            raise HTTPException(409, f"Bu joyda {n} ta faol bron bor — avval ularni boshqa joyga o'tkazing")
         await conn.execute("UPDATE shop_posts SET deleted_at=NOW(), is_active=false WHERE id=$1", pid)
     return {"success": True}
 
@@ -570,20 +584,21 @@ async def shop_move_slots(mid: int, vid: int, day: date, user=Depends(current_us
 
 @router.post("/shops/{mid}/walkin", status_code=201)
 async def walkin(mid: int, body: WalkinIn, user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
-    """Navbatsiz kelgan mijoz: hozirdan boshlab boks band bo'ladi. Xizmat haqi olinmaydi."""
-    await _staff(conn, mid, user)
-    picked = await av.pick_services(conn, mid, body.service_ids, body.car_class)
+    """Navbatsiz kelgan mijoz: hozirdan boshlab joy band bo'ladi. Xizmat haqi olinmaydi."""
+    m = await _staff(conn, mid, user)
+    car_class = _car_class(m, body.car_class)
+    picked = await av.pick_services(conn, mid, body.service_ids, car_class)
     posts = await av.posts_for(conn, mid, [s["id"] for s in picked])
     if body.post_id:
         posts = [p for p in posts if p["id"] == body.post_id]
         if not posts:
-            raise HTTPException(409, "Bu boksda tanlangan xizmat bajarilmaydi yoki boks yopiq")
+            raise HTTPException(409, "Bu joyda tanlangan xizmat bajarilmaydi yoki u yopiq")
     v = await av.insert_visit(
         conn, mid, picked, av.now_local().replace(second=0, microsecond=0), status="in_progress", posts=posts,
-        source="walkin", car_class=body.car_class, car_model=(body.car_model or "").strip() or None,
-        car_plate=_plate(body.car_plate), phone=body.phone)
+        source="walkin", car_class=car_class, car_model=(body.car_model or "").strip() or None if car_class else None,
+        car_plate=_plate(body.car_plate) if car_class else None, phone=body.phone)
     if not v:
-        raise HTTPException(409, "Bo'sh boks yo'q yoki ish tugaguncha navbatdagi bron vaqti kelib qoladi")
+        raise HTTPException(409, "Bo'sh joy yo'q yoki ish tugaguncha navbatdagi bron vaqti kelib qoladi")
     await av.emit(conn, v)
     return await av.visit_full(conn, v["id"], "staff")
 
@@ -605,7 +620,7 @@ async def shop_reject(mid: int, vid: int, body: NoteIn, user=Depends(current_use
 @router.post("/shops/{mid}/visits/{vid}/reschedule")
 async def shop_reschedule(mid: int, vid: int, body: RescheduleIn, user=Depends(current_user),
                           conn: asyncpg.Connection = Depends(get_db)):
-    """Boks yoki vaqtni o'zgartirish. Vaqt o'zgarsa — mijoz roziligi so'raladi (proposed); faqat boks — darhol."""
+    """Joy yoki vaqtni o'zgartirish. Vaqt o'zgarsa — mijoz roziligi so'raladi (proposed); faqat joy — darhol."""
     v = await _shop_visit(conn, mid, vid, user)
     start, now = _local(body.starts_at), av.now_local()
     new_time = start != v["starts_at"]
@@ -624,7 +639,7 @@ async def shop_reschedule(mid: int, vid: int, body: RescheduleIn, user=Depends(c
     busy = await av.busy_ranges(conn, mid, start, end, exclude=vid)
     p = next((p for p in posts if av.is_free(busy.get(p["id"], []), start, end)), None)
     if not p:
-        raise HTTPException(409, "Bu vaqtda mos bo'sh boks yo'q")
+        raise HTTPException(409, "Bu vaqtda mos bo'sh joy yo'q")
     try:
         row = await conn.fetchrow(
             """UPDATE shop_visits SET post_id=$2, starts_at=$3, ends_at=$4, updated_at=NOW(),
@@ -666,7 +681,7 @@ async def shop_extend(mid: int, vid: int, body: ExtendIn, user=Depends(current_u
             """UPDATE shop_visits SET ends_at=GREATEST(ends_at, date_trunc('minute', NOW())) + make_interval(mins => $2),
                    updated_at=NOW() WHERE id=$1 AND status='in_progress' RETURNING *""", vid, body.minutes)
     except asyncpg.ExclusionViolationError:
-        raise HTTPException(409, "Navbatdagi bron vaqtiga tegib qoladi — avval uni boshqa boksga o'tkazing")
+        raise HTTPException(409, "Navbatdagi bron vaqtiga tegib qoladi — avval uni boshqa joyga o'tkazing")
     if not v:
         raise HTTPException(409, "Faqat bajarilayotgan ishni cho'zish mumkin")
     await av.emit(conn, v)

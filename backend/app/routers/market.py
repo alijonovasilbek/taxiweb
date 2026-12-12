@@ -35,7 +35,7 @@ OPEN_SQL = f"""(m.is_open AND {LOCAL_DOW} = ANY(m.work_days) AND CASE WHEN m.wor
                  AND NOT (m.break_from IS NOT NULL AND m.break_to IS NOT NULL
                           AND {LOCAL_TIME} >= m.break_from AND {LOCAL_TIME} < m.break_to))"""
 # Kecha-kunduz ishlaydi: 00:00–23:59, haftada 7 kun, tanaffussiz
-# Avtoservis: hozir bo'sh turgan bokslar soni
+# Xizmatlar: hozir bo'sh turgan joylar (boks / usta) soni
 FREE_POSTS_SQL = """(SELECT COUNT(*) FROM shop_posts sp WHERE sp.merchant_id=m.id AND sp.is_active
     AND sp.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM shop_visits v WHERE v.post_id=sp.id
         AND ((v.status='in_progress' AND v.starts_at <= NOW())
@@ -43,7 +43,7 @@ FREE_POSTS_SQL = """(SELECT COUNT(*) FROM shop_posts sp WHERE sp.merchant_id=m.i
 ALWAYS_SQL = """(m.work_from = '00:00' AND m.work_to >= '23:59' AND cardinality(m.work_days) = 7
                  AND m.break_from IS NULL)"""
 MERCHANT_PUBLIC = f"""m.id, m.name, m.description, m.phone, m.address, m.lat, m.lng, m.logo_url, m.cover_url, m.category_id,
-    c.name AS category, c.icon AS category_icon, COALESCE(c.section, 'market') AS section, m.work_from, m.work_to, m.pickup, m.platform_delivery, m.own_delivery, m.own_delivery_fee,
+    c.name AS category, c.icon AS category_icon, COALESCE(c.section, 'market') AS section, COALESCE(c.vehicle, false) AS vehicle, m.work_from, m.work_to, m.pickup, m.platform_delivery, m.own_delivery, m.own_delivery_fee,
     m.min_order, m.rating, m.rating_count, m.orders_done, m.work_days, m.break_from, m.break_to, m.license_no,
     m.amenities, m.check_in_time, m.check_out_time, (m.plan IS NOT NULL) AS has_plan,
     COALESCE((SELECT MIN(r.price) FROM resort_rooms r WHERE r.merchant_id=m.id AND r.is_active),
@@ -301,7 +301,7 @@ async def categories(section: str = Query("market", pattern="^(market|pharmacy|r
                      conn: asyncpg.Connection = Depends(get_db)):
     """Bo'lim kategoriyalari; section=all — hammasi (do'kon kabinetidagi tanlov uchun)"""
     rows = await conn.fetch(
-        """SELECT c.id, c.name, c.icon, c.section, (SELECT COUNT(*) FROM merchants m WHERE m.category_id=c.id
+        """SELECT c.id, c.name, c.icon, c.section, c.vehicle, (SELECT COUNT(*) FROM merchants m WHERE m.category_id=c.id
                                           AND m.status='approved') AS shops
            FROM market_categories c WHERE c.is_active AND ($1='all' OR c.section=$1)
            ORDER BY c.section, c.sort_order, c.name""", section)
@@ -736,7 +736,8 @@ async def order_chat_media(oid: int, file: UploadFile = File(...), kind: str = F
 @router.get("/my-shops")
 async def my_shops(user=Depends(current_user), conn: asyncpg.Connection = Depends(get_db)):
     rows = await conn.fetch(
-        f"""SELECT m.*, c.name AS category, COALESCE(c.section, 'market') AS section, {OPEN_SQL} AS open_now,
+        f"""SELECT m.*, c.name AS category, COALESCE(c.section, 'market') AS section, COALESCE(c.vehicle, false) AS vehicle,
+                   {OPEN_SQL} AS open_now,
                    CASE WHEN m.owner_id=$1 THEN 'owner' ELSE 'staff' END AS my_role,
                    (SELECT COUNT(*) FROM market_orders o WHERE o.merchant_id=m.id AND o.status='pending') AS new_orders,
                    (SELECT COUNT(*) FROM market_orders o WHERE o.merchant_id=m.id

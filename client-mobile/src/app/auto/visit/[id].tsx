@@ -1,5 +1,5 @@
 /**
- * Avtoservis broni: holat, vaqt, boks, xizmatlar va narx. Servis boshqa vaqt taklif qilsa — rozi bo'lish yoki rad etish;
+ * Servis broni: holat, vaqt, joy (boks / usta), xizmatlar va narx. Servis boshqa vaqt taklif qilsa — rozi bo'lish yoki rad etish;
  * bekor qilish (1 soat qolguncha), yakunlangach baholash va "Yana bron qilish".
  */
 import { useQueryClient } from '@tanstack/react-query';
@@ -90,7 +90,7 @@ export default function AutoVisit() {
 
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Thumb url={v.logo_url} icon="wrench" size={48} />
+          <Thumb url={v.logo_url} icon="services" size={48} />
           <View style={{ flex: 1, gap: 4 }}>
             <T style={{ fontFamily: font.heavy, fontSize: 16 }} numberOfLines={1}>{v.merchant_name}</T>
             <Badge text={v.status === 'no_show' ? 'Kelmagansiz' : v.status_name} tone={VISIT_TONE[v.status]} />
@@ -98,7 +98,7 @@ export default function AutoVisit() {
         </View>
         <Line k="Vaqti" v={`${when(v.starts_at)} – ${v.ends_at.slice(11, 16)}`} />
         {['confirmed', 'in_progress'].includes(v.status) && v.post_name ? <Line k="Joyi" v={v.post_name} /> : null}
-        <Line k="Mashina" v={carText(v)} />
+        {carText(v) ? <Line k="Mashina" v={carText(v)} /> : null}
         {v.comment ? <Line k="Izohingiz" v={v.comment} /> : null}
         <View style={{ height: 1, backgroundColor: t.line }} />
         {v.items.map((i) => (

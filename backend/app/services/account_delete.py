@@ -25,7 +25,7 @@ async def blockers(conn: asyncpg.Connection, uid: int) -> list[str]:
         ("Faol market buyurtmasi", """SELECT 1 FROM market_orders WHERE (client_id=$1 OR courier_id=$1)
             AND status IN ('pending','changed','confirmed','ready','delivering')"""),
         ("Sanatoriyadagi faol bron", "SELECT 1 FROM resort_bookings WHERE client_id=$1 AND status IN ('pending','confirmed')"),
-        ("Avtoservisdagi faol bron", """SELECT 1 FROM shop_visits WHERE client_id=$1
+        ("Xizmatlar bo'limidagi faol bron", """SELECT 1 FROM shop_visits WHERE client_id=$1
             AND status IN ('pending','proposed','confirmed','in_progress')"""),
         ("Sizga tegishli do'kon, dorixona, sanatoriya yoki avtoservis (avval administrator bilan bog'laning)",
          "SELECT 1 FROM merchants WHERE owner_id=$1 AND status IN ('pending','approved')"),

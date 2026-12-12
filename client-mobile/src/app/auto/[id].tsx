@@ -1,5 +1,5 @@
 /**
- * Avtoservis sahifasi: ma'lumot, mashina (yoki uning turi), xizmatlar shu turga mos narx bilan, sharhlar.
+ * Servis sahifasi: ma'lumot, mashina (yoki uning turi — faqat avtoservisda), xizmatlar mos narx bilan, sharhlar.
  * Xizmat tanlangach pastda "Vaqt tanlash". ?services=1,2 — "Yana bron qilish"dan tanlangan holda ochiladi.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  CLASSES, className, minutesText, parseIds, priceText, summary, useCarPick, useMyCar, useServices, type CarClass, type Service,
+  CLASSES, className, isVehicle, minutesText, parseIds, priceText, summary, useCarPick, useMyCar, useServices, type CarClass, type Service,
 } from '../../api/auto';
 import { ApiError } from '../../api/client';
 import { mk, num, openText, scheduleText, setFavorite, useMerchant, useReviews } from '../../api/market';
@@ -42,8 +42,8 @@ export default function AutoShop() {
     const gone = error instanceof ApiError && error.status === 404;
     return (
       <Screen>
-        <BackHeader title="Avtoservis" onBack={() => router.back()} />
-        {gone ? <Empty icon="wrench" title="Servis topilmadi" /> : error ? (
+        <BackHeader title="Servis" onBack={() => router.back()} />
+        {gone ? <Empty icon="services" title="Servis topilmadi" /> : error ? (
           <>
             <ErrorNote error={error} />
             <Button title="Qayta yuklash" kind="secondary" onPress={() => { void shop.refetch(); void info.refetch(); }} />
@@ -52,9 +52,11 @@ export default function AutoShop() {
       </Screen>
     );
   }
-  const cls = car?.car_class ?? ownCls;
+  const vehicle = isVehicle(info.data);
+  const cls: CarClass | null = vehicle ? car?.car_class ?? ownCls : null;
   const { services, bookable, instant } = info.data;
-  const can = (x: Service) => bookable && x.bookable && x.car_classes.includes(cls);
+  const fitsCar = (x: Service) => !cls || x.car_classes.includes(cls);
+  const can = (x: Service) => bookable && x.bookable && fitsCar(x);
   const chosen = services.filter((x) => picked.includes(x.id) && can(x));
   const sum = summary(chosen, cls);
   const isFav = fav ?? !!m.is_fav;
@@ -74,7 +76,7 @@ export default function AutoShop() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + (chosen.length ? 130 : 30) }}>
         <View>
-          <Cover url={m.cover_url || m.logo_url} icon="wrench" height={220} />
+          <Cover url={m.cover_url || m.logo_url} icon={m.category_icon || 'services'} height={220} />
           <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Orqaga"
             style={[s.round, { top: insets.top + 10, left: 16, backgroundColor: t.card, borderColor: t.line }]}><Icon n="back" size={22} /></Pressable>
           <Pressable onPress={toggleFav} hitSlop={10} accessibilityLabel="Sevimli" accessibilityState={{ selected: isFav }}
@@ -85,7 +87,7 @@ export default function AutoShop() {
         <View style={{ padding: 16, gap: 12 }}>
           <View style={{ gap: 6 }}>
             <Text style={[s.name, { color: t.text }]}>{m.name}</Text>
-            <T kind="small">{m.category || 'Avtoservis'}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}</T>
+            <T kind="small">{m.category || 'Servis'}{m.distance_km != null ? ` · ${m.distance_km} km` : ''}</T>
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
               <Badge text={openText(m)} tone={m.open_now ? 'green' : 'neutral'} />
               {m.rating_count ? <Badge text={`★ ${num(m.rating).toFixed(1)} · ${m.rating_count} baho`} tone="orange" /> : null}
@@ -102,7 +104,7 @@ export default function AutoShop() {
           </View>
           {m.description ? <T kind="muted">{m.description}</T> : null}
 
-          <Card>
+          {vehicle ? <Card>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <T style={{ fontFamily: font.heavy, fontSize: 16 }}>{car ? 'Mashinangiz' : 'Mashina turi'}</T>
               {(cars.data?.length ?? 0) < 10 ? (
@@ -114,19 +116,19 @@ export default function AutoShop() {
             </View>
             {car
               ? <Chips items={(cars.data ?? []).map((c) => ({ value: c.id, label: [c.model, c.plate].filter(Boolean).join(' · ') }))} value={car.id} onChange={pickCar} />
-              : <Chips items={CLASSES} value={cls} onChange={setOwnCls} />}
-            <T kind="small">{car ? `${className(cls)}. Narxlar shu turga ko'ra ko'rsatilgan` : "Narx mashina turiga qarab o'zgaradi"}</T>
-          </Card>
+              : <Chips items={CLASSES} value={cls ?? 'sedan'} onChange={setOwnCls} />}
+            <T kind="small">{car ? `${className(cls ?? 'sedan')}. Narxlar shu turga ko'ra ko'rsatilgan` : "Narx mashina turiga qarab o'zgaradi"}</T>
+          </Card> : null}
 
           <T kind="h2" style={{ marginTop: 6 }}>Xizmatlar</T>
-          {!services.length ? <Empty icon="wrench" title="Xizmatlar hali kiritilmagan" text="Narx va vaqtni telefon orqali so'rang" /> : null}
+          {!services.length ? <Empty icon="services" title="Xizmatlar hali kiritilmagan" text="Narx va vaqtni telefon orqali so'rang" /> : null}
           {services.length && !bookable ? (
             <Card style={{ borderLeftWidth: 4, borderLeftColor: t.primary }}>
               <T kind="small">Servis hozir ilova orqali bron qabul qilmayapti. Qo'ng'iroq qilib yozilishingiz mumkin.</T>
             </Card>
           ) : null}
           {services.map((x) => {
-            const fits = x.car_classes.includes(cls);
+            const fits = fitsCar(x);
             const ok = can(x);
             const on = ok && picked.includes(x.id);
             return (
@@ -172,8 +174,8 @@ export default function AutoShop() {
           <Button title="Vaqt tanlash" icon="calendar" onPress={() => router.push({
             pathname: '/auto/book/[id]',
             params: {
-              id: String(m.id), services: chosen.map((x) => x.id).join(','), cls,
-              ...(car ? { car: String(car.id) } : {}), ...(instant ? { instant: '1' } : {}),
+              id: String(m.id), services: chosen.map((x) => x.id).join(','), cls: cls ?? '',
+              ...(car && vehicle ? { car: String(car.id) } : {}), ...(instant ? { instant: '1' } : {}),
             },
           })} />
         </View>

@@ -54,8 +54,8 @@ export function ResortRow({ b }: { b: Booking }) {
 export function VisitRow({ v }: { v: VisitShort }) {
   const router = useRouter();
   return (
-    <OrderRow url={v.logo_url} icon="wrench" title={v.merchant_name} price={visitPrice(v)}
-      lines={[v.services.join(', '), `${when(v.starts_at)} · ${carText(v)}`]}
+    <OrderRow url={v.logo_url} icon="services" title={v.merchant_name} price={visitPrice(v)}
+      lines={[v.services.join(', '), [when(v.starts_at), carText(v)].filter(Boolean).join(' · ')]}
       badge={<Badge text={v.status === 'completed' && !v.rated ? 'Baholang' : v.status === 'no_show' ? 'Kelmagansiz' : v.status_name} tone={VISIT_TONE[v.status]} />}
       onPress={() => router.push({ pathname: '/auto/visit/[id]', params: { id: String(v.id) } })} />
   );

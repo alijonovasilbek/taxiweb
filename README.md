@@ -1,7 +1,7 @@
 # Chortoq Services
 
 Chortoq tumani uchun yagona onlayn transport va texnika xizmatlari platformasi:
-**Taksi · Po'putchi · Yuk tashish · Maxsus texnika · Market · Dorixona · Sanatoriya · Avtoservis**.
+**Taksi · Po'putchi · Yuk tashish · Maxsus texnika · Market · Dorixona · Sanatoriya · Xizmatlar** (avtoservis, sartaroshxona, go'zallik saloni, klinika va boshqa soatlik bron qilinadigan xizmatlar).
 Platforma komissiyasiz ishlaydi. Bitta akkaunt bilan bir nechta rolni bajarish mumkin.
 
 Diagrammalar (`docs/`):

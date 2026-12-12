@@ -145,10 +145,10 @@ export default function Home() {
 
         {autoOn && (
           <button className="home-equip" onClick={() => navigate('/auto')}>
-            <span className="ic" style={{ background: 'var(--orange-soft, rgba(255,149,0,.13))', color: 'var(--orange, #ff9500)' }}><I n="wrench" size={21} stroke={2.1} /></span>
+            <span className="ic" style={{ background: 'var(--orange-soft, rgba(255,149,0,.13))', color: 'var(--orange, #ff9500)' }}><I n="services" size={21} stroke={2.1} /></span>
             <span className="grow">
-              <span className="t">Avtoservis</span>
-              <span className="d">Moyka, ustaxona va shinomontajga yoziling</span>
+              <span className="t">Xizmatlar</span>
+              <span className="d">Avtoservis, sartarosh, go'zallik saloni, klinika — qulay soatga yoziling</span>
             </span>
             <I n="arrow-ur" size={20} stroke={2.4} />
           </button>

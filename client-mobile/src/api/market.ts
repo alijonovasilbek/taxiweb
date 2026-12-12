@@ -29,9 +29,10 @@ export const SECTIONS = {
     ordersEmpty: 'Sanatoriyadan xona tanlab bron qiling', pickHint: 'Xona turini tanlang',
   },
   auto: {
-    base: '/auto', title: 'Avtoservis', sub: 'Moyka, ustaxona va shinomontajga navbatsiz yoziling', shops: 'Servislar', shop: 'Avtoservis',
-    icon: 'wrench', marker: 'auto', item: 'wrench', search: 'Yuvish, moy almashtirish…', mapTitle: 'Avtoservislar xaritasi',
-    empty: "Yaqin atrofda servis yo'q", emptyText: "Avtoservislar ulanishi bilan shu yerda paydo bo'ladi",
+    base: '/auto', title: 'Xizmatlar', sub: "Avtoservis, sartarosh, go'zallik saloni, klinika — qulay soatga navbatsiz yoziling",
+    shops: 'Servislar', shop: 'Servis',
+    icon: 'services', marker: 'auto', item: 'services', search: "Soch olish, moyka, stomatolog…", mapTitle: 'Servislar xaritasi',
+    empty: "Yaqin atrofda servis yo'q", emptyText: "Servislar ulanishi bilan shu yerda paydo bo'ladi",
     ordersEmpty: 'Servis tanlab, qulay vaqtga yoziling', pickHint: 'Xizmatni tanlang',
   },
 } as const;
@@ -58,7 +59,7 @@ export const mk = {
 export type Category = { id: number; name: string; icon: string | null; shops: number };
 export type Merchant = {
   id: number; name: string; description: string | null; phone: string | null; address: string; lat: number; lng: number;
-  logo_url: string | null; cover_url?: string | null; category: string | null; category_icon?: string | null; category_id: number | null; work_from: string; work_to: string;
+  logo_url: string | null; cover_url?: string | null; category: string | null; category_icon?: string | null; category_id: number | null; vehicle?: boolean; work_from: string; work_to: string;
   pickup: boolean; platform_delivery: boolean; own_delivery: boolean; own_delivery_fee: string | number;
   min_order: string | number; rating: string | number; rating_count: number; orders_done: number; open_now: boolean;
   distance_km?: number; products?: number; section?: Section; is_fav?: boolean; always_open?: boolean;

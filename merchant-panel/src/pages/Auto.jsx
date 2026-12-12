@@ -8,7 +8,8 @@ import {
 import { ask, askText } from '../components/dialog';
 import { OpenSwitch } from './Orders';
 
-/** Avtoservis kabineti: kunlik jadval (bokslar × soatlar), navbatsiz mijoz, xizmatlar, bokslar, hisobot */
+/** Servis kabineti (avtoservis, sartaroshxona, klinika…): kunlik jadval (joylar × soatlar), navbatsiz mijoz, xizmatlar,
+ * joylar, hisobot. Mashina (turi, raqami, turiga qarab narx) faqat mashinali servisda; u yerda joy — «boks». */
 export const VISIT = {
   pending: ['Yangi — javob bering', 'orange'], proposed: ['Mijoz javobi kutilmoqda', 'yellow'], confirmed: ['Tasdiqlangan', 'blue'],
   in_progress: ['Bajarilmoqda', 'teal'], completed: ['Yakunlandi', 'green'], rejected: ['Rad etildi', 'red'],
@@ -16,6 +17,10 @@ export const VISIT = {
 };
 const ACTIVE = ['pending', 'proposed', 'confirmed', 'in_progress'];
 const CAR_CLASSES = [['sedan', 'Yengil'], ['suv', 'Krossover / jip'], ['minivan', 'Mikroavtobus'], ['truck', 'Yuk mashinasi']];
+/** Mashinali servis (moyka, ustaxona…). Eski server maydonni bermasa — ha */
+export const isVeh = (shop) => shop?.vehicle !== false;
+/** Bir vaqtda xizmat ko'rsatiladigan joy: avtoservisda — boks, qolganlarida — usta / kreslo / xona */
+export const place = (shop) => (isVeh(shop) ? { one: 'boks', One: 'Boks', many: 'Bokslar' } : { one: 'joy', One: 'Joy', many: 'Joylar' });
 
 // Servis vaqti — Toshkent (UTC+5): brauzer boshqa mintaqada bo'lsa ham jadval siljimasin
 const TZ = 5 * 3600e3;
@@ -78,7 +83,8 @@ function VisitCard({ v, onOpen, showDate }) {
           <b style={{ fontSize: 16 }}>{showDate ? `${dm(v.starts_at)}, ` : ''}{hm(v.starts_at)}–{hm(v.ends_at)}</b>
           <Badge color={c}>{l}</Badge>
         </div>
-        <div className="row" style={{ marginBottom: 6, flexWrap: 'wrap' }}><I n="car" /> <b>{car(v)}</b> {v.car_plate && <Plate>{v.car_plate}</Plate>}</div>
+        {car(v) ? <div className="row" style={{ marginBottom: 6, flexWrap: 'wrap' }}><I n="car" /> <b>{car(v)}</b> {v.car_plate && <Plate>{v.car_plate}</Plate>}</div>
+          : <div className="row" style={{ marginBottom: 6 }}><I n="users" /> <b>{v.source === 'walkin' ? 'Navbatsiz mijoz' : v.client_name || 'Mijoz'}</b></div>}
         <div style={{ marginBottom: 6, lineHeight: 1.4 }}>{v.services.join(', ')}</div>
         <div className="between">
           <span className="muted">{v.post_name} · {v.source === 'walkin' ? 'navbatsiz' : v.client_name || 'Mijoz'}</span>
@@ -132,7 +138,7 @@ function Day({ shop, tick, onOpen }) {
       {!b && <div className="muted">Yuklanmoqda…</div>}
       {b && !b.posts.length && (
         <Card style={{ padding: 30, textAlign: 'center' }}>
-          <div className="muted" style={{ marginBottom: 12 }}>Jadval ochilishi uchun avval xizmatlaringizni kiriting. Birinchi xizmat bilan «1-boks» o'zi ochiladi.</div>
+          <div className="muted" style={{ marginBottom: 12 }}>Jadval ochilishi uchun avval xizmatlaringizni kiriting. Birinchi xizmat bilan «1-{place(shop).one}» o'zi ochiladi.</div>
           <Btn onClick={() => nav('/services')}><I n="plus" /> Xizmat qo'shish</Btn>
         </Card>
       )}
@@ -149,11 +155,11 @@ function Day({ shop, tick, onOpen }) {
   );
 }
 
-/** Bokslar × soatlar. Kun chegarasidan o'tgan (tungi) bronlar shu kunga kesib ko'rsatiladi. */
+/** Joylar (bokslar, ustalar) × soatlar. Kun chegarasidan o'tgan (tungi) bronlar shu kunga kesib ko'rsatiladi. */
 function Board({ b, now, onOpen }) {
   const day0 = Date.parse(`${b.day}T00:00Z`) - TZ;
   const min = (v) => Math.max(0, Math.min(1440, (new Date(v).getTime() - day0) / 60000));
-  // Erta yakunlangan ish boksni bo'shatadi, cho'zilgani — hozirgacha band
+  // Erta yakunlangan ish joyni bo'shatadi, cho'zilgani — hozirgacha band
   const blocks = b.visits.map((v) => {
     const s = min(v.starts_at);
     let e = min(v.ends_at);
@@ -185,8 +191,8 @@ function Board({ b, now, onOpen }) {
               {p.is_active && b.windows.map((w) => <i key={w.from} className="ab-open" style={{ top: y(min(w.from)), height: (min(w.to) - min(w.from)) * PX, backgroundSize: `100% ${60 * PX}px`, backgroundPositionY: -(min(w.from) % 60) * PX }} />)}
               {blocks.filter((x) => x.v.post_id === p.id).map(({ v, s, e }) => (
                 <button key={v.id} type="button" className={`ab-visit ${v.status}${(e - s) * PX < 36 ? ' short' : ''}`} style={{ top: y(s) + 1, height: Math.max(15, (e - s) * PX - 2) }} onClick={() => onOpen(v.id)}
-                  title={`#${v.id} · ${hm(v.starts_at)}–${hm(v.ends_at)} · ${VISIT[v.status]?.[0]}\n${car(v)} ${v.car_plate || ''}\n${v.services.join(', ')}`}>
-                  <span><b>{hm(v.starts_at)} {car(v)}</b> {v.car_plate}</span>
+                  title={`#${v.id} · ${hm(v.starts_at)}–${hm(v.ends_at)} · ${VISIT[v.status]?.[0]}\n${car(v) || v.client_name || ''} ${v.car_plate || ''}\n${v.services.join(', ')}`}>
+                  <span><b>{hm(v.starts_at)} {car(v) || v.client_name}</b> {v.car_plate}</span>
                   <small>{v.services.join(', ')}</small>
                 </button>
               ))}
@@ -233,7 +239,7 @@ function VisitDrawer({ shop, id, tick, onClose, onDone }) {
   const active = ACTIVE.includes(v.status);
   const walk = v.source === 'walkin';
   const tel = v.client_phone;
-  // Shu ishning hammasini bajara oladigan boshqa ochiq bokslar
+  // Shu ishning hammasini bajara oladigan boshqa ochiq joylar
   const others = posts.filter((p) => p.is_active && p.id !== v.post_id
     && (p.all_services || v.items.every((i) => !i.service_id || p.service_ids.includes(i.service_id))));
 
@@ -276,7 +282,7 @@ function VisitDrawer({ shop, id, tick, onClose, onDone }) {
         {v.status === 'proposed' && v.orig_starts_at && <div className="faint" style={{ fontSize: 12.5, marginTop: 8 }}>Mijoz so'ragan vaqt: {dm(v.orig_starts_at)}, {hm(v.orig_starts_at)}</div>}
       </Card>
       <KV rows={[
-        ['Mashina', <span key="c">{car(v)} {v.car_model && <span className="muted">({v.car_class_name})</span>} {v.car_plate && <Plate>{v.car_plate}</Plate>}</span>],
+        car(v) && ['Mashina', <span key="c">{car(v)} {v.car_model && <span className="muted">({v.car_class_name})</span>} {v.car_plate && <Plate>{v.car_plate}</Plate>}</span>],
         !walk && ['Mijoz', <span key="m">{v.client_name || '—'}{v.client_done > 0 && <span className="muted"> · sizda {v.client_done} marta bo'lgan</span>}</span>],
         ...v.items.map((i) => [`${i.name} · ${dur(i.duration_min)}`, i.price_type === 'inspect' ? "ko'rikdan keyin" : `${fmtMoney(i.price)}${i.price_type === 'from' ? ' dan' : ''}`]),
         ['Jami', <b key="t">{priceText(v)}</b>],
@@ -302,7 +308,7 @@ function VisitDrawer({ shop, id, tick, onClose, onDone }) {
           {v.status === 'pending' && <Field label="Mijozga izoh (ixtiyoriy)"><Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Masalan: 10 daqiqa oldin keling" style={{ width: '100%' }} /></Field>}
           <div className="actions">
             {v.status === 'pending' && <Btn disabled={busy} onClick={() => act('confirm', { note: note.trim() || null }, 'Bron tasdiqlandi')}><I n="check" /> Tasdiqlash</Btn>}
-            {v.status === 'confirmed' && <Btn disabled={busy} onClick={() => act('start', {}, 'Ish boshlandi')}><I n="car" /> Mashina keldi — boshlash</Btn>}
+            {v.status === 'confirmed' && <Btn disabled={busy} onClick={() => act('start', {}, 'Ish boshlandi')}><I n={car(v) ? 'car' : 'users'} /> {car(v) ? 'Mashina' : 'Mijoz'} keldi — boshlash</Btn>}
             {(v.status === 'in_progress' || (v.status === 'confirmed' && start <= now)) && <Btn kind="green" disabled={busy} onClick={complete}><I n="done" /> Yakunlash</Btn>}
             {v.status !== 'in_progress' && <Btn kind="ghost" disabled={busy} onClick={() => setMoving(true)}><I n="clock" /> Boshqa vaqt</Btn>}
             {v.status === 'confirmed' && now >= start + 15 * 60000 && <Btn kind="ghost" disabled={busy} onClick={noShow}><I n="ban" /> Kelmadi</Btn>}
@@ -317,7 +323,7 @@ function VisitDrawer({ shop, id, tick, onClose, onDone }) {
           )}
           {others.length > 0 && (
             <>
-              <div className="section-title">Boshqa boksga o'tkazish</div>
+              <div className="section-title">Boshqa {place(shop).one}ga o'tkazish</div>
               <div className="actions">{others.map((p) => <Btn key={p.id} kind="ghost" className="sm" disabled={busy} onClick={() => changePost(p)}>{p.name}</Btn>)}</div>
             </>
           )}
@@ -354,7 +360,7 @@ function MoveModal({ base, v, busy, onClose, onPick }) {
       </div>
       {slots === null ? <div className="muted">Yuklanmoqda…</div> : free.length === 0 ? <div className="muted" style={{ marginBottom: 14 }}>Bu kunda bo'sh vaqt yo'q</div>
         : <div className="chips" style={{ maxHeight: 230, overflowY: 'auto', marginBottom: 14 }}>{free.map((s) => <button key={s.starts_at} type="button" className={`chip${at === s.starts_at ? ' on' : ''}`} onClick={() => setAt(s.starts_at)}>{s.label}</button>)}</div>}
-      <Field label="Izoh (ixtiyoriy)"><Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Masalan: ertalab boks band" style={{ width: '100%' }} /></Field>
+      <Field label="Izoh (ixtiyoriy)"><Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Masalan: ertalab joy band" style={{ width: '100%' }} /></Field>
       <div className="faint" style={{ fontSize: 12, marginBottom: 12 }}>Mijozga xabar boradi. U rozi bo'lguncha (ko'pi bilan 2 soat) yangi vaqt band qilib turiladi, eski vaqt bo'shaydi.</div>
       <Btn disabled={!at || busy} onClick={() => onPick({ starts_at: at, note: note.trim() || null })}><I n="send" /> Taklif yuborish</Btn>
     </Modal>
@@ -379,10 +385,12 @@ function WalkinModal({ shop, onClose, onDone }) {
     }).catch((e) => { setList([]); toast(errText(e), 'err'); });
     api.get(`/auto/shops/${shop.id}/posts`).then(({ data }) => setPosts(data.filter((p) => p.is_active))).catch(() => setPosts([]));
   }, [shop.id]);
-  const fits = (s) => s.car_classes.includes(f.car_class);
+  const veh = isVeh(shop);
+  const P = place(shop);
+  const fits = (s) => !veh || s.car_classes.includes(f.car_class);
   const picked = (list || []).filter((s) => sel.includes(s.id) && fits(s));
   const minutes = picked.reduce((a, s) => a + s.duration_min, 0);
-  const total = picked.reduce((a, s) => a + (s.price_type === 'inspect' ? 0 : Number(s.prices[f.car_class] ?? s.price)), 0);
+  const total = picked.reduce((a, s) => a + (s.price_type === 'inspect' ? 0 : Number((veh && s.prices[f.car_class]) ?? s.price)), 0);
   const exact = picked.every((s) => s.price_type === 'fixed');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {
@@ -390,8 +398,8 @@ function WalkinModal({ shop, onClose, onDone }) {
     setBusy(true);
     try {
       const { data } = await api.post(`/auto/shops/${shop.id}/walkin`, {
-        service_ids: picked.map((s) => s.id), car_class: f.car_class, car_model: f.car_model.trim() || null,
-        car_plate: f.car_plate.trim() || null, phone: f.phone.trim() || null, post_id: f.post_id ? Number(f.post_id) : null,
+        service_ids: picked.map((s) => s.id), car_class: veh ? f.car_class : null, car_model: (veh && f.car_model.trim()) || null,
+        car_plate: (veh && f.car_plate.trim()) || null, phone: f.phone.trim() || null, post_id: f.post_id ? Number(f.post_id) : null,
       });
       onDone(data);
     } catch (er) { toast(errText(er), 'err'); } finally { setBusy(false); }
@@ -402,9 +410,9 @@ function WalkinModal({ shop, onClose, onDone }) {
       {list?.length === 0 && <><div className="muted" style={{ marginBottom: 12 }}>Avval xizmat qo'shing.</div><Btn onClick={() => { onClose(); nav('/services'); }}><I n="plus" /> Xizmatlar</Btn></>}
       {list?.length > 0 && (
         <form onSubmit={submit}>
-          <Field label="Mashina turi">
+          {veh && <Field label="Mashina turi">
             <div className="chips">{CAR_CLASSES.map(([k, l]) => <button key={k} type="button" className={`chip${f.car_class === k ? ' on' : ''}`} onClick={() => setF({ ...f, car_class: k })}>{l}</button>)}</div>
-          </Field>
+          </Field>}
           <Field label="Xizmat">
             <div className="chips" style={{ maxHeight: 240, overflowY: 'auto' }}>
               {list.map((s) => <button key={s.id} type="button" disabled={!fits(s)} className={`chip${sel.includes(s.id) && fits(s) ? ' on' : ''}`}
@@ -414,16 +422,16 @@ function WalkinModal({ shop, onClose, onDone }) {
           {more ? (
             <>
               <div className="form-2">
-                <Field label="Rusumi"><Input value={f.car_model} onChange={set('car_model')} maxLength={60} placeholder="Cobalt" /></Field>
-                <Field label="Davlat raqami"><Input value={f.car_plate} onChange={set('car_plate')} maxLength={20} placeholder="50 A 777 AA" /></Field>
+                {veh && <Field label="Rusumi"><Input value={f.car_model} onChange={set('car_model')} maxLength={60} placeholder="Cobalt" /></Field>}
+                {veh && <Field label="Davlat raqami"><Input value={f.car_plate} onChange={set('car_plate')} maxLength={20} placeholder="50 A 777 AA" /></Field>}
                 <Field label="Telefon"><Input value={f.phone} onChange={set('phone')} maxLength={20} inputMode="tel" placeholder="+998 90 123 45 67" /></Field>
-                <Field label="Boks"><select className="field" value={f.post_id} onChange={set('post_id')}><option value="">Bo'shini o'zi tanlasin</option>{posts.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+                <Field label={P.One}><select className="field" value={f.post_id} onChange={set('post_id')}><option value="">Bo'shini o'zi tanlasin</option>{posts.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
               </div>
             </>
-          ) : <Btn type="button" kind="plain" style={{ marginBottom: 12 }} onClick={() => setMore(true)}><I n="plus" /> Mashina raqami, telefon, boks</Btn>}
+          ) : <Btn type="button" kind="plain" style={{ marginBottom: 12 }} onClick={() => setMore(true)}><I n="plus" /> {veh ? 'Mashina raqami, telefon, boks' : `Telefon, ${P.one}`}</Btn>}
           <div className="between" style={{ flexWrap: 'wrap' }}>
             <span className="muted">{picked.length ? <>{dur(minutes)} · <b style={{ color: 'var(--text)' }}>{total || exact ? `${fmtMoney(total)}${exact ? '' : ' dan'}` : "narxi ko'rikdan keyin"}</b></> : 'Xizmatni tanlang'}</span>
-            <Btn disabled={busy || !picked.length}><I n="car" /> Boshlash</Btn>
+            <Btn disabled={busy || !picked.length}><I n={veh ? 'car' : 'check'} /> Boshlash</Btn>
           </div>
         </form>
       )}
@@ -467,9 +475,9 @@ export function AutoServices({ shop }) {
                 <b>{s.name}</b>
                 <div className="muted" style={{ fontSize: 13, marginTop: 3 }}>
                   <b style={{ color: 'var(--text)' }}>{servicePrice(s)}</b> · {dur(s.duration_min)}
-                  {s.car_classes.length < CAR_CLASSES.length && ` · ${CAR_CLASSES.filter(([k]) => s.car_classes.includes(k)).map(([, l]) => l).join(', ')}`}
+                  {isVeh(shop) && s.car_classes.length < CAR_CLASSES.length && ` · ${CAR_CLASSES.filter(([k]) => s.car_classes.includes(k)).map(([, l]) => l).join(', ')}`}
                 </div>
-                {Object.keys(s.prices).length > 0 && <div className="faint" style={{ fontSize: 12, marginTop: 3 }}>{CAR_CLASSES.filter(([k]) => s.prices[k] !== undefined).map(([k, l]) => `${l}: ${fmtMoney(s.prices[k])}`).join(' · ')}</div>}
+                {isVeh(shop) && Object.keys(s.prices).length > 0 && <div className="faint" style={{ fontSize: 12, marginTop: 3 }}>{CAR_CLASSES.filter(([k]) => s.prices[k] !== undefined).map(([k, l]) => `${l}: ${fmtMoney(s.prices[k])}`).join(' · ')}</div>}
               </div>
               <Switch on={s.is_active} onChange={() => toggle(s)} title={s.is_active ? "Mijozlarga ko'rinadi" : 'Yashirilgan'} />
             </div>
@@ -492,19 +500,20 @@ function ServiceModal({ shop, service, next, onClose, onSaved }) {
   }));
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const veh = isVeh(shop);
   const toggleClass = (k) => setF({ ...f, car_classes: f.car_classes.includes(k) ? f.car_classes.filter((x) => x !== k) : [...f.car_classes, k] });
   const url = `/auto/shops/${shop.id}/services`;
   const save = async (e) => {
     e.preventDefault();
-    if (!f.car_classes.length) { toast('Kamida bitta mashina turini tanlang', 'err'); return; }
+    if (veh && !f.car_classes.length) { toast('Kamida bitta mashina turini tanlang', 'err'); return; }
     const m = Number(f.duration_min);
     if (!(m >= 5 && m <= 720)) { toast("Davomiyligi 5 daqiqadan 12 soatgacha bo'lsin", 'err'); return; }
     setBusy(true);
     const priced = f.price_type !== 'inspect';
     const body = {
       name: f.name.trim(), description: f.description.trim() || null, price_type: f.price_type, price: priced ? Number(f.price) : null,
-      prices: priced ? Object.fromEntries(Object.entries(f.prices).filter(([k, v]) => v !== '' && f.car_classes.includes(k)).map(([k, v]) => [k, Number(v)])) : {},
-      car_classes: f.car_classes, duration_min: m, is_active: f.is_active, sort_order: f.sort_order,
+      prices: priced && veh ? Object.fromEntries(Object.entries(f.prices).filter(([k, v]) => v !== '' && f.car_classes.includes(k)).map(([k, v]) => [k, Number(v)])) : {},
+      car_classes: veh ? f.car_classes : CAR_CLASSES.map(([k]) => k), duration_min: m, is_active: f.is_active, sort_order: f.sort_order,
     };
     try { await (isNew ? api.post(url, body) : api.put(`${url}/${service.id}`, body)); toast('Saqlandi'); onSaved(); } catch (er) { toast(errText(er), 'err'); } finally { setBusy(false); }
   };
@@ -515,7 +524,7 @@ function ServiceModal({ shop, service, next, onClose, onSaved }) {
   return (
     <Modal title={isNew ? 'Yangi xizmat' : service.name} onClose={onClose} width={560}>
       <form onSubmit={save}>
-        <Field label="Nomi *"><Input value={f.name} onChange={set('name')} required minLength={2} maxLength={120} placeholder="Kompleks yuvish" style={{ width: '100%' }} /></Field>
+        <Field label="Nomi *"><Input value={f.name} onChange={set('name')} required minLength={2} maxLength={120} placeholder={veh ? 'Kompleks yuvish' : 'Soch olish'} style={{ width: '100%' }} /></Field>
         <Field label="Narx turi" hint={{ from: "Mijoz «...dan boshlab» ko'radi, yakuniy summani ish tugaganda kiritasiz", inspect: "Narx ko'rsatilmaydi, yakuniy summani ish tugaganda kiritasiz" }[f.price_type]}>
           <div className="chips">{PRICE.map(([k, l]) => <button key={k} type="button" className={`chip${f.price_type === k ? ' on' : ''}`} onClick={() => setF({ ...f, price_type: k })}>{l}</button>)}</div>
         </Field>
@@ -526,7 +535,7 @@ function ServiceModal({ shop, service, next, onClose, onSaved }) {
             {[20, 30, 45, 60, 120, 240].map((m) => <button key={m} type="button" className={`chip${Number(f.duration_min) === m ? ' on' : ''}`} onClick={() => setF({ ...f, duration_min: String(m) })}>{dur(m)}</button>)}
           </div>
         </Field>
-        <Field label="Qaysi mashinalarga" hint={f.price_type !== 'inspect' ? "Narxi boshqacha bo'lgan turga alohida narx yozing. Bo'sh qolsa — umumiy narx" : undefined}>
+        {veh && <Field label="Qaysi mashinalarga" hint={f.price_type !== 'inspect' ? "Narxi boshqacha bo'lgan turga alohida narx yozing. Bo'sh qolsa — umumiy narx" : undefined}>
           {CAR_CLASSES.map(([k, l]) => {
             const on = f.car_classes.includes(k);
             return (
@@ -537,7 +546,7 @@ function ServiceModal({ shop, service, next, onClose, onSaved }) {
               </div>
             );
           })}
-        </Field>
+        </Field>}
         <Field label="Tavsif"><textarea className="field" rows={2} value={f.description} onChange={set('description')} maxLength={500} placeholder="Nimalar kiradi" style={{ width: '100%' }} /></Field>
         <label className="row" style={{ marginBottom: 14 }}><Switch on={f.is_active} onChange={(x) => setF({ ...f, is_active: x })} /> Mijozlarga ko'rinadi</label>
         <div className="between">
@@ -549,7 +558,7 @@ function ServiceModal({ shop, service, next, onClose, onSaved }) {
   );
 }
 
-// ── Bokslar ──────────────────────────────────────────────────────────────────
+// ── Joylar: avtoservisda — bokslar, qolganlarida — ustalar / kreslolar / xonalar ──────────────────────────────────────────────────────────────────
 
 export function AutoPosts({ shop }) {
   const [rows, setRows] = useState(null);
@@ -561,22 +570,24 @@ export function AutoPosts({ shop }) {
     api.get(`/auto/shops/${shop.id}/services`).then(({ data }) => setServices(data.services)).catch((e) => toast(errText(e), 'err'));
   }, [load, shop.id]);
   const name = (id) => services.find((s) => s.id === id)?.name;
-  // Xizmatlari o'chirilgan boks: bo'sh ro'yxat "hamma xizmat" bo'lib ketmasin — avval tanlatamiz
+  const P = place(shop);
+  // Xizmatlari o'chirilgan joy: bo'sh ro'yxat "hamma xizmat" bo'lib ketmasin — avval tanlatamiz
   const lost = (p) => !p.all_services && !p.service_ids.length;
   const toggle = async (p) => {
-    if (lost(p)) { toast('Avval bu boks xizmatlarini tanlang', 'err'); setEdit(p); return; }
+    if (lost(p)) { toast(`Avval bu ${P.one} xizmatlarini tanlang`, 'err'); setEdit(p); return; }
     try {
       const { data } = await api.put(`/auto/shops/${shop.id}/posts/${p.id}`, { name: p.name, service_ids: p.service_ids, note: p.note, sort_order: p.sort_order, is_active: !p.is_active });
-      if (!data.is_active && data.upcoming) toast(`${p.name} yopildi. Unda ${data.upcoming} ta faol bron bor — boshqa boksga o'tkazing`, 'err');
+      if (!data.is_active && data.upcoming) toast(`${p.name} yopildi. Unda ${data.upcoming} ta faol bron bor — boshqa ${P.one}ga o'tkazing`, 'err');
       load();
     } catch (e) { toast(errText(e), 'err'); }
   };
   return (
     <div>
-      <Header title="Bokslar" sub="Bir vaqtda nechta mashinaga xizmat qilsangiz, shuncha boks (post, ko'targich) oching"
-        right={<Btn onClick={() => setEdit({})}><I n="plus" /> Boks qo'shish</Btn>} />
+      <Header title={P.many} sub={isVeh(shop) ? "Bir vaqtda nechta mashinaga xizmat qilsangiz, shuncha boks (post, ko'targich) oching"
+        : "Bir vaqtda nechta mijozga xizmat qilsangiz, shuncha joy oching: har bir usta, kreslo yoki xona — alohida joy"}
+        right={<Btn onClick={() => setEdit({})}><I n="plus" /> {P.One} qo'shish</Btn>} />
       {rows === null && <div className="muted">Yuklanmoqda…</div>}
-      {rows?.length === 0 && <Card style={{ padding: 30, textAlign: 'center' }} className="muted">Hali boks yo'q. Bokssiz mijozlar bron qila olmaydi.</Card>}
+      {rows?.length === 0 && <Card style={{ padding: 30, textAlign: 'center' }} className="muted">Hali {P.one} yo'q. {P.One} qo'shilmaguncha mijozlar bron qila olmaydi.</Card>}
       <div style={{ display: 'grid', gap: 10 }}>
         {rows?.map((p) => (
           <Card key={p.id} style={{ padding: 14, opacity: p.is_active ? 1 : 0.65 }}>
@@ -601,8 +612,9 @@ export function AutoPosts({ shop }) {
 
 function PostModal({ shop, post, services, next, onClose, onSaved }) {
   const isNew = !post.id;
+  const P = place(shop);
   const [f, setF] = useState({
-    name: post.name || `${next + 1}-boks`, all: isNew || post.all_services, service_ids: post.service_ids || [],
+    name: post.name || `${next + 1}-${P.one}`, all: isNew || post.all_services, service_ids: post.service_ids || [],
     is_active: post.is_active ?? true, note: post.note || '', sort_order: post.sort_order ?? next,
   });
   const [busy, setBusy] = useState(false);
@@ -620,13 +632,13 @@ function PostModal({ shop, post, services, next, onClose, onSaved }) {
   };
   const pick = (id) => setF({ ...f, service_ids: f.service_ids.includes(id) ? f.service_ids.filter((x) => x !== id) : [...f.service_ids, id] });
   return (
-    <Modal title={isNew ? 'Yangi boks' : post.name} onClose={onClose}>
+    <Modal title={isNew ? `Yangi ${P.one}` : post.name} onClose={onClose}>
       <form onSubmit={save}>
-        <Field label="Nomi *"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={60} placeholder="1-boks, Ko'targich" style={{ width: '100%' }} /></Field>
-        <label className="row" style={{ marginBottom: 12 }}><Switch on={f.all} onChange={(x) => setF({ ...f, all: x })} /> Hamma xizmatlar shu boksda bajariladi</label>
-        {!f.all && <Field label="Shu boksdagi xizmatlar"><div className="chips">{services.map((s) => <button key={s.id} type="button" className={`chip${f.service_ids.includes(s.id) ? ' on' : ''}`} onClick={() => pick(s.id)}>{s.name}</button>)}</div></Field>}
+        <Field label="Nomi *"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={60} placeholder={isVeh(shop) ? "1-boks, Ko'targich" : 'Usta Ali, 1-kreslo, 2-xona'} style={{ width: '100%' }} /></Field>
+        <label className="row" style={{ marginBottom: 12 }}><Switch on={f.all} onChange={(x) => setF({ ...f, all: x })} /> Hamma xizmatlar shu {P.one}da bajariladi</label>
+        {!f.all && <Field label={`Shu ${P.one}dagi xizmatlar`}><div className="chips">{services.map((s) => <button key={s.id} type="button" className={`chip${f.service_ids.includes(s.id) ? ' on' : ''}`} onClick={() => pick(s.id)}>{s.name}</button>)}</div></Field>}
         <label className="row" style={{ marginBottom: 12 }}><Switch on={f.is_active} onChange={(x) => setF({ ...f, is_active: x })} /> {f.is_active ? 'Ochiq — bron tushadi' : "Yopiq (ta'mir va h.k.) — yangi bron tushmaydi"}</label>
-        <Field label="Izoh (faqat sizga)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={200} placeholder="Masalan: nasos ta'mirda" style={{ width: '100%' }} /></Field>
+        <Field label="Izoh (faqat sizga)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={200} placeholder={isVeh(shop) ? "Masalan: nasos ta'mirda" : "Masalan: usta ta'tilda"} style={{ width: '100%' }} /></Field>
         <div className="between">
           {isNew ? <span /> : <Btn type="button" kind="red" onClick={remove}><I n="trash" /> O'chirish</Btn>}
           <Btn disabled={busy}><I n="check" /> Saqlash</Btn>
@@ -659,7 +671,7 @@ async function downloadVisits(shop, days) {
     if (!data.items.length || rows.length >= data.total) break;
   }
   const num = (v) => (v == null ? '' : String(Math.round(Number(v))));
-  const head = ['#', 'Sana', 'Vaqti', 'Boks', 'Mijoz', 'Telefon', 'Mashina', 'Raqami', 'Xizmatlar', 'Holat', "Summa, so'm", 'Manba', 'Baho', 'Sabab'];
+  const head = ['#', 'Sana', 'Vaqti', place(shop).One, 'Mijoz', 'Telefon', 'Mashina', 'Raqami', 'Xizmatlar', 'Holat', "Summa, so'm", 'Manba', 'Baho', 'Sabab'];
   const lines = rows.map((v) => [v.id, local(v.starts_at).toISOString().slice(0, 10).split('-').reverse().join('.'), `${hm(v.starts_at)}–${hm(v.ends_at)}`, v.post_name,
     v.client_name, phoneText(v.client_phone), car(v), v.car_plate, v.services.join(', '), VISIT[v.status]?.[0] || v.status, v.status === 'completed' ? num(v.final_total) : '',
     v.source === 'walkin' ? 'Navbatsiz' : 'Ilova', v.rating, v.cancel_reason]);

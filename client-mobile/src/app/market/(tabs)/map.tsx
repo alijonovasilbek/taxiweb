@@ -1,5 +1,5 @@
 /**
- * Market / Dorixonalar / Sanatoriyalar / Avtoservis xaritasi: yaqin do'konlar belgilari (yopiqlari kulrang). Belgi bosilsa — pastda do'kon kartasi,
+ * Market / Dorixonalar / Sanatoriyalar / Xizmatlar xaritasi: yaqin do'konlar belgilari (yopiqlari kulrang). Belgi bosilsa — pastda do'kon kartasi,
  * kartani bosib do'konga o'tiladi. Kategoriya bo'yicha saralash va "mening joyim".
  */
 import { useQuery } from '@tanstack/react-query';
@@ -31,7 +31,7 @@ export default function MarketMap() {
   const shops = useMerchants(section, cat, '', here.data);
   const list = useMemo(() => shops.data ?? [], [shops.data]);
   const markers = useMemo<MapMarker[]>(() => [
-    ...list.map((m) => ({ id: String(m.id), type: S.marker, lat: m.lat, lng: m.lng, title: m.name, on: section === 'resort' || m.open_now })),
+    ...list.map((m) => ({ id: String(m.id), type: S.marker, lat: m.lat, lng: m.lng, title: m.name, on: section === 'resort' || m.open_now, vehicle: m.vehicle })),
     ...(here.data ? [{ id: 'me', type: 'pickup' as const, ...here.data }] : []),
   ], [list, here.data, S.marker, section]);
   const shop = list.find((m) => m.id === picked) ?? null;
@@ -45,7 +45,7 @@ export default function MarketMap() {
     return () => clearTimeout(h);
   }, [ready, fitKey]);
 
-  const iconOf = (m: Merchant) => (section === 'auto' ? S.icon : m.category_icon || S.icon);
+  const iconOf = (m: Merchant) => m.category_icon || S.icon;
   const select = (m: Merchant) => {
     setPicked(m.id);
     map.current?.center({ lat: m.lat, lng: m.lng }, 16);

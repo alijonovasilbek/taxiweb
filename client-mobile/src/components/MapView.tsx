@@ -19,6 +19,7 @@ export type LatLng = { lat: number; lng: number };
 export type MapMarker = LatLng & {
   id: string; type: 'pickup' | 'dropoff' | 'driver' | 'car' | 'point' | 'shop' | 'pharmacy' | 'resort' | 'auto';
   /** Belgi yonidagi yozuv (do'kon nomi) */ title?: string; /** false — kulrang (yopiq do'kon) */ on?: boolean;
+  /** Xizmatlar: false — mashinasiz servis (sartarosh, klinika…), belgisi mashina emas */ vehicle?: boolean;
 };
 
 export type MapHandle = {

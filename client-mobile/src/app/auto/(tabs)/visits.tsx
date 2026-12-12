@@ -1,4 +1,4 @@
-/** Avtoservis bronlarim: faollari tepada, keyin tarix */
+/** Xizmat bronlarim: faollari tepada, keyin tarix */
 import { useRouter } from 'expo-router';
 import { RefreshControl } from 'react-native';
 

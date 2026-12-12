@@ -60,9 +60,11 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
         <Field label="Kategoriya" hint="Dorixona bo'lsangiz — «Dorixonalar» guruhidan tanlang: mijozlar sizni alohida Dorixonalar bo'limida ko'radi">
           <select className="field" value={f.category_id || ''} onChange={set('category_id')}>
             <option value="">Tanlang</option>
-            {[['market', "Market (do'konlar)"], ['pharmacy', 'Dorixonalar'], ['resort', 'Sanatoriyalar va dam olish'], ['auto', 'Avtoservis (moyka, ustaxona, shinomontaj…)']].map(([k, label]) => (
-              <optgroup key={k} label={label}>
-                {cats.filter((c) => (c.section || 'market') === k).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {[['market', "Market (do'konlar)"], ['pharmacy', 'Dorixonalar'], ['resort', 'Sanatoriyalar va dam olish'],
+              ['auto', "Xizmatlar: sartarosh, go'zallik saloni, klinika, ta'mirlash… (soatlik bron)", false],
+              ['auto', 'Xizmatlar: avtoservis — moyka, ustaxona, shinomontaj… (soatlik bron)', true]].map(([k, label, veh]) => (
+              <optgroup key={label} label={label}>
+                {cats.filter((c) => (c.section || 'market') === k && (veh === undefined || !!c.vehicle === veh)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </optgroup>
             ))}
           </select>
@@ -72,7 +74,7 @@ function ShopForm({ initial, submitLabel, onSubmit }) {
             <Input value={f.license_no || ''} onChange={set('license_no')} maxLength={60} required placeholder="Masalan: LS-0012345" />
           </Field>
         )}
-        <Field label="Tavsif" hint={auto ? 'Qaysi mashinalarga, qanday uskunalar bilan xizmat qilasiz' : resort ? "Davolash yo'nalishlari, sharoitlar, ovqatlanish" : 'Nima sotasiz, qanday afzalliklaringiz bor'}><textarea className="field" rows={3} value={f.description || ''} onChange={set('description')} maxLength={1000} /></Field>
+        <Field label="Tavsif" hint={auto ? "Qanday xizmatlar ko'rsatasiz, ustalaringiz, sharoitlar" : resort ? "Davolash yo'nalishlari, sharoitlar, ovqatlanish" : 'Nima sotasiz, qanday afzalliklaringiz bor'}><textarea className="field" rows={3} value={f.description || ''} onChange={set('description')} maxLength={1000} /></Field>
         <Field label={auto ? 'Servis telefoni' : resort ? 'Qabulxona telefoni' : "Do'kon telefoni"}><Input value={f.phone || ''} onChange={set('phone')} placeholder="+998 90 123 45 67" maxLength={20} /></Field>
       </Card>
       <Card style={{ padding: 22, marginBottom: 14 }}>

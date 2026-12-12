@@ -42,6 +42,7 @@ class CategoryIn(BaseModel):
     sort_order: int = 0
     is_active: bool = True
     section: str = Field("market", pattern="^(market|pharmacy|resort|auto)$")
+    vehicle: bool | None = None  # Xizmatlar: mashina bilan keladigan xizmat (moyka, ustaxona); berilmasa — o'zgarmaydi
 
 
 class ResortIn(BaseModel):
@@ -62,7 +63,7 @@ class SettingsIn(BaseModel):
     delivery_per_km: Decimal = Field(ge=0, le=1_000_000)
     confirm_min: int = Field(ge=3, le=240)
     radius_km: Decimal = Field(ge=1, le=500)
-    auto_enabled: bool | None = None  # Avtoservis bo'limi; eski panel yubormasa — o'zgarmaydi
+    auto_enabled: bool | None = None  # Xizmatlar bo'limi; eski panel yubormasa — o'zgarmaydi
     courier_fee: Decimal = Field(ge=0, le=1_000_000)
 
 
@@ -113,7 +114,7 @@ async def merchants(status: str | None = None, q: str | None = None,
         args.append(f"%{q.lower()}%")
         where.append(f"(lower(m.name) LIKE ${len(args)} OR m.phone LIKE ${len(args)})")
     rows = await conn.fetch(
-        f"""SELECT m.*, c.name AS category, COALESCE(c.section, 'market') AS section,
+        f"""SELECT m.*, c.name AS category, COALESCE(c.section, 'market') AS section, COALESCE(c.vehicle, false) AS vehicle,
                    u.first_name AS owner_name, u.last_name AS owner_last, u.phone AS owner_phone, u.balance AS owner_balance,
                    (SELECT COUNT(*) FROM products p WHERE p.merchant_id=m.id)
                      + (SELECT COUNT(*) FROM shop_services s WHERE s.merchant_id=m.id AND s.deleted_at IS NULL) AS products,
@@ -128,7 +129,7 @@ async def merchants(status: str | None = None, q: str | None = None,
 @router.get("/merchants/{mid}")
 async def merchant(mid: int, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     m = await conn.fetchrow(
-        """SELECT m.*, c.name AS category, COALESCE(c.section, 'market') AS section, u.first_name AS owner_name,
+        """SELECT m.*, c.name AS category, COALESCE(c.section, 'market') AS section, COALESCE(c.vehicle, false) AS vehicle, u.first_name AS owner_name,
                   u.last_name AS owner_last, u.phone AS owner_phone
            FROM merchants m JOIN users u ON u.id=m.owner_id LEFT JOIN market_categories c ON c.id=m.category_id
            WHERE m.id=$1""", mid)
@@ -249,8 +250,9 @@ async def categories(admin=Depends(get_admin_user), conn: asyncpg.Connection = D
 async def add_category(body: CategoryIn, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
     try:
         row = await conn.fetchrow(
-            "INSERT INTO market_categories(name, icon, sort_order, is_active, section) VALUES($1,$2,$3,$4,$5) RETURNING *",
-            body.name.strip(), body.icon, body.sort_order, body.is_active, body.section)
+            """INSERT INTO market_categories(name, icon, sort_order, is_active, section, vehicle)
+               VALUES($1,$2,$3,$4,$5,COALESCE($6, false)) RETURNING *""",
+            body.name.strip(), body.icon, body.sort_order, body.is_active, body.section, body.vehicle)
     except asyncpg.UniqueViolationError:
         raise HTTPException(409, "Bunday kategoriya bor")
     return row_to_dict(row)
@@ -261,8 +263,9 @@ async def update_category(cid: int, body: CategoryIn, admin=Depends(get_admin_us
                           conn: asyncpg.Connection = Depends(get_db)):
     try:
         row = await conn.fetchrow(
-            "UPDATE market_categories SET name=$2, icon=$3, sort_order=$4, is_active=$5, section=$6 WHERE id=$1 RETURNING *",
-            cid, body.name.strip(), body.icon, body.sort_order, body.is_active, body.section)
+            """UPDATE market_categories SET name=$2, icon=$3, sort_order=$4, is_active=$5, section=$6,
+                   vehicle=COALESCE($7, vehicle) WHERE id=$1 RETURNING *""",
+            cid, body.name.strip(), body.icon, body.sort_order, body.is_active, body.section, body.vehicle)
     except asyncpg.UniqueViolationError:
         raise HTTPException(409, "Bunday kategoriya bor")
     if not row:
@@ -372,16 +375,16 @@ async def create_resort(body: ResortIn, admin=Depends(get_admin_user), conn: asy
 
 @router.post("/autos", status_code=201)
 async def create_auto(body: ResortIn, admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
-    return await _create_place(conn, body, "auto", (dtime(8, 0), dtime(20, 0)), "Avtoservis",
-                               "🚗 Avtoservisingiz qo'shildi",
-                               "Kabinetda ish vaqti, xizmatlar, narxlar va bokslarni kiriting.")
+    return await _create_place(conn, body, "auto", (dtime(8, 0), dtime(20, 0)), "Xizmatlar bo'limi",
+                               "📅 Servisingiz qo'shildi",
+                               "Kabinetda ish vaqti, xizmatlar, narxlar va joylarni (boks, usta) kiriting.")
 
 
 @router.get("/auto-visits")
 async def auto_visits(status: str | None = Query(None, max_length=12), q: str | None = Query(None, max_length=60),
                       page: int = Query(1, ge=1), limit: int = Query(20, ge=1, le=100),
                       admin=Depends(get_admin_user), conn: asyncpg.Connection = Depends(get_db)):
-    """Avtoservis bronlari — kuzatish uchun (boshqaruv egasining kabinetida)."""
+    """Xizmat bronlari — kuzatish uchun (boshqaruv egasining kabinetida)."""
     args: list = []
     where = ["true"]
     if status:
@@ -405,7 +408,7 @@ async def auto_visits(status: str | None = Query(None, max_length=12), q: str | 
 @router.get("/auto-report")
 async def auto_report(days: int = Query(30, ge=1, le=365), admin=Depends(get_admin_user),
                       conn: asyncpg.Connection = Depends(get_db)):
-    """Avtoservis hisoboti: jami, servislar kesimida va bronga kelmaydigan mijozlar.
+    """Xizmatlar hisoboti: jami, servislar kesimida va bronga kelmaydigan mijozlar.
 
     unanswered — servis vaqtida javob bermagani uchun bekor bo'lgan bronlar;
     zero — ilova broni 0 so'm bilan yopilgan (xizmat haqi hisoblanmaydi — servisdan so'rash kerak)."""

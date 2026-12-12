@@ -1,14 +1,14 @@
-"""Avtoservis: ish oynalari, bo'sh vaqt hisobi, bron holatlari, xabarlar va fon vazifalari.
+"""Xizmatlar (avtoservis, sartaroshxona, go'zallik saloni, klinika...): ish oynalari, bo'sh vaqt hisobi, bron holatlari, xabarlar va fon vazifalari.
 
 Holatlar (`shop_visits.status`):
   pending     — servis javobini kutmoqda (muddat: respond_by)
   proposed    — servis boshqa vaqt taklif qildi, mijoz javobini kutmoqda (yangi vaqt band qilib turiladi)
   confirmed   — tasdiqlandi
-  in_progress — mashina boksda
+  in_progress — bajarilmoqda (mijoz boksda / ustada)
   completed   — yakunlandi (xizmat haqi shu yerda, navbatsiz mijozdan olinmaydi)
   rejected | cancelled | no_show
 
-Bitta boksga kesishgan ikki faol yozuv tushmasligini bazadagi EXCLUDE cheklovi kafolatlaydi;
+Bitta joyga (boks, usta, kreslo, xona) kesishgan ikki faol yozuv tushmasligini bazadagi EXCLUDE cheklovi kafolatlaydi;
 bu yerdagi hisob faqat ko'rsatish va boks tanlash uchun.
 """
 import json
@@ -60,7 +60,34 @@ TEMPLATES: dict[str, list[tuple[str, str, int | None, int]]] = {
     "Gaz uskunasi (GBO)": [("Gaz uskunasini sozlash", "from", 80000, 45),
                            ("Gaz uskunasini o'rnatish", "inspect", None, 480)],
     "Detaling va tonirovka": [("Polirovka", "from", 600000, 360), ("Tonirovka", "from", 300000, 120)],
+    "Sartaroshxona": [("Soch olish", "fixed", 50000, 30), ("Soqol olish", "fixed", 30000, 20),
+                      ("Soch + soqol", "fixed", 70000, 45), ("Bolalar soch olishi", "fixed", 35000, 20)],
+    "Go'zallik saloni": [("Ayollar soch turmagi", "from", 100000, 60), ("Soch bo'yash", "from", 250000, 120),
+                         ("Kelinlar pardozi", "from", 800000, 180), ("Qosh va kiprik", "fixed", 60000, 30)],
+    "Manikyur va pedikyur": [("Manikyur", "fixed", 80000, 60), ("Pedikyur", "fixed", 100000, 60),
+                             ("Gel-lak qoplama", "fixed", 120000, 90)],
+    "Kosmetolog": [("Yuzni tozalash", "fixed", 200000, 60), ("Konsultatsiya", "fixed", 50000, 30)],
+    "Massaj": [("Klassik massaj (60 daqiqa)", "fixed", 150000, 60), ("Bel massaji", "fixed", 80000, 30),
+               ("Bolalar massaji", "fixed", 70000, 30)],
+    "Stomatologiya": [("Ko'rik va maslahat", "fixed", 50000, 30), ("Tish plombasi", "from", 250000, 60),
+                      ("Tish tozalash", "fixed", 200000, 45), ("Tish olish", "from", 150000, 30)],
+    "Klinika va shifokor": [("Shifokor ko'rigi", "fixed", 100000, 30), ("UZI", "from", 120000, 30),
+                            ("Takroriy ko'rik", "fixed", 60000, 20)],
+    "Fitnes va trener": [("Shaxsiy mashg'ulot", "fixed", 100000, 60), ("Bir martalik kirish", "fixed", 40000, 90)],
+    "Telefon va kompyuter ta'miri": [("Diagnostika", "inspect", None, 30), ("Ekran almashtirish", "from", 300000, 60),
+                                     ("Batareya almashtirish", "from", 150000, 40), ("Dastur o'rnatish", "fixed", 80000, 60)],
+    "Maishiy texnika ta'miri": [("Ko'rik va diagnostika", "inspect", None, 30),
+                                ("Kir yuvish mashinasi ta'miri", "inspect", None, 90),
+                                ("Konditsioner tozalash", "from", 150000, 60)],
+    "Tikuvchi va atelye": [("Shim qisqartirish", "fixed", 30000, 30), ("Kiyim moslash", "from", 50000, 60),
+                           ("Buyurtma bo'yicha tikish", "inspect", None, 30)],
+    "Foto studiya": [("Hujjat uchun rasm", "fixed", 30000, 15), ("Studiyada suratga olish (1 soat)", "from", 300000, 60)],
+    "Repetitor va kurslar": [("Bir soatlik dars", "fixed", 100000, 60), ("Sinov darsi", "fixed", 0, 45)],
+    "Veterinar": [("Ko'rik", "fixed", 80000, 30), ("Emlash", "from", 100000, 20), ("Jun olish", "from", 150000, 60)],
 }
+
+# Mashina bilan keladigan xizmatlarda — boks; qolganlarida — usta / kreslo / xona
+POST_WORD = {True: "boks", False: "joy"}
 
 
 def now_local() -> datetime:
@@ -73,7 +100,7 @@ async def section_enabled(conn: asyncpg.Connection) -> bool:
 
 async def ensure_section(conn: asyncpg.Connection) -> None:
     if not await section_enabled(conn):
-        raise HTTPException(503, "Avtoservis bo'limi vaqtincha to'xtatilgan")
+        raise HTTPException(503, "Xizmatlar bo'limi vaqtincha to'xtatilgan")
 
 
 # ── Ish oynalari va bo'sh vaqt ───────────────────────────────────────────────
@@ -128,7 +155,7 @@ def respond_by(m, starts: datetime, now: datetime) -> datetime:
 
 
 async def posts_for(conn: asyncpg.Connection, mid: int, service_ids: list[int]) -> list[asyncpg.Record]:
-    """Tanlangan xizmatlarning HAMMASINI bajara oladigan faol bokslar (avval ixtisoslashganlari)."""
+    """Tanlangan xizmatlarning HAMMASINI bajara oladigan faol joylar (avval ixtisoslashganlari)."""
     return await conn.fetch(
         """SELECT * FROM shop_posts WHERE merchant_id=$1 AND is_active AND deleted_at IS NULL
              AND (cardinality(service_ids)=0 OR service_ids @> $2::int[])
@@ -186,14 +213,15 @@ def service_out(r) -> dict:
     return d
 
 
-def price_for(s: dict, car_class: str) -> Decimal | None:
+def price_for(s: dict, car_class: str | None) -> Decimal | None:
     if s["price_type"] == "inspect":
         return None
-    return Decimal(str(s["prices"].get(car_class, s["price"])))
+    return Decimal(str(s["prices"].get(car_class, s["price"]) if car_class else s["price"]))
 
 
-async def pick_services(conn: asyncpg.Connection, mid: int, ids: list[int], car_class: str) -> list[dict]:
-    """Tanlangan xizmatlar (faol, shu mashina turiga mos). Har biriga `unit_price` qo'shiladi."""
+async def pick_services(conn: asyncpg.Connection, mid: int, ids: list[int], car_class: str | None) -> list[dict]:
+    """Tanlangan xizmatlar (faol; mashinali xizmatda — shu mashina turiga mos). Har biriga `unit_price` qo'shiladi.
+    car_class=None — mashinasiz xizmat (sartarosh, klinika...): mashina turi tekshirilmaydi, asosiy narx olinadi."""
     want = list(dict.fromkeys(ids))
     rows = [service_out(r) for r in await conn.fetch(
         """SELECT * FROM shop_services WHERE merchant_id=$1 AND id = ANY($2::int[]) AND is_active
@@ -201,7 +229,7 @@ async def pick_services(conn: asyncpg.Connection, mid: int, ids: list[int], car_
     if len(rows) != len(want):
         raise HTTPException(404, "Tanlangan xizmat topilmadi yoki vaqtincha ko'rsatilmaydi")
     for s in rows:
-        if car_class not in s["car_classes"]:
+        if car_class and car_class not in s["car_classes"]:
             raise HTTPException(422, f"«{s['name']}» bu turdagi mashinaga ko'rsatilmaydi")
         s["unit_price"] = price_for(s, car_class)
     if sum(s["duration_min"] for s in rows) > 720:
@@ -270,7 +298,7 @@ def visit_out(r) -> dict:
         if d.get(k):
             d[k] = d[k].astimezone(LOCAL_TZ).isoformat()
     d["status_name"] = STATUS_NAMES.get(d["status"], d["status"])
-    d["car_class_name"] = CAR_CLASSES.get(d["car_class"], d["car_class"])
+    d["car_class_name"] = CAR_CLASSES.get(d["car_class"], d["car_class"]) if d.get("car_class") else None
     return d
 
 
@@ -311,7 +339,14 @@ def when(v) -> str:
 
 
 def car_text(v) -> str:
-    return " ".join(x for x in (v["car_model"] or CAR_CLASSES.get(v["car_class"], ""), v["car_plate"]) if x)
+    """Mashina (mashinasiz xizmatda — bo'sh qator)."""
+    return " ".join(x for x in (v["car_model"] or CAR_CLASSES.get(v["car_class"] or "", ""), v["car_plate"]) if x)
+
+
+def visit_lines(v, names: str = "") -> str:
+    """Bron haqida xabar matni: mashina faqat mashinali xizmatda chiqadi."""
+    car = car_text(v)
+    return "\n".join(x for x in (f"🚗 {car}" if car else "", f"📋 {names}" if names else "") if x)
 
 
 async def emit(conn: asyncpg.Connection, v) -> None:
@@ -432,7 +467,7 @@ async def charge_fee(conn: asyncpg.Connection, v) -> None:
     fee = (Decimal(v["final_total"]) * pct / 100).quantize(Decimal(1), rounding=ROUND_HALF_UP)
     if owner and fee > 0:
         after = await add_tx(conn, owner, -fee, "fee", ref_type="shop_visit", ref_id=v["id"],
-                             note=f"Avtoservis bron #{v['id']} — {pct}%")
+                             note=f"Xizmat broni #{v['id']} — {pct}%")
         if after is not None:
             from app.socket_manager import sio
             await sio.emit("balance_changed", {"balance": float(after), "delta": float(-fee)}, room=f"user:{owner}")
@@ -455,8 +490,8 @@ async def complete(conn: asyncpg.Connection, v, final_total: Decimal | None) -> 
         await notify_client(v, "✅ «Kelmadi» belgisi olib tashlandi",
                             f"#{v['id']} · {when(v)}: bron yakunlangan deb tuzatildi. Servisni baholab qo'ying.")
     else:
-        await notify_client(v, "🚗 Mashinangiz tayyor",
-                            f"#{v['id']} · {money(v['final_total'])}. Servisni baholab qo'ying.")
+        title = "🚗 Mashinangiz tayyor" if v["car_class"] else "✅ Xizmat ko'rsatildi"
+        await notify_client(v, title, f"#{v['id']} · {money(v['final_total'])}. Servisni baholab qo'ying.")
     return v
 
 
@@ -471,7 +506,8 @@ async def remind_answers(conn: asyncpg.Connection) -> None:
                  AND updated_at < NOW() - INTERVAL '10 minutes' RETURNING *"""):
         until = f"{v['respond_by'].astimezone(LOCAL_TZ):%H:%M}"
         if v["status"] == "pending":
-            text = f"#{v['id']} · {when(v)} · {car_text(v)}. {until} gacha javob bermasangiz, bron bekor bo'ladi."
+            car = f" · {car_text(v)}" if car_text(v) else ""
+            text = f"#{v['id']} · {when(v)}{car}. {until} gacha javob bermasangiz, bron bekor bo'ladi."
             carded = await send_bot_card(conn, v, f"⏳ Bron javobingizni kutyapti\n\n{text}")
             await notify_staff(conn, v, "⏳ Bron javobingizni kutyapti", text, telegram=not carded)
         else:
