@@ -18,7 +18,7 @@ from app.config import settings
 
 LOGIN_PREFIX = "login_"
 # Javob yo'lda yo'qolsa (tunnel, zaif signal) ilova eski refresh token bilan qayta urinadi.
-# Shu muddat ichida bu "o'g'irlik" emas, takroriy so'rov deb qabul qilinadi. KAMCHILIKLAR-ANDROID.md #3
+# Shu muddat ichida bu "o'g'irlik" emas, takroriy so'rov deb qabul qilinadi.
 REUSE_GRACE_SEC = 120
 
 

@@ -194,7 +194,7 @@ def _live_sections(sections: list[str], off: set[str], prov: set[str]) -> list[s
 
 
 async def _cached_feed_count(conn, uid: int) -> int:
-    """Lenta hisoblash og'ir — natija 60 soniya keshlanadi (bosh sahifa tez-tez yangilanadi). KAMCHILIKLAR-ANDROID #23"""
+    """Lenta hisoblash og'ir — natija 60 soniya keshlanadi (bosh sahifa tez-tez yangilanadi)."""
     from app.redis_client import get_redis
     from app.services import smart_match
     r = get_redis()
@@ -221,8 +221,7 @@ def download_url() -> str | None:
 
 @router.get("/app/open", include_in_schema=False)
 async def open_app(app: str = "driver"):
-    """Botdan ilovaga qaytish: Telegram inline tugmasi faqat https qabul qiladi — bu sahifa ilovani ochadi.
-    KAMCHILIKLAR-ANDROID.md #20"""
+    """Botdan ilovaga qaytish: Telegram inline tugmasi faqat https qabul qiladi — bu sahifa ilovani ochadi."""
     from fastapi.responses import HTMLResponse
     from app.services.apps import app_info
     a = app_info(app)

@@ -1,0 +1,873 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3200 3323" width="3200" height="3323" font-family="Arial, Helvetica, sans-serif" role="img"><title>Chortoq Services — batafsil texnik arxitektura</title><defs>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7b1e3a"/></marker>
+<marker id="ms" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7b1e3a"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f5f99"/></marker>
+<marker id="bs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f5f99"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#23744a"/></marker>
+<marker id="gs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#23744a"/></marker>
+<marker id="k" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b6468"/></marker>
+<marker id="ks" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b6468"/></marker>
+<marker id="o" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#a85b12"/></marker>
+<marker id="os" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a85b12"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b3261e"/></marker>
+<marker id="rs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3261e"/></marker>
+<marker id="v" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6a4a9c"/></marker>
+<marker id="vs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6a4a9c"/></marker>
+</defs><rect width="3200" height="3323" fill="#fbfaf8"/>
+<text x="50" y="66" font-size="40" fill="#1d1a1b" font-weight="700">Chortoq Services — batafsil texnik arxitektura</text>
+<text x="50" y="100" font-size="18" fill="#544e51">Modulli monolit (modular monolith): bitta asinxron backend, yagona baza, 8 ta xizmat, 5 ta klient. Hodisalar Socket.IO orqali, fon ishlari shu jarayonning o&#x27;zida.</text>
+<circle cx="67" cy="149" r="17" fill="#7b1e3a"/>
+<text x="67" y="155" font-size="17" fill="#fff" text-anchor="middle" font-weight="700">1</text>
+<text x="94" y="156" font-size="22" fill="#1d1a1b" font-weight="700">Komponentlar va ma&#x27;lumot oqimi</text>
+<text x="453.967" y="156" font-size="15" fill="#544e51">so&#x27;rov chapdan o&#x27;ngga: klient → kirish → so&#x27;rov zanjiri → modullar → ma&#x27;lumotlar va tashqi xizmatlar</text>
+<text x="50" y="196" font-size="15" fill="#7b1e3a" font-weight="700">KLIENTLAR</text>
+<rect x="50" y="208" width="430" height="190" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="63" y="221" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="76" y="236" font-size="16.5" fill="#1d1a1b" font-weight="700">Mijoz ilovasi</text>
+<text x="467" y="235" font-size="13" fill="#7b1e3a" text-anchor="end">Android</text>
+<circle cx="67" cy="254" r="2" fill="#7b1e3a"/>
+<text x="76" y="259" font-size="14.5" fill="#544e51">React Native 0.88, Expo 58, expo-router</text>
+<circle cx="67" cy="276.0" r="2" fill="#7b1e3a"/>
+<text x="76" y="281" font-size="14.5" fill="#544e51">Server holati: TanStack Query (15 s eskirish); lokal holat:</text>
+<text x="76" y="300" font-size="14.5" fill="#544e51">Zustand</text>
+<circle cx="67" cy="317.0" r="2" fill="#7b1e3a"/>
+<text x="76" y="322" font-size="14.5" fill="#544e51">Access va refresh token himoyalangan xotirada; 401 da bitta</text>
+<text x="76" y="341" font-size="14.5" fill="#544e51">umumiy refresh</text>
+<circle cx="67" cy="358.0" r="2" fill="#7b1e3a"/>
+<text x="76" y="363" font-size="14.5" fill="#544e51">Xarita — WebView ichida /api/maps/embed</text>
+<rect x="50" y="422" width="430" height="206" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="63" y="435" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="76" y="450" font-size="16.5" fill="#1d1a1b" font-weight="700">Ijrochi ilovasi</text>
+<text x="467" y="449" font-size="13" fill="#7b1e3a" text-anchor="end">Android</text>
+<circle cx="67" cy="468" r="2" fill="#7b1e3a"/>
+<text x="76" y="473" font-size="14.5" fill="#544e51">React Native 0.88, Expo 58</text>
+<circle cx="67" cy="490.0" r="2" fill="#7b1e3a"/>
+<text x="76" y="495" font-size="14.5" fill="#544e51">Foreground service: GPS nuqtalari paket bilan POST</text>
+<text x="76" y="514" font-size="14.5" fill="#544e51">/drivers/me/locations</text>
+<circle cx="67" cy="531.0" r="2" fill="#7b1e3a"/>
+<text x="76" y="536" font-size="14.5" fill="#544e51">Yangi buyurtma — Socket.IO, zaxira yo&#x27;l: push va bot</text>
+<circle cx="67" cy="553.0" r="2" fill="#7b1e3a"/>
+<text x="76" y="558" font-size="14.5" fill="#544e51">Buyurtma amallari REST orqali, natija 409 bo&#x27;lsa ro&#x27;yxat</text>
+<text x="76" y="577" font-size="14.5" fill="#544e51">qayta olinadi</text>
+<rect x="50" y="652" width="430" height="150" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="63" y="665" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="76" y="680" font-size="16.5" fill="#1d1a1b" font-weight="700">Telegram Mini App</text>
+<text x="467" y="679" font-size="13" fill="#1f5f99" text-anchor="end">Web App</text>
+<circle cx="67" cy="698" r="2" fill="#1f5f99"/>
+<text x="76" y="703" font-size="14.5" fill="#544e51">React 18, Vite, Zustand</text>
+<circle cx="67" cy="720.0" r="2" fill="#1f5f99"/>
+<text x="76" y="725" font-size="14.5" fill="#544e51">initData imzosi (HMAC-SHA256) bilan kirish, 24 soat amal</text>
+<text x="76" y="744" font-size="14.5" fill="#544e51">qiladi</text>
+<circle cx="67" cy="761.0" r="2" fill="#1f5f99"/>
+<text x="76" y="766" font-size="14.5" fill="#544e51">Mijoz va ijrochi ekranlari bitta ilovada</text>
+<rect x="50" y="826" width="430" height="150" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="63" y="839" width="5" height="18" rx="2.5" fill="#a85b12"/>
+<text x="76" y="854" font-size="16.5" fill="#1d1a1b" font-weight="700">Hamkor kabineti</text>
+<text x="467" y="853" font-size="13" fill="#a85b12" text-anchor="end">SPA</text>
+<circle cx="67" cy="872" r="2" fill="#a85b12"/>
+<text x="76" y="877" font-size="14.5" fill="#544e51">React 18, Vite, yo&#x27;li /merchant/</text>
+<circle cx="67" cy="894.0" r="2" fill="#a85b12"/>
+<text x="76" y="899" font-size="14.5" fill="#544e51">Egasi va xodimlar; buyurtma, xona, post boshqaruvi</text>
+<circle cx="67" cy="916.0" r="2" fill="#a85b12"/>
+<text x="76" y="921" font-size="14.5" fill="#544e51">Yangi bron jonli keladi (Socket.IO)</text>
+<rect x="50" y="1000" width="430" height="150" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="63" y="1013" width="5" height="18" rx="2.5" fill="#23744a"/>
+<text x="76" y="1028" font-size="16.5" fill="#1d1a1b" font-weight="700">Admin panel</text>
+<text x="467" y="1027" font-size="13" fill="#23744a" text-anchor="end">SPA</text>
+<circle cx="67" cy="1046" r="2" fill="#23744a"/>
+<text x="76" y="1051" font-size="14.5" fill="#544e51">React 18, Vite, yo&#x27;li /admin/</text>
+<circle cx="67" cy="1068.0" r="2" fill="#23744a"/>
+<text x="76" y="1073" font-size="14.5" fill="#544e51">Alohida JWT kaliti, faqat ro&#x27;yxatdagi Telegram ID</text>
+<circle cx="67" cy="1090.0" r="2" fill="#23744a"/>
+<text x="76" y="1095" font-size="14.5" fill="#544e51">Jonli xarita, tasdiqlash, tarif, hisobot, jurnal</text>
+<text x="570" y="196" font-size="15" fill="#7b1e3a" font-weight="700">KIRISH NUQTASI</text>
+<rect x="570" y="208" width="300" height="166" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="583" y="221" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="596" y="236" font-size="16.5" fill="#1d1a1b" font-weight="700">ngrok agent</text>
+<circle cx="587" cy="254" r="2" fill="#6b6468"/>
+<text x="596" y="259" font-size="14.5" fill="#544e51">Tashqi HTTPS manzil, TLS shu yerda</text>
+<text x="596" y="278" font-size="14.5" fill="#544e51">tugaydi</text>
+<circle cx="587" cy="295.0" r="2" fill="#6b6468"/>
+<text x="596" y="300" font-size="14.5" fill="#544e51">Nginx va baza internetga ochilmagan:</text>
+<text x="596" y="319" font-size="14.5" fill="#544e51">tunnel serverdan tashqariga chiqadi</text>
+<rect x="570" y="416" width="300" height="310" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="583" y="429" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="596" y="444" font-size="16.5" fill="#1d1a1b" font-weight="700">Nginx 127.0.0.1:8080</text>
+<circle cx="587" cy="462" r="2" fill="#6b6468"/>
+<text x="596" y="467" font-size="14.5" fill="#544e51">/ → Mini App (statik)</text>
+<circle cx="587" cy="484.0" r="2" fill="#6b6468"/>
+<text x="596" y="489" font-size="14.5" fill="#544e51">/admin/ → admin panel</text>
+<circle cx="587" cy="506.0" r="2" fill="#6b6468"/>
+<text x="596" y="511" font-size="14.5" fill="#544e51">/merchant/ → hamkor kabineti</text>
+<circle cx="587" cy="528.0" r="2" fill="#6b6468"/>
+<text x="596" y="533" font-size="14.5" fill="#544e51">/api/ → proxy_pass :3000</text>
+<circle cx="587" cy="550.0" r="2" fill="#6b6468"/>
+<text x="596" y="555" font-size="14.5" fill="#544e51">/socket.io/ → Upgrade, o&#x27;qish kutishi</text>
+<text x="596" y="574" font-size="14.5" fill="#544e51">3600 s</text>
+<circle cx="587" cy="591.0" r="2" fill="#6b6468"/>
+<text x="596" y="596" font-size="14.5" fill="#544e51">/uploads/ → fayllar</text>
+<circle cx="587" cy="613.0" r="2" fill="#6b6468"/>
+<text x="596" y="618" font-size="14.5" fill="#544e51">X-Real-IP va X-Forwarded-Proto uzatadi</text>
+<circle cx="587" cy="635.0" r="2" fill="#6b6468"/>
+<text x="596" y="640" font-size="14.5" fill="#544e51">index.html keshlanmaydi</text>
+<polyline points="720,374 720,414" fill="none" stroke="#7b1e3a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m)"/>
+<path d="M525 283V1075.0" stroke="#7b1e3a" stroke-width="2.2"/>
+<path d="M480 303.0H525" stroke="#7b1e3a" stroke-width="2.2"/>
+<path d="M480 525.0H525" stroke="#7b1e3a" stroke-width="2.2"/>
+<path d="M480 727.0H525" stroke="#7b1e3a" stroke-width="2.2"/>
+<path d="M480 901.0H525" stroke="#7b1e3a" stroke-width="2.2"/>
+<path d="M480 1075.0H525" stroke="#7b1e3a" stroke-width="2.2"/>
+<polyline points="525,283 568,283" fill="none" stroke="#7b1e3a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m)"/>
+<text transform="translate(548 640) rotate(-90)" font-size="15" font-weight="700" text-anchor="middle" fill="#7b1e3a">HTTPS + WSS (REST va Socket.IO)</text>
+<rect x="570" y="768" width="300" height="390" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="583" y="781" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="596" y="796" font-size="16.5" fill="#1d1a1b" font-weight="700">Ilova protokoli</text>
+<circle cx="587" cy="814" r="2" fill="#6b6468"/>
+<text x="596" y="819" font-size="16" fill="#544e51">REST: JSON, xato matnlari</text>
+<text x="596" y="839.5" font-size="16" fill="#544e51">o&#x27;zbekcha, kodlari 401 / 403 / 404 /</text>
+<text x="596" y="860" font-size="16" fill="#544e51">409 / 422 / 429</text>
+<circle cx="587" cy="878.5" r="2" fill="#6b6468"/>
+<text x="596" y="883.5" font-size="16" fill="#544e51">409 — holat allaqachon o&#x27;zgargan:</text>
+<text x="596" y="904" font-size="16" fill="#544e51">klient ma&#x27;lumotni yangilaydi</text>
+<circle cx="587" cy="922.5" r="2" fill="#6b6468"/>
+<text x="596" y="927.5" font-size="16" fill="#544e51">Socket.IO: server → klient</text>
+<text x="596" y="948" font-size="16" fill="#544e51">hodisalari; uzilsa avtomatik qayta</text>
+<text x="596" y="968.5" font-size="16" fill="#544e51">ulanadi</text>
+<circle cx="587" cy="987.0" r="2" fill="#6b6468"/>
+<text x="596" y="992" font-size="16" fill="#544e51">Versiya nazorati: GET /app/version</text>
+<text x="596" y="1012.5" font-size="16" fill="#544e51">minimal versiyani beradi</text>
+<circle cx="587" cy="1031.0" r="2" fill="#6b6468"/>
+<text x="596" y="1036" font-size="16" fill="#544e51">Fayl: multipart, hajm va imzo (magic</text>
+<text x="596" y="1056.5" font-size="16" fill="#544e51">bytes) tekshiruvi; maxfiy hujjat — 30</text>
+<text x="596" y="1077" font-size="16" fill="#544e51">daqiqalik imzoli havola</text>
+<rect x="50" y="1200" width="820" height="310" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="68" y="1228" font-size="16.5" fill="#1d1a1b" font-weight="700">Bitta so&#x27;rovning umri — misol: POST /api/orders</text>
+<text x="68" y="1260" font-size="15" fill="#544e51">1. Klient access token bilan yuboradi; 401 bo&#x27;lsa refresh qilib, bir marta qaytaradi</text>
+<text x="68" y="1291" font-size="15" fill="#544e51">2. ngrok → Nginx → uvicorn; CORS va rate limit, keyin JWT tekshiriladi</text>
+<text x="68" y="1322" font-size="15" fill="#544e51">3. Pydantic koordinata va to&#x27;lov turini tekshiradi, xato bo&#x27;lsa 422</text>
+<text x="68" y="1353" font-size="15" fill="#544e51">4. service_switch: xizmat yoqilganmi; faol buyurtma bo&#x27;lsa 409</text>
+<text x="68" y="1384" font-size="15" fill="#544e51">5. OSRM marshruti (Redis keshidan yoki tarmoqdan), tarif bo&#x27;yicha narx</text>
+<text x="68" y="1415" font-size="15" fill="#544e51">6. INSERT orders, so&#x27;ng dispetcher vazifasi ishga tushadi</text>
+<text x="68" y="1446" font-size="15" fill="#544e51">7. 201 javob darhol qaytadi — haydovchi qidirish fonda davom etadi</text>
+<text x="68" y="1477" font-size="15" fill="#544e51">8. Keyingi hamma yangilik Socket.IO orqali keladi, uzilsa REST bilan tiklanadi</text>
+<rect x="950" y="180" width="1540" height="1330" rx="18" fill="#fff" stroke="#7b1e3a" stroke-width="2.2"/>
+<text x="970" y="212" font-size="18" fill="#7b1e3a" font-weight="700">BACKEND — uvicorn 127.0.0.1:3000, 1 worker, bitta asyncio event loop</text>
+<text x="2470" y="212" font-size="15" fill="#544e51" text-anchor="end">socketio.ASGIApp( FastAPI ) · 362 endpoint</text>
+<polyline points="870,570 910,570 910,278 968,278" fill="none" stroke="#7b1e3a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m)"/>
+<text x="970" y="240" font-size="14.5" fill="#1d1a1b" font-weight="700">So&#x27;rov zanjiri (middleware va dependency)</text>
+<rect x="970" y="250" width="202" height="56" rx="10" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="1071" y="273" font-size="14.5" fill="#7b1e3a" text-anchor="middle" font-weight="700">CORS</text>
+<text x="1071" y="293" font-size="12.5" fill="#544e51" text-anchor="middle">ruxsat etilgan manbalar</text>
+<polyline points="1172,278 1185.3,278" fill="none" stroke="#7b1e3a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="1186.3" y="250" width="202" height="56" rx="10" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="1287.3" y="273" font-size="14.5" fill="#7b1e3a" text-anchor="middle" font-weight="700">Admin audit</text>
+<text x="1287.3" y="293" font-size="12.5" fill="#544e51" text-anchor="middle">o&#x27;zgartirishlar jurnali</text>
+<polyline points="1388.3,278 1401.6,278" fill="none" stroke="#7b1e3a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="1402.6" y="250" width="202" height="56" rx="10" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="1503.6" y="273" font-size="14.5" fill="#7b1e3a" text-anchor="middle" font-weight="700">Xavfsiz sarlavha</text>
+<text x="1503.6" y="293" font-size="12.5" fill="#544e51" text-anchor="middle">nosniff, referrer</text>
+<polyline points="1604.6,278 1617.9,278" fill="none" stroke="#7b1e3a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="1618.9" y="250" width="202" height="56" rx="10" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="1719.9" y="273" font-size="14.5" fill="#7b1e3a" text-anchor="middle" font-weight="700">Rate limit</text>
+<text x="1719.9" y="293" font-size="12.5" fill="#544e51" text-anchor="middle">Redis INCR, EXPIRE, 429</text>
+<polyline points="1820.9,278 1834.2,278" fill="none" stroke="#7b1e3a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="1835.2" y="250" width="202" height="56" rx="10" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="1936.2" y="273" font-size="14.5" fill="#7b1e3a" text-anchor="middle" font-weight="700">Autentifikatsiya</text>
+<text x="1936.2" y="293" font-size="12.5" fill="#544e51" text-anchor="middle">JWT HS256, sid holati</text>
+<polyline points="2037.2,278 2050.5,278" fill="none" stroke="#7b1e3a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="2051.5" y="250" width="202" height="56" rx="10" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="2152.5" y="273" font-size="14.5" fill="#7b1e3a" text-anchor="middle" font-weight="700">Pydantic</text>
+<text x="2152.5" y="293" font-size="12.5" fill="#544e51" text-anchor="middle">tur va chegara tekshiruvi</text>
+<polyline points="2253.5,278 2266.8,278" fill="none" stroke="#7b1e3a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="2267.8" y="250" width="202" height="56" rx="10" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="2368.8" y="273" font-size="14.5" fill="#7b1e3a" text-anchor="middle" font-weight="700">Ruxsat</text>
+<text x="2368.8" y="293" font-size="12.5" fill="#544e51" text-anchor="middle">egasi, xodim, rol</text>
+<text x="970" y="336" font-size="14.5" fill="#1d1a1b" font-weight="700">Routerlar (transport qatlami, endpoint soni)</text>
+<rect x="970" y="346" width="410" height="76" rx="10" fill="#fff" stroke="#1f5f99" stroke-width="1.5"/>
+<text x="982" y="370" font-size="15" fill="#1f5f99" font-weight="700">Umumiy</text>
+<text x="1368" y="370" font-size="16" fill="#1f5f99" text-anchor="end" font-weight="700">75</text>
+<text x="982" y="390" font-size="13" fill="#544e51">auth, app_auth, users, mobile, chat, maps, notifications, catalog,</text>
+<text x="982" y="406" font-size="13" fill="#544e51">ratings…</text>
+<rect x="1396" y="346" width="200" height="76" rx="10" fill="#fff" stroke="#a85b12" stroke-width="1.5"/>
+<text x="1408" y="370" font-size="15" fill="#a85b12" font-weight="700">Taksi</text>
+<text x="1584" y="370" font-size="16" fill="#a85b12" text-anchor="end" font-weight="700">24</text>
+<text x="1408" y="390" font-size="13" fill="#544e51">orders, drivers, payments</text>
+<rect x="1612" y="346" width="240" height="76" rx="10" fill="#fff" stroke="#6a4a9c" stroke-width="1.5"/>
+<text x="1624" y="370" font-size="15" fill="#6a4a9c" font-weight="700">Xizmatlar</text>
+<text x="1840" y="370" font-size="16" fill="#6a4a9c" text-anchor="end" font-weight="700">33</text>
+<text x="1624" y="390" font-size="13" fill="#544e51">carpool, requests, vehicles</text>
+<rect x="1868" y="346" width="240" height="76" rx="10" fill="#fff" stroke="#b3261e" stroke-width="1.5"/>
+<text x="1880" y="370" font-size="15" fill="#b3261e" font-weight="700">Marketplace</text>
+<text x="2096" y="370" font-size="16" fill="#b3261e" text-anchor="end" font-weight="700">125</text>
+<text x="1880" y="390" font-size="13" fill="#544e51">market, resort, autoservice</text>
+<rect x="2124" y="346" width="200" height="76" rx="10" fill="#fff" stroke="#23744a" stroke-width="1.5"/>
+<text x="2136" y="370" font-size="15" fill="#23744a" font-weight="700">Balans</text>
+<text x="2312" y="370" font-size="16" fill="#23744a" text-anchor="end" font-weight="700">15</text>
+<text x="2136" y="390" font-size="13" fill="#544e51">balance, paketlar, cheklar</text>
+<rect x="2340" y="346" width="130" height="76" rx="10" fill="#fff" stroke="#6b6468" stroke-width="1.5"/>
+<text x="2352" y="370" font-size="15" fill="#6b6468" font-weight="700">Admin</text>
+<text x="2458" y="370" font-size="16" fill="#6b6468" text-anchor="end" font-weight="700">90</text>
+<text x="2352" y="390" font-size="13" fill="#544e51">5 ta router</text>
+<text x="970" y="448" font-size="14.5" fill="#1d1a1b" font-weight="700">Domen xizmatlari (biznes mantiq, app/services)</text>
+<polyline points="1720,422 1720,456" fill="none" stroke="#7b1e3a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="970" y="458" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="983.0" y="471" width="5" height="18" rx="2.5" fill="#a85b12"/>
+<text x="996" y="486" font-size="16.5" fill="#1d1a1b" font-weight="700">order_service</text>
+<text x="1322" y="485" font-size="13" fill="#a85b12" text-anchor="end">dispetcher</text>
+<circle cx="987.0" cy="504" r="2" fill="#a85b12"/>
+<text x="996" y="509" font-size="13.5" fill="#544e51">Taklif navbat bilan: 6 haydovchigacha, har biriga 15 s</text>
+<circle cx="987.0" cy="525.0" r="2" fill="#a85b12"/>
+<text x="996" y="530" font-size="13.5" fill="#544e51">asyncio.Event — rad etilsa darhol keyingisiga</text>
+<circle cx="987.0" cy="546.0" r="2" fill="#a85b12"/>
+<text x="996" y="551" font-size="13.5" fill="#544e51">Holat bitta shartli UPDATE bilan o&#x27;tadi</text>
+<rect x="1348.3" y="458" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1361.3" y="471" width="5" height="18" rx="2.5" fill="#a85b12"/>
+<text x="1374.3" y="486" font-size="16.5" fill="#1d1a1b" font-weight="700">matching_service</text>
+<text x="1700.3" y="485" font-size="13" fill="#a85b12" text-anchor="end">PostGIS</text>
+<circle cx="1365.3" cy="504" r="2" fill="#a85b12"/>
+<text x="1374.3" y="509" font-size="13.5" fill="#544e51">ST_DWithin + GIST indeks, masofa bo&#x27;yicha</text>
+<circle cx="1365.3" cy="525.0" r="2" fill="#a85b12"/>
+<text x="1374.3" y="530" font-size="13.5" fill="#544e51">Radius kengayadi: 5 → 15 → 30 km</text>
+<circle cx="1365.3" cy="546.0" r="2" fill="#a85b12"/>
+<text x="1374.3" y="551" font-size="13.5" fill="#544e51">Tarif darajasi va o&#x27;rin soni filtri</text>
+<rect x="1726.6" y="458" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1739.6" y="471" width="5" height="18" rx="2.5" fill="#a85b12"/>
+<text x="1752.6" y="486" font-size="16.5" fill="#1d1a1b" font-weight="700">pricing_service</text>
+<text x="2078.6" y="485" font-size="13" fill="#a85b12" text-anchor="end">taksi narxi</text>
+<circle cx="1743.6" cy="504" r="2" fill="#a85b12"/>
+<text x="1752.6" y="509" font-size="13.5" fill="#544e51">base + km × narx + daqiqa × narx</text>
+<circle cx="1743.6" cy="525.0" r="2" fill="#a85b12"/>
+<text x="1752.6" y="530" font-size="13.5" fill="#544e51">22:00–06:00 tungi koeffitsient</text>
+<circle cx="1743.6" cy="546.0" r="2" fill="#a85b12"/>
+<text x="1752.6" y="551" font-size="13.5" fill="#544e51">Narxni server hisoblaydi, klientga ishonilmaydi</text>
+<rect x="2104.9" y="458" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2117.9" y="471" width="5" height="18" rx="2.5" fill="#6a4a9c"/>
+<text x="2130.9" y="486" font-size="16.5" fill="#1d1a1b" font-weight="700">smart_match</text>
+<text x="2456.9" y="485" font-size="13" fill="#6a4a9c" text-anchor="end">yuk va texnika</text>
+<circle cx="2121.9" cy="504" r="2" fill="#6a4a9c"/>
+<text x="2130.9" y="509" font-size="13.5" fill="#544e51">Ball: masofa 40, reyting 25, jadval 20, narx 15</text>
+<circle cx="2121.9" cy="525.0" r="2" fill="#6a4a9c"/>
+<text x="2130.9" y="530" font-size="13.5" fill="#544e51">Mos ijrochilarga xabar, ball bo&#x27;yicha saralash</text>
+<circle cx="2121.9" cy="546.0" r="2" fill="#6a4a9c"/>
+<text x="2130.9" y="551" font-size="13.5" fill="#544e51">Ijrochi narx beradi, mijoz tanlaydi</text>
+<rect x="970" y="600" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="983.0" y="613" width="5" height="18" rx="2.5" fill="#b3261e"/>
+<text x="996" y="628" font-size="16.5" fill="#1d1a1b" font-weight="700">market</text>
+<text x="1322" y="627" font-size="13" fill="#b3261e" text-anchor="end">do&#x27;kon, dorixona</text>
+<circle cx="987.0" cy="646" r="2" fill="#b3261e"/>
+<text x="996" y="651" font-size="13.5" fill="#544e51">set_status(): faqat ruxsat etilgan holatdan</text>
+<circle cx="987.0" cy="667.0" r="2" fill="#b3261e"/>
+<text x="996" y="672" font-size="13.5" fill="#544e51">Tarix: market_order_events</text>
+<circle cx="987.0" cy="688.0" r="2" fill="#b3261e"/>
+<text x="996" y="693" font-size="13.5" fill="#544e51">Kuryerga topshirish 4 xonali kod bilan</text>
+<rect x="1348.3" y="600" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1361.3" y="613" width="5" height="18" rx="2.5" fill="#b3261e"/>
+<text x="1374.3" y="628" font-size="16.5" fill="#1d1a1b" font-weight="700">resort</text>
+<text x="1700.3" y="627" font-size="13" fill="#b3261e" text-anchor="end">sanatoriya</text>
+<circle cx="1365.3" cy="646" r="2" fill="#b3261e"/>
+<text x="1374.3" y="651" font-size="13.5" fill="#544e51">Kunlar kesishuvi bo&#x27;yicha bo&#x27;sh xona hisobi</text>
+<circle cx="1365.3" cy="667.0" r="2" fill="#b3261e"/>
+<text x="1374.3" y="672" font-size="13.5" fill="#544e51">Xona qatori FOR UPDATE bilan qulflanadi</text>
+<circle cx="1365.3" cy="688.0" r="2" fill="#b3261e"/>
+<text x="1374.3" y="693" font-size="13.5" fill="#544e51">Aniq xona raqamlari: unit_ids, GIN indeks</text>
+<rect x="1726.6" y="600" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1739.6" y="613" width="5" height="18" rx="2.5" fill="#b3261e"/>
+<text x="1752.6" y="628" font-size="16.5" fill="#1d1a1b" font-weight="700">autoservice</text>
+<text x="2078.6" y="627" font-size="13" fill="#b3261e" text-anchor="end">soatlik bron</text>
+<circle cx="1743.6" cy="646" r="2" fill="#b3261e"/>
+<text x="1752.6" y="651" font-size="13.5" fill="#544e51">15 daqiqalik slotlar, post bandligi, tanaffus</text>
+<circle cx="1743.6" cy="667.0" r="2" fill="#b3261e"/>
+<text x="1752.6" y="672" font-size="13.5" fill="#544e51">Narx mashina turiga bog&#x27;liq</text>
+<circle cx="1743.6" cy="688.0" r="2" fill="#b3261e"/>
+<text x="1752.6" y="693" font-size="13.5" fill="#544e51">Servis boshqa vaqt taklif qila oladi</text>
+<rect x="2104.9" y="600" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2117.9" y="613" width="5" height="18" rx="2.5" fill="#23744a"/>
+<text x="2130.9" y="628" font-size="16.5" fill="#1d1a1b" font-weight="700">balance</text>
+<text x="2456.9" y="627" font-size="13" fill="#23744a" text-anchor="end">hisob jurnali</text>
+<circle cx="2121.9" cy="646" r="2" fill="#23744a"/>
+<text x="2130.9" y="651" font-size="13.5" fill="#544e51">balance_tx — har bir harakat yoziladi</text>
+<circle cx="2121.9" cy="667.0" r="2" fill="#23744a"/>
+<text x="2130.9" y="672" font-size="13.5" fill="#544e51">Xizmat haqi bir marta: shartli UNIQUE</text>
+<circle cx="2121.9" cy="688.0" r="2" fill="#23744a"/>
+<text x="2130.9" y="693" font-size="13.5" fill="#544e51">Paket faol bo&#x27;lsa haq yechilmaydi</text>
+<rect x="970" y="742" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="983.0" y="755" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="996" y="770" font-size="16.5" fill="#1d1a1b" font-weight="700">notify + push</text>
+<text x="1322" y="769" font-size="13" fill="#1f5f99" text-anchor="end">fan-out</text>
+<circle cx="987.0" cy="788" r="2" fill="#1f5f99"/>
+<text x="996" y="793" font-size="13.5" fill="#544e51">Baza → Socket.IO → push → Telegram bot</text>
+<circle cx="987.0" cy="809.0" r="2" fill="#1f5f99"/>
+<text x="996" y="814" font-size="13.5" fill="#544e51">Xato asosiy amalni to&#x27;xtatmaydi</text>
+<circle cx="987.0" cy="830.0" r="2" fill="#1f5f99"/>
+<text x="996" y="835" font-size="13.5" fill="#544e51">Bot xabari qayta urinish bilan</text>
+<rect x="1348.3" y="742" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1361.3" y="755" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="1374.3" y="770" font-size="16.5" fill="#1d1a1b" font-weight="700">app_auth</text>
+<text x="1700.3" y="769" font-size="13" fill="#1f5f99" text-anchor="end">sessiyalar</text>
+<circle cx="1365.3" cy="788" r="2" fill="#1f5f99"/>
+<text x="1374.3" y="793" font-size="13.5" fill="#544e51">Refresh token aylanadi, bazada faqat xeshi</text>
+<circle cx="1365.3" cy="809.0" r="2" fill="#1f5f99"/>
+<text x="1374.3" y="814" font-size="13.5" fill="#544e51">Eski token qayta kelsa — sessiya yopiladi</text>
+<circle cx="1365.3" cy="830.0" r="2" fill="#1f5f99"/>
+<text x="1374.3" y="835" font-size="13.5" fill="#544e51">Parol: PBKDF2-SHA256, 120 000 iteratsiya</text>
+<rect x="1726.6" y="742" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1739.6" y="755" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="1752.6" y="770" font-size="16.5" fill="#1d1a1b" font-weight="700">yandex_service</text>
+<text x="2078.6" y="769" font-size="13" fill="#1f5f99" text-anchor="end">xarita va marshrut</text>
+<circle cx="1743.6" cy="788" r="2" fill="#1f5f99"/>
+<text x="1752.6" y="793" font-size="13.5" fill="#544e51">Geokod va takliflar — Yandex</text>
+<circle cx="1743.6" cy="809.0" r="2" fill="#1f5f99"/>
+<text x="1752.6" y="814" font-size="13.5" fill="#544e51">Marshrut — OSRM, ishlamasa zaxira hisob</text>
+<circle cx="1743.6" cy="830.0" r="2" fill="#1f5f99"/>
+<text x="1752.6" y="835" font-size="13.5" fill="#544e51">Marshrut Redis da 24 soat</text>
+<rect x="2104.9" y="742" width="365" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2117.9" y="755" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="2130.9" y="770" font-size="16.5" fill="#1d1a1b" font-weight="700">files, seats, roles…</text>
+<text x="2456.9" y="769" font-size="13" fill="#6b6468" text-anchor="end">yordamchi</text>
+<circle cx="2121.9" cy="788" r="2" fill="#6b6468"/>
+<text x="2130.9" y="793" font-size="13.5" fill="#544e51">Fayl turi imzosi va imzoli havola</text>
+<circle cx="2121.9" cy="809.0" r="2" fill="#6b6468"/>
+<text x="2130.9" y="814" font-size="13.5" fill="#544e51">O&#x27;rindiq sxemasi va band joylar</text>
+<circle cx="2121.9" cy="830.0" r="2" fill="#6b6468"/>
+<text x="2130.9" y="835" font-size="13.5" fill="#544e51">Xizmatni yoqish va o&#x27;chirish</text>
+<text x="970" y="908" font-size="14.5" fill="#1d1a1b" font-weight="700">Jonli kanal (Socket.IO xonalari)</text>
+<rect x="970" y="920" width="742" height="272" rx="12" fill="#f5f9fd" stroke="#1f5f99" stroke-width="1.5"/>
+<text x="986" y="946" font-size="14" fill="#1f5f99" font-weight="700">Xona</text>
+<text x="1126" y="946" font-size="14" fill="#1f5f99" font-weight="700">Kim kiradi</text>
+<text x="1316" y="946" font-size="14" fill="#1f5f99" font-weight="700">Asosiy hodisalar</text>
+<text x="986" y="972" font-size="14" fill="#1f5f99" font-weight="700">user:{id}</text>
+<text x="1126" y="972" font-size="14" fill="#544e51">har bir akkaunt</text>
+<text x="1316" y="972" font-size="14" fill="#544e51">notification, chat_message, balance_changed,</text>
+<text x="986" y="998" font-size="14" fill="#1f5f99" font-weight="700"></text>
+<text x="1126" y="998" font-size="14" fill="#544e51"></text>
+<text x="1316" y="998" font-size="14" fill="#544e51">market_order, resort_booking, auto_visit</text>
+<text x="986" y="1024" font-size="14" fill="#1f5f99" font-weight="700">driver:{id}</text>
+<text x="1126" y="1024" font-size="14" fill="#544e51">tasdiqlangan haydovchi</text>
+<text x="1316" y="1024" font-size="14" fill="#544e51">new_order, new_order_timeout, order_cancelled</text>
+<text x="986" y="1050" font-size="14" fill="#1f5f99" font-weight="700">passenger:{id}</text>
+<text x="1126" y="1050" font-size="14" fill="#544e51">yo&#x27;lovchi</text>
+<text x="1316" y="1050" font-size="14" fill="#544e51">order_accepted, driver_location, ride_completed</text>
+<text x="986" y="1076" font-size="14" fill="#1f5f99" font-weight="700">order:{id}</text>
+<text x="1126" y="1076" font-size="14" fill="#544e51">safarni kuzatayotganlar</text>
+<text x="1316" y="1076" font-size="14" fill="#544e51">safar hodisalari</text>
+<text x="986" y="1102" font-size="14" fill="#1f5f99" font-weight="700">session:{sid}</text>
+<text x="1126" y="1102" font-size="14" fill="#544e51">ilova sessiyasi</text>
+<text x="1316" y="1102" font-size="14" fill="#544e51">session_revoked → ulanish uziladi</text>
+<text x="986" y="1128" font-size="14" fill="#1f5f99" font-weight="700">admin</text>
+<text x="1126" y="1128" font-size="14" fill="#544e51">administratorlar</text>
+<text x="1316" y="1128" font-size="14" fill="#544e51">driver_location_update, topup_new, …</text>
+<path d="M980 953H1702" stroke="#1f5f99" stroke-opacity=".4"/>
+<text x="986" y="1166" font-size="13.5" fill="#544e51">Ulanishda token tekshiriladi; admin alohida kalit bilan. Xonalar xotirada, shuning uchun hozir 1 worker.</text>
+<text x="1740" y="908" font-size="14.5" fill="#1d1a1b" font-weight="700">Fon vazifalari (shu event loop ichida)</text>
+<rect x="1740" y="920" width="360" height="272" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1753" y="933" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="1766" y="948" font-size="16.5" fill="#1d1a1b" font-weight="700">maintenance.loop</text>
+<text x="2087" y="947" font-size="13" fill="#6b6468" text-anchor="end">har 30 s</text>
+<circle cx="1757" cy="966" r="2" fill="#6b6468"/>
+<text x="1766" y="971" font-size="15" fill="#544e51">3 daqiqa javobsiz qidiruv → no_drivers</text>
+<circle cx="1757" cy="988.5" r="2" fill="#6b6468"/>
+<text x="1766" y="993.5" font-size="15" fill="#544e51">90 s jim qolgan haydovchi → oflayn</text>
+<circle cx="1757" cy="1011.0" r="2" fill="#6b6468"/>
+<text x="1766" y="1016" font-size="15" fill="#544e51">Market: javobsiz bron (standart 15 daqiqa) va</text>
+<text x="1766" y="1035.5" font-size="15" fill="#544e51">24 soat olinmagan → bekor</text>
+<circle cx="1757" cy="1053.0" r="2" fill="#6b6468"/>
+<text x="1766" y="1058" font-size="15" fill="#544e51">Sanatoriya: 24 soat javobsiz → rad</text>
+<circle cx="1757" cy="1075.5" r="2" fill="#6b6468"/>
+<text x="1766" y="1080.5" font-size="15" fill="#544e51">Avtoservis: muddat va eslatmalar</text>
+<circle cx="1757" cy="1098.0" r="2" fill="#6b6468"/>
+<text x="1766" y="1103" font-size="15" fill="#544e51">Soatda bir: eski sessiya, kod va 30 kunlik GPS</text>
+<text x="1766" y="1122.5" font-size="15" fill="#544e51">tarixini tozalash</text>
+<rect x="2115" y="920" width="355" height="129" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2128" y="933" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="2141" y="948" font-size="16.5" fill="#1d1a1b" font-weight="700">Telegram bot (aiogram 3)</text>
+<circle cx="2132" cy="966" r="2" fill="#1f5f99"/>
+<text x="2141" y="971" font-size="13.5" fill="#544e51">Long polling; uzilsa 3 s dan keyin qayta</text>
+<circle cx="2132" cy="987.0" r="2" fill="#1f5f99"/>
+<text x="2141" y="992" font-size="13.5" fill="#544e51">Ro&#x27;yxat, telefon tasdiqlash, ilovaga kirish</text>
+<circle cx="2132" cy="1008.0" r="2" fill="#1f5f99"/>
+<text x="2141" y="1013" font-size="13.5" fill="#544e51">Do&#x27;kon bronini tugma bilan qabul qilish</text>
+<rect x="2115" y="1063" width="355" height="129" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2128" y="1076" width="5" height="18" rx="2.5" fill="#a85b12"/>
+<text x="2141" y="1091" font-size="16.5" fill="#1d1a1b" font-weight="700">Buyurtma dispetcheri</text>
+<circle cx="2132" cy="1109" r="2" fill="#a85b12"/>
+<text x="2141" y="1114" font-size="13.5" fill="#544e51">Har taksi buyurtmasiga alohida vazifa</text>
+<circle cx="2132" cy="1130.0" r="2" fill="#a85b12"/>
+<text x="2141" y="1135" font-size="13.5" fill="#544e51">Vazifa xatosi logga yoziladi</text>
+<circle cx="2132" cy="1151.0" r="2" fill="#a85b12"/>
+<text x="2141" y="1156" font-size="13.5" fill="#544e51">Server o&#x27;chsa — maintenance qidiruvni yopadi</text>
+<text x="970" y="1224" font-size="14.5" fill="#1d1a1b" font-weight="700">Ma&#x27;lumotlarga kirish</text>
+<rect x="970" y="1234" width="1500" height="42" rx="10" fill="#f3faf6" stroke="#23744a" stroke-width="1.5"/>
+<text x="986" y="1261" font-size="14.5" fill="#544e51">asyncpg pool (2–10 ulanish, 30 s timeout)  ·  ORM ishlatilmaydi: parametrli SQL ($1, $2…)  ·  har so&#x27;rovga bitta ulanish  ·  redis.asyncio  ·  httpx.AsyncClient</text>
+<rect x="970" y="1310" width="560" height="186" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="983" y="1323" width="5" height="18" rx="2.5" fill="#23744a"/>
+<text x="996" y="1338" font-size="16.5" fill="#1d1a1b" font-weight="700">PostgreSQL 16 + PostGIS + btree_gist</text>
+<text x="1517" y="1337" font-size="13" fill="#23744a" text-anchor="end">ERD alohida faylda</text>
+<circle cx="987" cy="1356" r="2" fill="#23744a"/>
+<text x="996" y="1361" font-size="15" fill="#544e51">50 jadval, 638 ustun, 77 FK, 34 migratsiya (Alembic, ishga tushishda</text>
+<text x="996" y="1380.5" font-size="15" fill="#544e51">avtomatik)</text>
+<circle cx="987" cy="1398.0" r="2" fill="#23744a"/>
+<text x="996" y="1403" font-size="15" fill="#544e51">Yagona haqiqat manbai: buyurtma, balans va bronlar faqat shu yerda</text>
+<circle cx="987" cy="1420.5" r="2" fill="#23744a"/>
+<text x="996" y="1425.5" font-size="15" fill="#544e51">GIST (geografiya va vaqt oralig&#x27;i), GIN (massiv), shartli indekslar</text>
+<circle cx="987" cy="1443.0" r="2" fill="#23744a"/>
+<text x="996" y="1448" font-size="15" fill="#544e51">Yaxlitlik CHECK, UNIQUE, EXCLUDE va FK bilan bazaning o&#x27;zida</text>
+<rect x="1544" y="1310" width="470" height="186" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1557" y="1323" width="5" height="18" rx="2.5" fill="#b3261e"/>
+<text x="1570" y="1338" font-size="16.5" fill="#1d1a1b" font-weight="700">Redis 7 — vaqtinchalik holat</text>
+<circle cx="1561" cy="1356" r="2" fill="#b3261e"/>
+<text x="1570" y="1361" font-size="14.5" fill="#544e51">driver:loc:{id} — 30 s; route:{a}:{b} — 24 soat</text>
+<circle cx="1561" cy="1378.0" r="2" fill="#b3261e"/>
+<text x="1570" y="1383" font-size="14.5" fill="#544e51">revoked_sid:{id} — 1 soat; sms:code — 5 daqiqa</text>
+<circle cx="1561" cy="1400.0" r="2" fill="#b3261e"/>
+<text x="1570" y="1405" font-size="14.5" fill="#544e51">Rate limit va parol urinishlari hisoblagichi</text>
+<circle cx="1561" cy="1422.0" r="2" fill="#b3261e"/>
+<text x="1570" y="1427" font-size="14.5" fill="#544e51">Redis to&#x27;xtasa: limit xotiraga o&#x27;tadi, joylashuv bazadan olinadi,</text>
+<text x="1570" y="1446" font-size="14.5" fill="#544e51">buyurtmalar saqlanadi</text>
+<rect x="2028" y="1310" width="442" height="186" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2041" y="1323" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="2054" y="1338" font-size="16.5" fill="#1d1a1b" font-weight="700">Fayllar va zaxira nusxa</text>
+<circle cx="2045" cy="1356" r="2" fill="#6b6468"/>
+<text x="2054" y="1361" font-size="14.5" fill="#544e51">/opt/chortoq/uploads — diskda; maxfiy hujjatlar faqat imzoli</text>
+<text x="2054" y="1380" font-size="14.5" fill="#544e51">havola bilan</text>
+<circle cx="2045" cy="1397.0" r="2" fill="#6b6468"/>
+<text x="2054" y="1402" font-size="14.5" fill="#544e51">Har kecha: pg_dump -Fc + uploads arxivi, 14 kun</text>
+<circle cx="2045" cy="1419.0" r="2" fill="#6b6468"/>
+<text x="2054" y="1424" font-size="14.5" fill="#544e51">Nusxa hozir shu serverning o&#x27;zida turadi (xavf: disk yo&#x27;qolsa</text>
+<text x="2054" y="1443" font-size="14.5" fill="#544e51">nusxa ham yo&#x27;qoladi)</text>
+<polyline points="1250,1276 1250,1308" fill="none" stroke="#23744a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)" marker-start="url(#gs)"/>
+<polyline points="1779,1276 1779,1308" fill="none" stroke="#23744a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)" marker-start="url(#gs)"/>
+<polyline points="2249,1276 2249,1308" fill="none" stroke="#23744a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)" marker-start="url(#gs)"/>
+<rect x="2620" y="180" width="540" height="1330" rx="18" fill="#eef3f8" stroke="#8fa6bb" stroke-width="1.8" stroke-dasharray="9 6"/>
+<text x="2640" y="212" font-size="15" fill="#1f5f99" font-weight="700">TASHQI TIZIMLAR</text>
+<text x="2640" y="234" font-size="14" fill="#544e51">uzuq chiziq — kod tayyor, kalit yoki shartnoma kutilmoqda</text>
+<rect x="2640" y="250" width="500" height="132" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2653" y="263" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="2666" y="278" font-size="16.5" fill="#1d1a1b" font-weight="700">Telegram Bot API</text>
+<circle cx="2657" cy="296" r="2" fill="#1f5f99"/>
+<text x="2666" y="301" font-size="14" fill="#544e51">Kiruvchi: getUpdates (long polling)</text>
+<circle cx="2657" cy="317.5" r="2" fill="#1f5f99"/>
+<text x="2666" y="322.5" font-size="14" fill="#544e51">Chiquvchi: sendMessage, tugmali kartalar</text>
+<circle cx="2657" cy="339.0" r="2" fill="#1f5f99"/>
+<text x="2666" y="344" font-size="14" fill="#544e51">Mini App initData imzosi shu bot tokeni bilan tekshiriladi</text>
+<rect x="2640" y="402" width="500" height="108" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2653" y="415" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="2666" y="430" font-size="16.5" fill="#1d1a1b" font-weight="700">Yandex Maps</text>
+<circle cx="2657" cy="448" r="2" fill="#1f5f99"/>
+<text x="2666" y="453" font-size="14" fill="#544e51">Geocoder va Suggest — server orqali chaqiriladi</text>
+<circle cx="2657" cy="469.5" r="2" fill="#1f5f99"/>
+<text x="2666" y="474.5" font-size="14" fill="#544e51">JS API — klientdagi xarita sahifasida</text>
+<rect x="2640" y="530" width="500" height="108" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2653" y="543" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="2666" y="558" font-size="16.5" fill="#1d1a1b" font-weight="700">OSRM</text>
+<circle cx="2657" cy="576" r="2" fill="#1f5f99"/>
+<text x="2666" y="581" font-size="14" fill="#544e51">Yo&#x27;l bo&#x27;yicha masofa, vaqt va chiziq</text>
+<circle cx="2657" cy="597.5" r="2" fill="#1f5f99"/>
+<text x="2666" y="602.5" font-size="14" fill="#544e51">Narx shu masofa va vaqtdan hisoblanadi</text>
+<rect x="2640" y="658" width="500" height="108" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2653" y="671" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="2666" y="686" font-size="16.5" fill="#1d1a1b" font-weight="700">GitHub</text>
+<circle cx="2657" cy="704" r="2" fill="#1f5f99"/>
+<text x="2666" y="709" font-size="14" fill="#544e51">Actions: testlar va APK yig&#x27;ish</text>
+<circle cx="2657" cy="725.5" r="2" fill="#1f5f99"/>
+<text x="2666" y="730.5" font-size="14" fill="#544e51">Releases: APK yuklab olish manzili</text>
+<rect x="2640" y="786" width="500" height="132" rx="12" fill="#fff" stroke="#6b6468" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="2653" y="799" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="2666" y="814" font-size="16.5" fill="#1d1a1b" font-weight="700">Firebase Cloud Messaging</text>
+<circle cx="2657" cy="832" r="2" fill="#6b6468"/>
+<text x="2666" y="837" font-size="14" fill="#544e51">HTTP v1, service account (OAuth2 JWT)</text>
+<circle cx="2657" cy="853.5" r="2" fill="#6b6468"/>
+<text x="2666" y="858.5" font-size="14" fill="#544e51">new_order — data-only, priority=high</text>
+<circle cx="2657" cy="875.0" r="2" fill="#6b6468"/>
+<text x="2666" y="880" font-size="14" fill="#544e51">Eskirgan token bazadan o&#x27;chiriladi</text>
+<rect x="2640" y="938" width="500" height="108" rx="12" fill="#fff" stroke="#6b6468" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="2653" y="951" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="2666" y="966" font-size="16.5" fill="#1d1a1b" font-weight="700">Eskiz.uz SMS</text>
+<circle cx="2657" cy="984" r="2" fill="#6b6468"/>
+<text x="2666" y="989" font-size="14" fill="#544e51">Kod 5 daqiqa amal qiladi, 5 ta urinish</text>
+<circle cx="2657" cy="1005.5" r="2" fill="#6b6468"/>
+<text x="2666" y="1010.5" font-size="14" fill="#544e51">Raqamga soatiga 5 tagacha SMS</text>
+<rect x="2640" y="1066" width="500" height="108" rx="12" fill="#fff" stroke="#6b6468" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="2653" y="1079" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="2666" y="1094" font-size="16.5" fill="#1d1a1b" font-weight="700">Payme</text>
+<circle cx="2657" cy="1112" r="2" fill="#6b6468"/>
+<text x="2666" y="1117" font-size="14" fill="#544e51">Merchant API — JSON-RPC: Check, Create, Perform, Cancel</text>
+<circle cx="2657" cy="1133.5" r="2" fill="#6b6468"/>
+<text x="2666" y="1138.5" font-size="14" fill="#544e51">Payme serveri bizga so&#x27;rov yuboradi (callback)</text>
+<rect x="2640" y="1194" width="500" height="108" rx="12" fill="#fff" stroke="#6b6468" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="2653" y="1207" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="2666" y="1222" font-size="16.5" fill="#1d1a1b" font-weight="700">Click</text>
+<circle cx="2657" cy="1240" r="2" fill="#6b6468"/>
+<text x="2666" y="1245" font-size="14" fill="#544e51">Prepare va Complete so&#x27;rovlari (callback)</text>
+<circle cx="2657" cy="1261.5" r="2" fill="#6b6468"/>
+<text x="2666" y="1266.5" font-size="14" fill="#544e51">Imzo (sign_string) tekshiruvi</text>
+<text x="2640" y="1346" font-size="15" fill="#544e51">Hozirgi to&#x27;lov yo&#x27;li: ijrochi balansini karta orqali to&#x27;ldiradi,</text>
+<text x="2640" y="1368" font-size="15" fill="#544e51">chekni yuklaydi, admin tasdiqlaydi → balance_tx yozuvi.</text>
+<path d="M2490 640H2560V316.0" stroke="#1f5f99" stroke-width="2.2" fill="none"/><path d="M2560 640V1248.0" stroke="#6b6468" stroke-width="2.2" stroke-dasharray="6 5"/>
+<polyline points="2560,316 2638,316" fill="none" stroke="#1f5f99" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)" marker-start="url(#bs)"/>
+<polyline points="2560,456 2638,456" fill="none" stroke="#1f5f99" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)"/>
+<polyline points="2560,584 2638,584" fill="none" stroke="#1f5f99" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)"/>
+<polyline points="2560,852 2638,852" fill="none" stroke="#6b6468" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 5"/>
+<polyline points="2560,992 2638,992" fill="none" stroke="#6b6468" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 5"/>
+<polyline points="2560,1120 2638,1120" fill="none" stroke="#6b6468" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#k)" marker-start="url(#ks)" stroke-dasharray="6 5"/>
+<polyline points="2560,1248 2638,1248" fill="none" stroke="#6b6468" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#k)" marker-start="url(#ks)" stroke-dasharray="6 5"/>
+<circle cx="67" cy="1583" r="17" fill="#7b1e3a"/>
+<text x="67" y="1589" font-size="17" fill="#fff" text-anchor="middle" font-weight="700">2</text>
+<text x="94" y="1590" font-size="22" fill="#1d1a1b" font-weight="700">Taksi buyurtmasi — ketma-ketlik diagrammasi</text>
+<text x="589.244" y="1590" font-size="15" fill="#544e51">uzluksiz chiziq — so&#x27;rov, uzuq — javob yoki hodisa</text>
+<path d="M150 1654V2575" stroke="#7b1e3a" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="65" y="1614" width="170" height="38" rx="9" fill="#7b1e3a" stroke="#7b1e3a" stroke-width="1.5"/>
+<text x="150" y="1638" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">Mijoz ilovasi</text>
+<path d="M470 1654V2575" stroke="#7b1e3a" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="385" y="1614" width="170" height="38" rx="9" fill="#7b1e3a" stroke="#7b1e3a" stroke-width="1.5"/>
+<text x="470" y="1638" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">Backend (API)</text>
+<path d="M790 1654V2575" stroke="#a85b12" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="695.625" y="1614" width="188.75" height="38" rx="9" fill="#a85b12" stroke="#a85b12" stroke-width="1.5"/>
+<text x="790" y="1638" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">Dispetcher (fon vazifa)</text>
+<path d="M1110 1654V2575" stroke="#23744a" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="1025" y="1614" width="170" height="38" rx="9" fill="#23744a" stroke="#23744a" stroke-width="1.5"/>
+<text x="1110" y="1638" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">PostgreSQL</text>
+<path d="M1400 1654V2575" stroke="#7b1e3a" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="1315" y="1614" width="170" height="38" rx="9" fill="#7b1e3a" stroke="#7b1e3a" stroke-width="1.5"/>
+<text x="1400" y="1638" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">Ijrochi ilovasi</text>
+<rect x="330" y="1925" width="1180" height="177" rx="8" fill="#a85b12" stroke="#a85b12" stroke-width="1.4" fill-opacity="0.05"/>
+<rect x="330" y="1925" width="280" height="21" rx="5" fill="#a85b12"/>
+<text x="339" y="1940" font-size="13" fill="#fff" font-weight="700">TAKROR: har haydovchi uchun, 6 tagacha</text>
+<rect x="330" y="2110" width="870" height="140" rx="8" fill="#23744a" stroke="#23744a" stroke-width="1.4" fill-opacity="0.05"/>
+<rect x="330" y="2110" width="476" height="21" rx="5" fill="#23744a"/>
+<text x="339" y="2125" font-size="13" fill="#fff" font-weight="700">TRANZAKSIYA: 3 ta shartli UPDATE, birortasi bo&#x27;sh qaytsa — ROLLBACK</text>
+<polyline points="153,1684 467,1684" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="228.5" y="1664.5" width="163.0" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="310" y="1678" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">1. POST /maps/estimate</text>
+<polyline points="467,1721 153,1721" fill="none" stroke="#6b6468" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 4"/>
+<rect x="213.5" y="1701.5" width="192.9" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="310" y="1715" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">2. masofa, vaqt, tarif narxlari</text>
+<polyline points="153,1758 467,1758" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="217.7" y="1738.5" width="184.6" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="310" y="1752" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">3. POST /orders (tarif, izoh)</text>
+<polyline points="473,1795 1107,1795" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="577.9" y="1775.5" width="424.2" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="790" y="1789" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">4. faol buyurtma yo&#x27;qligini tekshirish, INSERT orders (searching)</text>
+<polyline points="473,1832 787,1832" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="527.2" y="1812.5" width="205.5" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="630" y="1826" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">5. dispetcherni ishga tushirish</text>
+<polyline points="467,1869 153,1869" fill="none" stroke="#6b6468" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 4"/>
+<rect x="226.0" y="1849.5" width="167.9" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="310" y="1863" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">6. 201: buyurtma va narx</text>
+<polyline points="793,1906 1107,1906" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="830.6" y="1886.5" width="238.8" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="950" y="1900" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">7. bo&#x27;sh haydovchilar 5→15→30 km</text>
+<polyline points="793,1977 1107,1977" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="842.0" y="1957.5" width="216.1" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="950" y="1971" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">8. INSERT order_offers (offered)</text>
+<polyline points="793,2014 1397,2014" fill="none" stroke="#6b6468" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 4"/>
+<rect x="978.6" y="1994.5" width="232.8" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="1095" y="2008" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">9. new_order: Socket.IO, push, bot</text>
+<polyline points="1397,2051 473,2051" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="807.0" y="2031.5" width="255.9" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="935" y="2045" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">10. PUT /orders/{id}/accept yoki /reject</text>
+<rect x="635" y="2069" width="310" height="24" rx="6" fill="#fff6e8" stroke="#a85b12" stroke-width="1.5"/>
+<text x="790" y="2086" font-size="13" fill="#a85b12" text-anchor="middle">15 s: rad yoki muddat tugasa → keyingisi</text>
+<polyline points="473,2162 1107,2162" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="611.3" y="2142.5" width="357.4" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="790" y="2156" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">11. drivers: is_on_ride = true  WHERE onlayn va bo&#x27;sh</text>
+<polyline points="473,2199 1107,2199" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="619.6" y="2179.5" width="340.8" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="790" y="2193" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">12. order_offers: accepted  WHERE status = offered</text>
+<polyline points="473,2236 1107,2236" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="629.3" y="2216.5" width="321.4" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="790" y="2230" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">13. orders: accepted  WHERE status = searching</text>
+<polyline points="473,2273 787,2273" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="522.1" y="2253.5" width="215.9" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="630" y="2267" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">14. asyncio.Event: kutish tugadi</text>
+<polyline points="467,2310 153,2310" fill="none" stroke="#6b6468" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 4"/>
+<rect x="185.9" y="2290.5" width="248.3" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="310" y="2304" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">15. order_accepted: mashina, reyting</text>
+<polyline points="1397,2347 473,2347" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="788.8" y="2327.5" width="292.4" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="935" y="2341" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">16. POST /drivers/me/locations (GPS paketi)</text>
+<polyline points="467,2384 153,2384" fill="none" stroke="#6b6468" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 4"/>
+<rect x="200.9" y="2364.5" width="218.1" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="310" y="2378" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">17. driver_location — jonli xarita</text>
+<polyline points="1397,2421 473,2421" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="810.0" y="2401.5" width="250.1" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="935" y="2415" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">18. PUT /arrived → /start → /complete</text>
+<polyline points="473,2458 1107,2458" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="602.0" y="2438.5" width="376.1" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="790" y="2452" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">19. UPDATE orders → completed (faqat in_progress dan)</text>
+<polyline points="473,2495 1107,2495" fill="none" stroke="#7b1e3a" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="626.0" y="2475.5" width="327.9" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="790" y="2489" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">20. balance_tx: xizmat haqi (UNIQUE — bir marta)</text>
+<polyline points="467,2532 153,2532" fill="none" stroke="#6b6468" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 4"/>
+<rect x="203.6" y="2512.5" width="212.7" height="18.5" rx="4" fill="#fbfaf8"/>
+<text x="310" y="2526" font-size="13.5" fill="#1d1a1b" text-anchor="middle" font-weight="700">21. ride_completed → baholash</text>
+<circle cx="1657" cy="1583" r="17" fill="#7b1e3a"/>
+<text x="1657" y="1589" font-size="17" fill="#fff" text-anchor="middle" font-weight="700">3</text>
+<text x="1684" y="1590" font-size="22" fill="#1d1a1b" font-weight="700">Holat avtomatlari</text>
+<text x="1874.2" y="1590" font-size="15" fill="#544e51">uzuq chiziq — bosqichni chetlab o&#x27;tish; har o&#x27;tish: UPDATE … WHERE status = ruxsat etilgan eski holat</text>
+<rect x="1640" y="1614" width="1510" height="188" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="1656" y="1641" font-size="16" fill="#a85b12" font-weight="700">Taksi (orders)</text>
+<rect x="1656" y="1656" width="148" height="34" rx="17" fill="#fff" stroke="#a85b12" stroke-width="1.8"/>
+<text x="1730" y="1678" font-size="13.5" fill="#a85b12" text-anchor="middle" font-weight="700">searching</text>
+<polyline points="1804,1673 1986.5,1673" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="1988.5" y="1656" width="148" height="34" rx="17" fill="#fff" stroke="#a85b12" stroke-width="1.8"/>
+<text x="2062.5" y="1678" font-size="13.5" fill="#a85b12" text-anchor="middle" font-weight="700">accepted</text>
+<polyline points="2136.5,1673 2319,1673" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2321" y="1656" width="148" height="34" rx="17" fill="#fff" stroke="#a85b12" stroke-width="1.8"/>
+<text x="2395" y="1678" font-size="13.5" fill="#a85b12" text-anchor="middle" font-weight="700">driver_arrived</text>
+<polyline points="2469,1673 2651.5,1673" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2653.5" y="1656" width="148" height="34" rx="17" fill="#fff" stroke="#a85b12" stroke-width="1.8"/>
+<text x="2727.5" y="1678" font-size="13.5" fill="#a85b12" text-anchor="middle" font-weight="700">in_progress</text>
+<polyline points="2801.5,1673 2984,1673" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2986" y="1656" width="148" height="34" rx="17" fill="#a85b12" stroke="#a85b12" stroke-width="1.8"/>
+<text x="3060" y="1678" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="700">completed</text>
+<polyline points="2098.5,1691 2098.5,1701 2691.5,1701 2691.5,1692" fill="none" stroke="#a85b12" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#o)" stroke-dasharray="5 4"/>
+<rect x="1656" y="1721" width="130" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1721" y="1743" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">no_drivers</text>
+<text x="1796" y="1743" font-size="13.5" fill="#544e51">taklif tugadi yoki 3 daqiqa o&#x27;tdi</text>
+<rect x="2000.65" y="1721" width="130" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="2065.65" y="1743" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">cancelled</text>
+<text x="2140.65" y="1743" font-size="13.5" fill="#544e51">mijoz: safar boshlangunga qadar; haydovchi: accepted va driver_arrived dan</text>
+<text x="1656" y="1783" font-size="13.5" fill="#544e51">driver_arrived o&#x27;tkazib yuborilishi mumkin. no_drivers holatidagi buyurtmaga admin haydovchini qo&#x27;lda biriktira oladi.</text>
+<rect x="1640" y="1816" width="1510" height="188" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="1656" y="1843" font-size="16" fill="#6a4a9c" font-weight="700">Yuk tashish va texnika (service_requests + offers)</text>
+<rect x="1656" y="1858" width="148" height="34" rx="17" fill="#fff" stroke="#6a4a9c" stroke-width="1.8"/>
+<text x="1730" y="1880" font-size="13.5" fill="#6a4a9c" text-anchor="middle" font-weight="700">open</text>
+<polyline points="1804,1875 2097.33,1875" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2099.33" y="1858" width="148" height="34" rx="17" fill="#fff" stroke="#6a4a9c" stroke-width="1.8"/>
+<text x="2173.33" y="1880" font-size="13.5" fill="#6a4a9c" text-anchor="middle" font-weight="700">assigned</text>
+<polyline points="2247.33,1875 2540.67,1875" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2542.67" y="1858" width="148" height="34" rx="17" fill="#fff" stroke="#6a4a9c" stroke-width="1.8"/>
+<text x="2616.67" y="1880" font-size="13.5" fill="#6a4a9c" text-anchor="middle" font-weight="700">in_progress</text>
+<polyline points="2690.67,1875 2984,1875" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2986" y="1858" width="148" height="34" rx="17" fill="#6a4a9c" stroke="#6a4a9c" stroke-width="1.8"/>
+<text x="3060" y="1880" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="700">completed</text>
+<polyline points="2209.33,1893 2209.33,1903 3024,1903 3024,1894" fill="none" stroke="#6a4a9c" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#v)" stroke-dasharray="5 4"/>
+<rect x="1656" y="1923" width="130" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1721" y="1945" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">cancelled</text>
+<text x="1796" y="1945" font-size="13.5" fill="#544e51">mijoz: open yoki assigned dan</text>
+<rect x="2001.78" y="1923" width="130" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="2066.78" y="1945" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">open</text>
+<text x="2141.78" y="1945" font-size="13.5" fill="#544e51">ijrochi assigned dan voz kechsa — so&#x27;rov qayta ochiladi</text>
+<text x="1656" y="1985" font-size="13.5" fill="#544e51">offers: pending → accepted, qolganlari rejected. Taklifni qabul qilish FOR UPDATE qulfi ostida, bitta tranzaksiyada.</text>
+<rect x="1640" y="2018" width="1510" height="188" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="1656" y="2045" font-size="16" fill="#b3261e" font-weight="700">Market va dorixona (market_orders)</text>
+<rect x="1656" y="2060" width="148" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1730" y="2082" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">pending</text>
+<polyline points="1804,2077 1920,2077" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="1922" y="2060" width="148" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1996" y="2082" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">changed</text>
+<polyline points="2070,2077 2186,2077" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2188" y="2060" width="148" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="2262" y="2082" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">confirmed</text>
+<polyline points="2336,2077 2452,2077" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2454" y="2060" width="148" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="2528" y="2082" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">ready</text>
+<polyline points="2602,2077 2718,2077" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2720" y="2060" width="148" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="2794" y="2082" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">delivering</text>
+<polyline points="2868,2077 2984,2077" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2986" y="2060" width="148" height="34" rx="17" fill="#b3261e" stroke="#b3261e" stroke-width="1.8"/>
+<text x="3060" y="2082" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="700">completed</text>
+<polyline points="1766,2095 1766,2105 2226,2105 2226,2096" fill="none" stroke="#b3261e" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#r)" stroke-dasharray="5 4"/>
+<polyline points="2298,2095 2298,2113 2758,2113 2758,2096" fill="none" stroke="#b3261e" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#r)" stroke-dasharray="5 4"/>
+<polyline points="2564,2095 2564,2105 3024,2105 3024,2096" fill="none" stroke="#b3261e" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#r)" stroke-dasharray="5 4"/>
+<rect x="1656" y="2125" width="130" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1721" y="2147" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">cancelled</text>
+<text x="1796" y="2147" font-size="13.5" fill="#544e51">mijoz: confirmed gacha; do&#x27;kon: ready gacha; tizim: javob muddati tugasa</text>
+<text x="1656" y="2187" font-size="13.5" fill="#544e51">changed ixtiyoriy: do&#x27;kon miqdor yoki narxni o&#x27;zgartirsa, mijoz rozi bo&#x27;lishi kerak. O&#x27;zi olib ketsa delivering bosqichi yo&#x27;q.</text>
+<rect x="1640" y="2220" width="1510" height="188" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="1656" y="2247" font-size="16" fill="#23744a" font-weight="700">Avtoservis (shop_visits)</text>
+<rect x="1656" y="2262" width="148" height="34" rx="17" fill="#fff" stroke="#23744a" stroke-width="1.8"/>
+<text x="1730" y="2284" font-size="13.5" fill="#23744a" text-anchor="middle" font-weight="700">pending</text>
+<polyline points="1804,2279 1986.5,2279" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="1988.5" y="2262" width="148" height="34" rx="17" fill="#fff" stroke="#23744a" stroke-width="1.8"/>
+<text x="2062.5" y="2284" font-size="13.5" fill="#23744a" text-anchor="middle" font-weight="700">proposed</text>
+<polyline points="2136.5,2279 2319,2279" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2321" y="2262" width="148" height="34" rx="17" fill="#fff" stroke="#23744a" stroke-width="1.8"/>
+<text x="2395" y="2284" font-size="13.5" fill="#23744a" text-anchor="middle" font-weight="700">confirmed</text>
+<polyline points="2469,2279 2651.5,2279" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2653.5" y="2262" width="148" height="34" rx="17" fill="#fff" stroke="#23744a" stroke-width="1.8"/>
+<text x="2727.5" y="2284" font-size="13.5" fill="#23744a" text-anchor="middle" font-weight="700">in_progress</text>
+<polyline points="2801.5,2279 2984,2279" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2986" y="2262" width="148" height="34" rx="17" fill="#23744a" stroke="#23744a" stroke-width="1.8"/>
+<text x="3060" y="2284" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="700">completed</text>
+<polyline points="1766,2297 1766,2307 2359,2307 2359,2298" fill="none" stroke="#23744a" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#g)" stroke-dasharray="5 4"/>
+<rect x="1656" y="2327" width="130" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1721" y="2349" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">rejected</text>
+<text x="1796" y="2349" font-size="13.5" fill="#544e51">servis rad etdi yoki javob bermadi</text>
+<rect x="2021.35" y="2327" width="130" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="2086.35" y="2349" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">cancelled</text>
+<text x="2161.35" y="2349" font-size="13.5" fill="#544e51">mijoz yoki servis</text>
+<rect x="2285.22" y="2327" width="130" height="34" rx="17" fill="#fff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="2350.22" y="2349" font-size="13.5" fill="#b3261e" text-anchor="middle" font-weight="700">no_show</text>
+<text x="2425.22" y="2349" font-size="13.5" fill="#544e51">mijoz kelmadi</text>
+<text x="1656" y="2389" font-size="13.5" fill="#544e51">proposed ixtiyoriy: servis boshqa vaqt taklif qiladi, mijoz 2 soatda javob beradi. Avto-tasdiqda bron darhol confirmed bo&#x27;ladi.</text>
+<rect x="1640" y="2422" width="748" height="140" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="1656" y="2449" font-size="16" fill="#a85b12" font-weight="700">Sanatoriya (resort_bookings)</text>
+<rect x="1656" y="2464" width="130" height="34" rx="17" fill="#fff" stroke="#a85b12" stroke-width="1.8"/>
+<text x="1721" y="2486" font-size="13.5" fill="#a85b12" text-anchor="middle" font-weight="700">pending</text>
+<polyline points="1786,2481 1947,2481" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="1949" y="2464" width="130" height="34" rx="17" fill="#fff" stroke="#a85b12" stroke-width="1.8"/>
+<text x="2014" y="2486" font-size="13.5" fill="#a85b12" text-anchor="middle" font-weight="700">confirmed</text>
+<polyline points="2079,2481 2240,2481" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2242" y="2464" width="130" height="34" rx="17" fill="#a85b12" stroke="#a85b12" stroke-width="1.8"/>
+<text x="2307" y="2486" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="700">completed</text>
+<text x="1656" y="2524" font-size="13.5" fill="#544e51">rejected: rad yoki 24 soat javobsiz. cancelled: mijoz yoki sanatoriya. Ketish kunidan 2 kun o&#x27;tsa — avtomatik completed.</text>
+<rect x="2402" y="2422" width="748" height="140" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="2418" y="2449" font-size="16" fill="#1f5f99" font-weight="700">Po&#x27;putchi (carpool_trips)</text>
+<rect x="2418" y="2464" width="130" height="34" rx="17" fill="#fff" stroke="#1f5f99" stroke-width="1.8"/>
+<text x="2483" y="2486" font-size="13.5" fill="#1f5f99" text-anchor="middle" font-weight="700">active</text>
+<polyline points="2548,2481 2611.33,2481" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2613.33" y="2464" width="130" height="34" rx="17" fill="#fff" stroke="#1f5f99" stroke-width="1.8"/>
+<text x="2678.33" y="2486" font-size="13.5" fill="#1f5f99" text-anchor="middle" font-weight="700">full</text>
+<polyline points="2743.33,2481 2806.67,2481" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2808.67" y="2464" width="130" height="34" rx="17" fill="#fff" stroke="#1f5f99" stroke-width="1.8"/>
+<text x="2873.67" y="2486" font-size="13.5" fill="#1f5f99" text-anchor="middle" font-weight="700">departed</text>
+<polyline points="2938.67,2481 3002,2481" fill="none" stroke="#6b6468" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="3004" y="2464" width="130" height="34" rx="17" fill="#1f5f99" stroke="#1f5f99" stroke-width="1.8"/>
+<text x="3069" y="2486" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="700">completed</text>
+<text x="2418" y="2524" font-size="13.5" fill="#544e51">full ixtiyoriy, joy bo&#x27;shasa yana active. Bron alohida: pending → confirmed → completed, yoki rejected / cancelled.</text>
+<circle cx="67" cy="2638" r="17" fill="#7b1e3a"/>
+<text x="67" y="2644" font-size="17" fill="#fff" text-anchor="middle" font-weight="700">4</text>
+<text x="94" y="2645" font-size="22" fill="#1d1a1b" font-weight="700">Parallel so&#x27;rovlar va ma&#x27;lumot yaxlitligi</text>
+<text x="510.067" y="2645" font-size="15" fill="#544e51">bir vaqtda ikki kishi bosganda nima bo&#x27;ladi</text>
+<rect x="50" y="2665" width="1460" height="372" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="70" y="2697" font-size="15" fill="#7b1e3a" font-weight="700">Vaziyat</text>
+<text x="410" y="2697" font-size="15" fill="#7b1e3a" font-weight="700">Yechim</text>
+<text x="1120" y="2697" font-size="15" fill="#7b1e3a" font-weight="700">Qayerda</text>
+<path d="M62 2711H1498" stroke="#e8e2dc"/>
+<text x="70" y="2735" font-size="15" fill="#1d1a1b" font-weight="700">Ikki haydovchi bitta buyurtmani oladi</text>
+<text x="410" y="2735" font-size="15" fill="#544e51">Atomar shartli UPDATE … WHERE status=&#x27;searching&#x27; RETURNING; bo&#x27;sh qaytsa 409</text>
+<text x="1120" y="2735" font-size="15" fill="#544e51">order_service.accept_order</text>
+<path d="M62 2749H1498" stroke="#e8e2dc"/>
+<text x="70" y="2773" font-size="15" fill="#1d1a1b" font-weight="700">«Yakunlash» ikki marta bosiladi</text>
+<text x="410" y="2773" font-size="15" fill="#544e51">Faqat in_progress dan o&#x27;tadi; haq uchun shartli UNIQUE (ref_type, ref_id)</text>
+<text x="1120" y="2773" font-size="15" fill="#544e51">complete_order, add_tx</text>
+<path d="M62 2787H1498" stroke="#e8e2dc"/>
+<text x="70" y="2811" font-size="15" fill="#1d1a1b" font-weight="700">Bitta postga ustma-ust ikki bron</text>
+<text x="410" y="2811" font-size="15" fill="#544e51">EXCLUDE USING gist (post_id =, tstzrange &amp;&amp;) — baza darajasida</text>
+<text x="1120" y="2811" font-size="15" fill="#544e51">shop_visits</text>
+<path d="M62 2825H1498" stroke="#e8e2dc"/>
+<text x="70" y="2849" font-size="15" fill="#1d1a1b" font-weight="700">Oxirgi xonani ikki kishi bron qiladi</text>
+<text x="410" y="2849" font-size="15" fill="#544e51">SELECT … FOR UPDATE xona qatorida, keyin bandlik hisobi</text>
+<text x="1120" y="2849" font-size="15" fill="#544e51">resort_rooms</text>
+<path d="M62 2863H1498" stroke="#e8e2dc"/>
+<text x="70" y="2887" font-size="15" fill="#1d1a1b" font-weight="700">Bitta o&#x27;rindiq ikki yo&#x27;lovchiga</text>
+<text x="410" y="2887" font-size="15" fill="#544e51">PRIMARY KEY (trip_id, seat_code) va seats_available shartli kamayishi</text>
+<text x="1120" y="2887" font-size="15" fill="#544e51">carpool_seats</text>
+<path d="M62 2901H1498" stroke="#e8e2dc"/>
+<text x="70" y="2925" font-size="15" fill="#1d1a1b" font-weight="700">Paket ikki marta sotib olinadi</text>
+<text x="410" y="2925" font-size="15" fill="#544e51">Foydalanuvchi qatori qulflanadi, paket va yozuv bitta tranzaksiyada</text>
+<text x="1120" y="2925" font-size="15" fill="#544e51">buy_package</text>
+<path d="M62 2939H1498" stroke="#e8e2dc"/>
+<text x="70" y="2963" font-size="15" fill="#1d1a1b" font-weight="700">Takroriy baho yoki taklif</text>
+<text x="410" y="2963" font-size="15" fill="#544e51">UNIQUE indekslar + UniqueViolation ushlanadi, tushunarli javob qaytadi</text>
+<text x="1120" y="2963" font-size="15" fill="#544e51">reviews, offers, ratings</text>
+<path d="M62 2977H1498" stroke="#e8e2dc"/>
+<text x="70" y="3001" font-size="15" fill="#1d1a1b" font-weight="700">Refresh token o&#x27;g&#x27;irlanishi</text>
+<text x="410" y="3001" font-size="15" fill="#544e51">Aylanuvchi token; eski token 120 s dan keyin kelsa butun sessiya yopiladi</text>
+<text x="1120" y="3001" font-size="15" fill="#544e51">app_auth.rotate</text>
+<circle cx="1657" cy="2638" r="17" fill="#7b1e3a"/>
+<text x="1657" y="2644" font-size="17" fill="#fff" text-anchor="middle" font-weight="700">5</text>
+<text x="1684" y="2645" font-size="22" fill="#1d1a1b" font-weight="700">Kirish va sessiya hayoti</text>
+<rect x="1640" y="2665" width="494" height="186" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1653" y="2678" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="1666" y="2693" font-size="16.5" fill="#1d1a1b" font-weight="700">Kirish usullari</text>
+<circle cx="1657" cy="2711" r="2" fill="#1f5f99"/>
+<text x="1666" y="2716" font-size="15" fill="#544e51">Telegram Mini App: initData → HMAC-SHA256</text>
+<circle cx="1657" cy="2733.5" r="2" fill="#1f5f99"/>
+<text x="1666" y="2738.5" font-size="15" fill="#544e51">Android: bot orqali bir martalik kod (5 daqiqa) yoki login va parol</text>
+<circle cx="1657" cy="2756.0" r="2" fill="#1f5f99"/>
+<text x="1666" y="2761" font-size="15" fill="#544e51">Admin: Telegram ID + botga kelgan kod</text>
+<circle cx="1657" cy="2778.5" r="2" fill="#1f5f99"/>
+<text x="1666" y="2783.5" font-size="15" fill="#544e51">SMS kod: Eskiz ulanganda yoqiladi</text>
+<rect x="2148" y="2665" width="494" height="186" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2161" y="2678" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="2174" y="2693" font-size="16.5" fill="#1d1a1b" font-weight="700">Tokenlar</text>
+<circle cx="2165" cy="2711" r="2" fill="#1f5f99"/>
+<text x="2174" y="2716" font-size="15" fill="#544e51">Access: JWT HS256, 1 soat, ichida sid</text>
+<circle cx="2165" cy="2733.5" r="2" fill="#1f5f99"/>
+<text x="2174" y="2738.5" font-size="15" fill="#544e51">Refresh: 60 kun, har ishlatilganda yangilanadi, bazada faqat SHA</text>
+<text x="2174" y="2758" font-size="15" fill="#544e51">xeshi</text>
+<circle cx="2165" cy="2775.5" r="2" fill="#1f5f99"/>
+<text x="2174" y="2780.5" font-size="15" fill="#544e51">Chiqish yoki bloklash: revoked_sid + socket uziladi</text>
+<circle cx="2165" cy="2798.0" r="2" fill="#1f5f99"/>
+<text x="2174" y="2803" font-size="15" fill="#544e51">Admin tokeni boshqa kalit bilan imzolanadi</text>
+<rect x="2656" y="2665" width="494" height="186" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2669" y="2678" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="2682" y="2693" font-size="16.5" fill="#1d1a1b" font-weight="700">Himoya choralari</text>
+<circle cx="2673" cy="2711" r="2" fill="#1f5f99"/>
+<text x="2682" y="2716" font-size="15" fill="#544e51">Parametrli SQL, Pydantic, CORS ro&#x27;yxati</text>
+<circle cx="2673" cy="2733.5" r="2" fill="#1f5f99"/>
+<text x="2682" y="2738.5" font-size="15" fill="#544e51">Rate limit: kirish 30/daqiqa, manzil taklifi 40/daqiqa</text>
+<circle cx="2673" cy="2756.0" r="2" fill="#1f5f99"/>
+<text x="2682" y="2761" font-size="15" fill="#544e51">Fayl turi tarkibi bo&#x27;yicha tekshiriladi</text>
+<circle cx="2673" cy="2778.5" r="2" fill="#1f5f99"/>
+<text x="2682" y="2783.5" font-size="15" fill="#544e51">Admin amallari admin_audit jurnalida (IP bilan)</text>
+<circle cx="1657" cy="2894" r="17" fill="#7b1e3a"/>
+<text x="1657" y="2900" font-size="17" fill="#fff" text-anchor="middle" font-weight="700">6</text>
+<text x="1684" y="2901" font-size="22" fill="#1d1a1b" font-weight="700">Yetkazish (CI/CD) va joylashtirish</text>
+<rect x="1640" y="2921" width="284" height="68" rx="10" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="1654" y="2948" font-size="15.5" fill="#1d1a1b" font-weight="700">git push</text>
+<text x="1654" y="2972" font-size="14" fill="#544e51">main va android-app</text>
+<polyline points="1924,2955 1944,2955" fill="none" stroke="#6b6468" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="1946" y="2921" width="284" height="68" rx="10" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="1960" y="2948" font-size="15.5" fill="#1d1a1b" font-weight="700">CI</text>
+<text x="1960" y="2972" font-size="14" fill="#544e51">migratsiya, 107 test, web build</text>
+<polyline points="2230,2955 2250,2955" fill="none" stroke="#6b6468" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2252" y="2921" width="284" height="68" rx="10" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="2266" y="2948" font-size="15.5" fill="#1d1a1b" font-weight="700">Android (CI bilan parallel)</text>
+<text x="2266" y="2972" font-size="14" fill="#544e51">prebuild, Gradle, imzo</text>
+<polyline points="2536,2955 2556,2955" fill="none" stroke="#6b6468" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2558" y="2921" width="284" height="68" rx="10" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="2572" y="2948" font-size="15.5" fill="#1d1a1b" font-weight="700">Release</text>
+<text x="2572" y="2972" font-size="14" fill="#544e51">android-dev: 2 ta ilova</text>
+<polyline points="2842,2955 2862,2955" fill="none" stroke="#6b6468" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="2864" y="2921" width="284" height="68" rx="10" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="2878" y="2948" font-size="15.5" fill="#1d1a1b" font-weight="700">Server (qo&#x27;lda)</text>
+<text x="2878" y="2972" font-size="14" fill="#544e51">backup → git pull → restart</text>
+<circle cx="67" cy="3094" r="17" fill="#7b1e3a"/>
+<text x="67" y="3100" font-size="17" fill="#fff" text-anchor="middle" font-weight="700">7</text>
+<text x="94" y="3101" font-size="22" fill="#1d1a1b" font-weight="700">Nega shunday qurilgan, cheklovlar va o&#x27;sish yo&#x27;li</text>
+<rect x="50" y="3121" width="763" height="146" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="63" y="3134" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="76" y="3149" font-size="16.5" fill="#1d1a1b" font-weight="700">Nega modulli monolit?</text>
+<circle cx="67" cy="3167" r="2" fill="#7b1e3a"/>
+<text x="76" y="3172" font-size="14.5" fill="#544e51">Jamoa kichik, server 1 GB RAM, 2 vCPU</text>
+<circle cx="67" cy="3189.0" r="2" fill="#7b1e3a"/>
+<text x="76" y="3194" font-size="14.5" fill="#544e51">Balans va buyurtma bitta bazada — taqsimlangan tranzaksiya kerak emas</text>
+<circle cx="67" cy="3211.0" r="2" fill="#7b1e3a"/>
+<text x="76" y="3216" font-size="14.5" fill="#544e51">Modullar services/ ichida ajratilgan, keyin alohida xizmatga chiqarsa bo&#x27;ladi</text>
+<rect x="829" y="3121" width="763" height="146" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="842" y="3134" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="855" y="3149" font-size="16.5" fill="#1d1a1b" font-weight="700">Nega REST + Socket.IO?</text>
+<circle cx="846" cy="3167" r="2" fill="#1f5f99"/>
+<text x="855" y="3172" font-size="14.5" fill="#544e51">Amal — REST: natijasi aniq, xatosi kod bilan qaytadi</text>
+<circle cx="846" cy="3189.0" r="2" fill="#1f5f99"/>
+<text x="855" y="3194" font-size="14.5" fill="#544e51">Xabar — socket: kechikish kam, server o&#x27;zi yuboradi</text>
+<circle cx="846" cy="3211.0" r="2" fill="#1f5f99"/>
+<text x="855" y="3216" font-size="14.5" fill="#544e51">Haqiqat manbai baza: hodisa yo&#x27;qolsa ham klient REST bilan tiklanadi</text>
+<rect x="1608" y="3121" width="763" height="146" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1621" y="3134" width="5" height="18" rx="2.5" fill="#b3261e"/>
+<text x="1634" y="3149" font-size="16.5" fill="#1d1a1b" font-weight="700">Hozirgi cheklovlar</text>
+<circle cx="1625" cy="3167" r="2" fill="#b3261e"/>
+<text x="1634" y="3172" font-size="14.5" fill="#544e51">1 worker: socket xonalari va dispetcher shu jarayon xotirasida</text>
+<circle cx="1625" cy="3189.0" r="2" fill="#b3261e"/>
+<text x="1634" y="3194" font-size="14.5" fill="#544e51">Bitta server — bitta nosozlik nuqtasi</text>
+<circle cx="1625" cy="3211.0" r="2" fill="#b3261e"/>
+<text x="1634" y="3216" font-size="14.5" fill="#544e51">ngrok manzili vaqtinchalik, domen kerak</text>
+<circle cx="1625" cy="3233.0" r="2" fill="#b3261e"/>
+<text x="1634" y="3238" font-size="14.5" fill="#544e51">Zaxira nusxalar serverdan tashqariga chiqarilmagan</text>
+<rect x="2387" y="3121" width="763" height="146" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="2400" y="3134" width="5" height="18" rx="2.5" fill="#23744a"/>
+<text x="2413" y="3149" font-size="16.5" fill="#1d1a1b" font-weight="700">Yuk oshganda (reja)</text>
+<circle cx="2404" cy="3167" r="2" fill="#23744a"/>
+<text x="2413" y="3172" font-size="14.5" fill="#544e51">Socket.IO uchun Redis manager → bir nechta worker</text>
+<circle cx="2404" cy="3189.0" r="2" fill="#23744a"/>
+<text x="2413" y="3194" font-size="14.5" fill="#544e51">Dispetcherni navbatga (masalan, Redis Streams) ko&#x27;chirish</text>
+<circle cx="2404" cy="3211.0" r="2" fill="#23744a"/>
+<text x="2413" y="3216" font-size="14.5" fill="#544e51">Baza uchun alohida server va o&#x27;qish nusxasi</text>
+<circle cx="2404" cy="3233.0" r="2" fill="#23744a"/>
+<text x="2413" y="3238" font-size="14.5" fill="#544e51">Fayllar uchun S3, o&#x27;zimizning OSRM</text>
+<text x="50" y="3303" font-size="14" fill="#544e51">Ma&#x27;lumotlar loyiha kodi va ishlayotgan server sozlamalaridan olingan. Baza strukturasi alohida: database-erd.svg</text>
+</svg>

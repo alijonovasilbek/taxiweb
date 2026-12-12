@@ -2,7 +2,6 @@
 
 `asyncio.create_task()` natijasiga havola saqlanmasa, Python vazifani tugamasdan xotiradan tozalab yuborishi mumkin
 (asyncio hujjatlaridagi ogohlantirish). Bu yerda vazifalar to'plamda tugaguncha saqlanadi va xatolari logga yoziladi.
-KAMCHILIKLAR-ANDROID.md #21
 """
 import asyncio
 from collections.abc import Coroutine

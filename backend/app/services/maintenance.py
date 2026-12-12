@@ -87,7 +87,7 @@ async def package_reminders() -> None:
 
 
 async def cleanup() -> None:
-    """Yopilgan/eskirgan ilova sessiyalari va kirish kodlari (KAMCHILIKLAR-ANDROID.md #25)."""
+    """Yopilgan/eskirgan ilova sessiyalari va kirish kodlari."""
     from app.database import pool
     async with pool.acquire() as conn:
         s = await conn.execute(

@@ -1,7 +1,6 @@
 # Chortoq Ijrochi — Android ilova
 
 Taksi, po'puti, yuk tashish va maxsus texnika ijrochilari uchun ilova. Mijozlar Telegram Mini App'da qoladi.
-To'liq reja: [`../PLAN-ANDROID.md`](../PLAN-ANDROID.md).
 
 **Stek:** Expo SDK 58 (React Native 0.88, CNG: `android/` qo'lda tahrirlanmaydi), TypeScript, Expo Router,
 TanStack Query, Zustand, socket.io-client, lucide-react-native.

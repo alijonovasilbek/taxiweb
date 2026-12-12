@@ -1,4 +1,4 @@
-"""Xavfsizlik va ro'yxatdan o'tish qoidalari testlari (KAMCHILIKLAR.md §2–3)."""
+"""Xavfsizlik va ro'yxatdan o'tish qoidalari testlari."""
 import json
 import time
 import hmac

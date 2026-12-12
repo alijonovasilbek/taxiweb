@@ -1,11 +1,13 @@
 # Chortoq Services
 
 Chortoq tumani uchun yagona onlayn transport va texnika xizmatlari platformasi:
-**Taksi · Po'puti (kunlik yo'nalish) · Yuk tashish · Spets texnika**.
+**Taksi · Po'putchi · Yuk tashish · Maxsus texnika · Market · Dorixona · Sanatoriya · Avtoservis**.
 Platforma komissiyasiz ishlaydi. Bitta akkaunt bilan bir nechta rolni bajarish mumkin.
 
-> TZ'da backend Java/Spring Boot deb ko'rsatilgan. Bu loyihada u **Python (FastAPI)** da yozilgan.
-> Ishlab chiqish rejasi va qabul qilingan qarorlar: [`PLAN.md`](PLAN.md).
+Diagrammalar (`docs/`):
+- [Umumiy arxitektura](docs/arxitektura.svg)
+- [Batafsil texnik arxitektura](docs/arxitektura-batafsil.svg) — komponentlar, taksi buyurtmasi ketma-ketligi, holat avtomatlari, parallel so'rovlar
+- [Ma'lumotlar bazasi ERD](docs/database-erd.svg) — 50 jadval, barcha ustunlar va bog'lanishlar
 
 ## Arxitektura
 
@@ -97,8 +99,6 @@ Xavfsizlik qoidalari:
 - Admin panel: Telegram ichida avtomatik, brauzerda — Telegram ID → bot yuborgan 6 xonali kod.
 - Ijrochi rollari admin tasdiqlagan transportdan kelib chiqadi; tasdiqlash uchun majburiy hujjatlar: pasport, guvohnoma (haydovchi/yuk), texpasport.
 - Taksi: admin taksiga mos transportni tasdiqlasa, foydalanuvchi Mini App'ning ijrochi rejimidagi **Taksi** bo'limida buyurtma qabul qiladi (alohida `driver-app` shart emas).
-
-Kamchiliklar va ularning holati: [KAMCHILIKLAR.md](KAMCHILIKLAR.md).
 
 ## Ma'lumotlar modeli (asosiy jadvallar)
 

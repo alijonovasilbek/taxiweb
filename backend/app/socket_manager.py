@@ -65,7 +65,7 @@ async def connect(sid, environ, auth):
 
 
 async def kick_sessions(session_ids: list[int]) -> None:
-    """Bekor qilingan ilova sessiyalarining ochiq socket ulanishlarini uzadi. KAMCHILIKLAR-ANDROID.md #10"""
+    """Bekor qilingan ilova sessiyalarining ochiq socket ulanishlarini uzadi."""
     for s_id in session_ids:
         room = f"session:{s_id}"
         try:

@@ -1,0 +1,321 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1960" width="2000" height="1960" font-family="Arial, Helvetica, sans-serif" role="img"><title>Chortoq Services — umumiy tizim arxitekturasi</title><defs>
+<marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7b1e3a"/></marker>
+<marker id="ms" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7b1e3a"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f5f99"/></marker>
+<marker id="bs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f5f99"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#23744a"/></marker>
+<marker id="gs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#23744a"/></marker>
+<marker id="k" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b6468"/></marker>
+<marker id="ks" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b6468"/></marker>
+</defs>
+<rect width="2000" height="1960" fill="#faf8f5"/>
+<text x="40" y="58" font-size="34" fill="#1d1a1b" text-anchor="start" font-weight="700">Chortoq Services — umumiy tizim arxitekturasi</text>
+<text x="40" y="88" font-size="18" fill="#5b5558" text-anchor="start">Taksi, po&#x27;putchi, yuk tashish, maxsus texnika, market, dorixona, sanatoriya va avtoservis — bitta platformada</text>
+<text x="40" y="128" font-size="15" fill="#7b1e3a" text-anchor="start" font-weight="700">1. FOYDALANUVCHILAR</text>
+<rect x="140" y="140" width="460" height="62" rx="31" fill="#7b1e3a" stroke="#7b1e3a" stroke-width="1.5"/>
+<text x="370.0" y="166" font-size="18" fill="#fff" text-anchor="middle" font-weight="700">Mijoz</text>
+<text x="370.0" y="188" font-size="14" fill="#fbe9ef" text-anchor="middle">buyurtma beradi, bron qiladi, baholaydi</text>
+<rect x="680" y="140" width="400" height="62" rx="31" fill="#7b1e3a" stroke="#7b1e3a" stroke-width="1.5"/>
+<text x="880.0" y="166" font-size="18" fill="#fff" text-anchor="middle" font-weight="700">Ijrochi</text>
+<text x="880.0" y="188" font-size="14" fill="#fbe9ef" text-anchor="middle">haydovchi, yukchi, texnika egasi, kuryer</text>
+<rect x="1216" y="140" width="352" height="62" rx="31" fill="#7b1e3a" stroke="#7b1e3a" stroke-width="1.5"/>
+<text x="1392.0" y="166" font-size="18" fill="#fff" text-anchor="middle" font-weight="700">Hamkor</text>
+<text x="1392.0" y="188" font-size="14" fill="#fbe9ef" text-anchor="middle">do&#x27;kon, dorixona, sanatoriya, servis</text>
+<rect x="1608" y="140" width="352" height="62" rx="31" fill="#7b1e3a" stroke="#7b1e3a" stroke-width="1.5"/>
+<text x="1784.0" y="166" font-size="18" fill="#fff" text-anchor="middle" font-weight="700">Administrator</text>
+<text x="1784.0" y="188" font-size="14" fill="#fbe9ef" text-anchor="middle">tasdiqlaydi, nazorat qiladi</text>
+<polyline points="330,202 330,254" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<polyline points="516,202 516,254" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<polyline points="760,202 760,254" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<polyline points="1000,202 1000,254" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<polyline points="1392,202 1392,254" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<polyline points="1784,202 1784,254" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="40" y="236" font-size="15" fill="#7b1e3a" text-anchor="start" font-weight="700">2. ILOVALAR (FRONTEND)</text>
+<rect x="40" y="258" width="352" height="128" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="54" y="273" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="68" y="288" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Mijoz ilovasi (Android)</text>
+<text x="55" y="312" font-size="15" fill="#5b5558" text-anchor="start">React Native 0.88, Expo 58, TypeScript</text>
+<text x="55" y="334" font-size="15" fill="#5b5558" text-anchor="start">TanStack Query, Zustand</text>
+<text x="55" y="356" font-size="15" fill="#5b5558" text-anchor="start">Barcha 8 xizmat, jonli xarita, chat</text>
+<rect x="432" y="258" width="352" height="128" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="446" y="273" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="460" y="288" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Telegram Mini App + Bot</text>
+<text x="447" y="312" font-size="15" fill="#5b5558" text-anchor="start">React 18, Vite; bot — aiogram 3</text>
+<text x="447" y="334" font-size="15" fill="#5b5558" text-anchor="start">Mijoz va ijrochi uchun, APK shart emas</text>
+<text x="447" y="356" font-size="15" fill="#5b5558" text-anchor="start">Ro&#x27;yxatdan o&#x27;tish, kirish, xabarlar</text>
+<rect x="824" y="258" width="352" height="128" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="838" y="273" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="852" y="288" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Ijrochi ilovasi (Android)</text>
+<text x="839" y="312" font-size="15" fill="#5b5558" text-anchor="start">React Native 0.88, Expo 58, TypeScript</text>
+<text x="839" y="334" font-size="15" fill="#5b5558" text-anchor="start">Fon rejimida GPS joylashuv</text>
+<text x="839" y="356" font-size="15" fill="#5b5558" text-anchor="start">Buyurtma qabul qilish, daromad, balans</text>
+<rect x="1216" y="258" width="352" height="128" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1230" y="273" width="5" height="18" rx="2.5" fill="#a85b12"/>
+<text x="1244" y="288" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Hamkor kabineti (veb)</text>
+<text x="1231" y="312" font-size="15" fill="#5b5558" text-anchor="start">React 18, Vite — /merchant/</text>
+<text x="1231" y="334" font-size="15" fill="#5b5558" text-anchor="start">Mahsulot, xona, servis va xodimlar</text>
+<text x="1231" y="356" font-size="15" fill="#5b5558" text-anchor="start">Buyurtmalar, bronlar, statistika</text>
+<rect x="1608" y="258" width="352" height="128" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1622" y="273" width="5" height="18" rx="2.5" fill="#23744a"/>
+<text x="1636" y="288" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Admin panel (veb)</text>
+<text x="1623" y="312" font-size="15" fill="#5b5558" text-anchor="start">React 18, Vite — /admin/</text>
+<text x="1623" y="334" font-size="15" fill="#5b5558" text-anchor="start">Jonli xarita, buyurtmalar, hujjatlar</text>
+<text x="1623" y="356" font-size="15" fill="#5b5558" text-anchor="start">Tarif, balans, hisobot, harakatlar jurnali</text>
+<path d="M216 386V440" stroke="#7b1e3a" stroke-width="2.5"/>
+<path d="M608 386V440" stroke="#7b1e3a" stroke-width="2.5"/>
+<path d="M1000 386V440" stroke="#7b1e3a" stroke-width="2.5"/>
+<path d="M1392 386V440" stroke="#7b1e3a" stroke-width="2.5"/>
+<path d="M1784 386V440" stroke="#7b1e3a" stroke-width="2.5"/>
+<path d="M216 440H1784" stroke="#7b1e3a" stroke-width="2.5"/>
+<polyline points="770,440 770,488" fill="none" stroke="#7b1e3a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="790" y="454" width="480" height="22" rx="6" fill="#faf8f5"/>
+<text x="1030" y="470" font-size="14" fill="#7b1e3a" text-anchor="middle" font-weight="700">HTTPS: REST API (JSON)  +  WebSocket (Socket.IO, jonli yangilanish)</text>
+<rect x="40" y="492" width="1460" height="1000" rx="20" fill="#f3eee8" stroke="#a79d95" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="64" y="522" font-size="15" fill="#4b4447" text-anchor="start" font-weight="700">3. SERVER — Oracle Cloud, Ubuntu 24.04 (systemd xizmatlari)</text>
+<rect x="64" y="536" width="600" height="88" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="78" y="551" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="92" y="566" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">ngrok tunnel  →  Nginx</text>
+<text x="79" y="590" font-size="15" fill="#5b5558" text-anchor="start">HTTPS manzil; /api va /socket.io so&#x27;rovlarini backendga uzatadi, veb-panellar fayllarini</text>
+<text x="79" y="610" font-size="15" fill="#5b5558" text-anchor="start">tarqatadi</text>
+<rect x="684" y="536" width="792" height="88" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="698" y="551" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="712" y="566" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Xavfsizlik qatlami</text>
+<text x="699" y="590" font-size="15" fill="#5b5558" text-anchor="start">JWT (1 soatlik access + 60 kunlik refresh), Telegram imzosi (HMAC), rollar bo&#x27;yicha ruxsat, so&#x27;rovlar chegarasi,</text>
+<text x="699" y="610" font-size="15" fill="#5b5558" text-anchor="start">sessiyani masofadan yopish</text>
+<polyline points="664,580 682,580" fill="none" stroke="#7b1e3a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#m)"/>
+<polyline points="1080,624 1080,656" fill="none" stroke="#7b1e3a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="64" y="660" width="1412" height="566" rx="16" fill="#fff" stroke="#7b1e3a" stroke-width="2"/>
+<text x="84" y="690" font-size="19" fill="#7b1e3a" text-anchor="start" font-weight="700">BACKEND — Python 3.12, FastAPI (async) + Socket.IO</text>
+<text x="1456" y="690" font-size="15" fill="#5b5558" text-anchor="end">360+ API amali, 107 avtomatik test</text>
+<text x="84" y="722" font-size="15" fill="#1d1a1b" text-anchor="start" font-weight="700">Xizmat modullari (biznes mantiq)</text>
+<rect x="84" y="734" width="334" height="104" rx="12" fill="#fdf6f8" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="98" y="749" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="112" y="764" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Taksi</text>
+<text x="99" y="788" font-size="15" fill="#5b5558" text-anchor="start">Narx hisobi, eng yaqin haydovchi</text>
+<text x="99" y="810" font-size="15" fill="#5b5558" text-anchor="start">Jonli kuzatuv, bekor qilish</text>
+<rect x="430" y="734" width="334" height="104" rx="12" fill="#fdf6f8" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="444" y="749" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="458" y="764" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Po&#x27;putchi</text>
+<text x="445" y="788" font-size="15" fill="#5b5558" text-anchor="start">Qatnov qidirish</text>
+<text x="445" y="810" font-size="15" fill="#5b5558" text-anchor="start">O&#x27;rindiq tanlab bron qilish</text>
+<rect x="776" y="734" width="334" height="104" rx="12" fill="#fdf6f8" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="790" y="749" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="804" y="764" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Yuk tashish</text>
+<text x="791" y="788" font-size="15" fill="#5b5558" text-anchor="start">So&#x27;rov — ijrochilar taklifi</text>
+<text x="791" y="810" font-size="15" fill="#5b5558" text-anchor="start">Mijoz eng ma&#x27;qulini tanlaydi</text>
+<rect x="1122" y="734" width="334" height="104" rx="12" fill="#fdf6f8" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1136" y="749" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="1150" y="764" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Maxsus texnika</text>
+<text x="1137" y="788" font-size="15" fill="#5b5558" text-anchor="start">Ekskavator, kran va boshqalar</text>
+<text x="1137" y="810" font-size="15" fill="#5b5558" text-anchor="start">Soatlik yoki kunlik ish</text>
+<rect x="84" y="850" width="334" height="104" rx="12" fill="#fdf6f8" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="98" y="865" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="112" y="880" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Market</text>
+<text x="99" y="904" font-size="15" fill="#5b5558" text-anchor="start">Do&#x27;kon, mahsulot, savat, qoldiq</text>
+<text x="99" y="926" font-size="15" fill="#5b5558" text-anchor="start">Olib ketish yoki kuryer</text>
+<rect x="430" y="850" width="334" height="104" rx="12" fill="#fdf6f8" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="444" y="865" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="458" y="880" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Dorixona</text>
+<text x="445" y="904" font-size="15" fill="#5b5558" text-anchor="start">Dori qidirish, narx solishtirish</text>
+<text x="445" y="926" font-size="15" fill="#5b5558" text-anchor="start">Retseptni tekshirish</text>
+<rect x="776" y="850" width="334" height="104" rx="12" fill="#fdf6f8" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="790" y="865" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="804" y="880" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Sanatoriya</text>
+<text x="791" y="904" font-size="15" fill="#5b5558" text-anchor="start">Xona bron qilish, narx hisobi</text>
+<text x="791" y="926" font-size="15" fill="#5b5558" text-anchor="start">Hududning 3D ko&#x27;rinishi</text>
+<rect x="1122" y="850" width="334" height="104" rx="12" fill="#fdf6f8" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1136" y="865" width="5" height="18" rx="2.5" fill="#7b1e3a"/>
+<text x="1150" y="880" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Avtoservis</text>
+<text x="1137" y="904" font-size="15" fill="#5b5558" text-anchor="start">Moyka, ustaxona, shinomontaj</text>
+<text x="1137" y="926" font-size="15" fill="#5b5558" text-anchor="start">Soatlik navbatsiz bron</text>
+<text x="84" y="988" font-size="15" fill="#1d1a1b" text-anchor="start" font-weight="700">Umumiy xizmatlar (hamma modul foydalanadi)</text>
+<rect x="84" y="1000" width="334" height="100" rx="12" fill="#f5f9fd" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="98" y="1015" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="112" y="1030" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Moslashtirish va narx</text>
+<text x="99" y="1054" font-size="15" fill="#5b5558" text-anchor="start">Masofa, reyting, jadval va</text>
+<text x="99" y="1076" font-size="15" fill="#5b5558" text-anchor="start">narx bo&#x27;yicha ijrochi tanlash</text>
+<rect x="430" y="1000" width="334" height="100" rx="12" fill="#f5f9fd" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="444" y="1015" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="458" y="1030" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Balans va to&#x27;lov</text>
+<text x="445" y="1054" font-size="15" fill="#5b5558" text-anchor="start">Xizmat haqi, paketlar,</text>
+<text x="445" y="1076" font-size="15" fill="#5b5558" text-anchor="start">chek orqali to&#x27;ldirish</text>
+<rect x="776" y="1000" width="334" height="100" rx="12" fill="#f5f9fd" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="790" y="1015" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="804" y="1030" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Bildirishnoma</text>
+<text x="791" y="1054" font-size="15" fill="#5b5558" text-anchor="start">Ilova ichida, Telegram bot</text>
+<text x="791" y="1076" font-size="15" fill="#5b5558" text-anchor="start">va push orqali</text>
+<rect x="1122" y="1000" width="334" height="100" rx="12" fill="#f5f9fd" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1136" y="1015" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="1150" y="1030" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Chat va reyting</text>
+<text x="1137" y="1054" font-size="15" fill="#5b5558" text-anchor="start">Matn, rasm, ovozli xabar;</text>
+<text x="1137" y="1076" font-size="15" fill="#5b5558" text-anchor="start">ikki tomonlama baho</text>
+<rect x="84" y="1110" width="334" height="100" rx="12" fill="#f5f9fd" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="98" y="1125" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="112" y="1140" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Hujjat va fayllar</text>
+<text x="99" y="1164" font-size="15" fill="#5b5558" text-anchor="start">Haydovchi va transport</text>
+<text x="99" y="1186" font-size="15" fill="#5b5558" text-anchor="start">hujjatlarini tekshirish</text>
+<rect x="430" y="1110" width="334" height="100" rx="12" fill="#f5f9fd" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="444" y="1125" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="458" y="1140" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Xarita va marshrut</text>
+<text x="445" y="1164" font-size="15" fill="#5b5558" text-anchor="start">Manzil qidirish, yo&#x27;l,</text>
+<text x="445" y="1186" font-size="15" fill="#5b5558" text-anchor="start">masofa va vaqt</text>
+<rect x="776" y="1110" width="334" height="100" rx="12" fill="#f5f9fd" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="790" y="1125" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="804" y="1140" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Admin boshqaruvi</text>
+<text x="791" y="1164" font-size="15" fill="#5b5558" text-anchor="start">Xizmatni yoqish/o&#x27;chirish,</text>
+<text x="791" y="1186" font-size="15" fill="#5b5558" text-anchor="start">tarif, hisobot, jurnal</text>
+<rect x="1122" y="1110" width="334" height="100" rx="12" fill="#f5f9fd" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1136" y="1125" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="1150" y="1140" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Fon vazifalari</text>
+<text x="1137" y="1164" font-size="15" fill="#5b5558" text-anchor="start">Muddati o&#x27;tgan buyurtmalar,</text>
+<text x="1137" y="1186" font-size="15" fill="#5b5558" text-anchor="start">eslatmalar, tozalash</text>
+<text x="64" y="1262" font-size="15" fill="#4b4447" text-anchor="start" font-weight="700">MA&#x27;LUMOTLAR QATLAMI</text>
+<rect x="64" y="1286" width="480" height="150" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="78" y="1301" width="5" height="18" rx="2.5" fill="#23744a"/>
+<text x="92" y="1316" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">PostgreSQL 16 + PostGIS</text>
+<text x="79" y="1340" font-size="15" fill="#5b5558" text-anchor="start">Asosiy baza: 50 ta jadval, 34 ta migratsiya (Alembic)</text>
+<text x="79" y="1362" font-size="15" fill="#5b5558" text-anchor="start">Foydalanuvchi, buyurtma, bron, mahsulot, balans</text>
+<text x="79" y="1384" font-size="15" fill="#5b5558" text-anchor="start">PostGIS — eng yaqin haydovchini topish</text>
+<text x="79" y="1406" font-size="15" fill="#5b5558" text-anchor="start">asyncpg orqali ulanadi</text>
+<rect x="564" y="1286" width="330" height="150" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="578" y="1301" width="5" height="18" rx="2.5" fill="#b3261e"/>
+<text x="592" y="1316" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Redis 7</text>
+<text x="579" y="1340" font-size="15" fill="#5b5558" text-anchor="start">Haydovchining oxirgi joylashuvi</text>
+<text x="579" y="1362" font-size="15" fill="#5b5558" text-anchor="start">Marshrut keshi, kirish kodlari</text>
+<text x="579" y="1384" font-size="15" fill="#5b5558" text-anchor="start">So&#x27;rovlar chegarasi, yopilgan</text>
+<text x="579" y="1406" font-size="15" fill="#5b5558" text-anchor="start">sessiyalar ro&#x27;yxati</text>
+<rect x="914" y="1286" width="260" height="150" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="928" y="1301" width="5" height="18" rx="2.5" fill="#a85b12"/>
+<text x="942" y="1316" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Fayl ombori</text>
+<text x="929" y="1340" font-size="15" fill="#5b5558" text-anchor="start">/uploads: hujjatlar,</text>
+<text x="929" y="1362" font-size="15" fill="#5b5558" text-anchor="start">mahsulot va xona rasmlari,</text>
+<text x="929" y="1384" font-size="15" fill="#5b5558" text-anchor="start">chat rasm va ovozlari</text>
+<rect x="1194" y="1286" width="282" height="150" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1208" y="1301" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="1222" y="1316" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Zaxira nusxa</text>
+<text x="1209" y="1340" font-size="15" fill="#5b5558" text-anchor="start">Har kecha avtomatik:</text>
+<text x="1209" y="1362" font-size="15" fill="#5b5558" text-anchor="start">baza (pg_dump) va fayllar,</text>
+<text x="1209" y="1384" font-size="15" fill="#5b5558" text-anchor="start">oxirgi 14 kun saqlanadi</text>
+<polyline points="304,1226 304,1284" fill="none" stroke="#23744a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#g)" marker-start="url(#gs)"/>
+<polyline points="729,1226 729,1284" fill="none" stroke="#23744a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#g)" marker-start="url(#gs)"/>
+<polyline points="1044,1226 1044,1284" fill="none" stroke="#23744a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#g)" marker-start="url(#gs)"/>
+<polyline points="1174,1361 1192,1361" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<polyline points="304,1436 304,1452 1335,1452 1335,1438" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="64" y="1478" font-size="15" fill="#5b5558" text-anchor="start">Yashil chiziq — backend bazadan o&#x27;qiydi va yozadi. Baza va Redis internetga ochiq emas, faqat server ichida ishlaydi.</text>
+<rect x="1600" y="492" width="360" height="1000" rx="20" fill="#eef3f8" stroke="#8fa6bb" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="1622" y="522" font-size="15" fill="#1f5f99" text-anchor="start" font-weight="700">4. TASHQI XIZMATLAR</text>
+<path d="M1476 943H1550" stroke="#1f5f99" stroke-width="2.5"/>
+<rect x="1622" y="600" width="316" height="96" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1636" y="615" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="1650" y="630" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Telegram Bot API</text>
+<text x="1637" y="654" font-size="15" fill="#5b5558" text-anchor="start">Bot xabarlari, Mini App orqali kirish</text>
+<rect x="1622" y="720" width="316" height="96" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1636" y="735" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="1650" y="750" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Yandex Maps API</text>
+<text x="1637" y="774" font-size="15" fill="#5b5558" text-anchor="start">Xarita, manzil qidirish, koordinatadan</text>
+<text x="1637" y="794" font-size="15" fill="#5b5558" text-anchor="start">manzil aniqlash</text>
+<rect x="1622" y="840" width="316" height="96" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1636" y="855" width="5" height="18" rx="2.5" fill="#1f5f99"/>
+<text x="1650" y="870" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">OSRM (OpenStreetMap)</text>
+<text x="1637" y="894" font-size="15" fill="#5b5558" text-anchor="start">Yo&#x27;l bo&#x27;yicha marshrut, masofa va vaqt</text>
+<rect x="1622" y="960" width="316" height="96" rx="12" fill="#fff" stroke="#6b6468" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="1636" y="975" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="1650" y="990" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Firebase (FCM)</text>
+<text x="1637" y="1014" font-size="15" fill="#5b5558" text-anchor="start">Ilova yopiq turganda ham push-xabar</text>
+<rect x="1622" y="1080" width="316" height="76" rx="12" fill="#fff" stroke="#6b6468" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="1636" y="1095" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="1650" y="1110" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Eskiz.uz</text>
+<text x="1637" y="1134" font-size="15" fill="#5b5558" text-anchor="start">SMS kod bilan kirish</text>
+<rect x="1622" y="1180" width="316" height="76" rx="12" fill="#fff" stroke="#6b6468" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="1636" y="1195" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="1650" y="1210" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Payme va Click</text>
+<text x="1637" y="1234" font-size="15" fill="#5b5558" text-anchor="start">Onlayn to&#x27;lov (karta)</text>
+<polyline points="1550,648.0 1620,648.0" fill="none" stroke="#1f5f99" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#b)"/>
+<polyline points="1550,768.0 1620,768.0" fill="none" stroke="#1f5f99" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#b)"/>
+<polyline points="1550,888.0 1620,888.0" fill="none" stroke="#1f5f99" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#b)"/>
+<polyline points="1550,1008.0 1620,1008.0" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 5"/>
+<polyline points="1550,1118.0 1620,1118.0" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 5"/>
+<polyline points="1550,1218.0 1620,1218.0" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 5"/>
+<path d="M1550 648.0V943" stroke="#1f5f99" stroke-width="2.5"/><path d="M1550 943V1218.0" stroke="#6b6468" stroke-width="2.5" stroke-dasharray="6 5"/>
+<text x="1622" y="552" font-size="15" fill="#5b5558" text-anchor="start">Backend HTTPS orqali chaqiradi</text>
+<text x="1622" y="574" font-size="15" fill="#5b5558" text-anchor="start">(uzluksiz chiziq — hozir ishlayapti)</text>
+<text x="1622" y="1294" font-size="15" fill="#5b5558" text-anchor="start">Uzuq chiziq — dasturda tayyor, lekin</text>
+<text x="1622" y="1315" font-size="15" fill="#5b5558" text-anchor="start">kalit yoki shartnoma kutilmoqda.</text>
+<text x="1622" y="1336" font-size="15" fill="#5b5558" text-anchor="start"></text>
+<text x="1622" y="1357" font-size="15" fill="#5b5558" text-anchor="start">Hozir balans karta orqali to&#x27;ldiriladi:</text>
+<text x="1622" y="1378" font-size="15" fill="#5b5558" text-anchor="start">foydalanuvchi chek yuboradi, admin</text>
+<text x="1622" y="1399" font-size="15" fill="#5b5558" text-anchor="start">tasdiqlaydi.</text>
+<text x="40" y="1534" font-size="15" fill="#7b1e3a" text-anchor="start" font-weight="700">5. MISOL: TAKSI BUYURTMASI QANDAY O&#x27;TADI</text>
+<rect x="40" y="1548" width="300" height="96" rx="12" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="56" y="1576" font-size="17" fill="#7b1e3a" text-anchor="start" font-weight="700">1. Buyurtma</text>
+<text x="56" y="1600" font-size="15" fill="#5b5558" text-anchor="start">Mijoz manzilni tanlaydi, narxni ko&#x27;radi</text>
+<polyline points="340,1596 362,1596" fill="none" stroke="#7b1e3a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="364" y="1548" width="300" height="96" rx="12" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="380" y="1576" font-size="17" fill="#7b1e3a" text-anchor="start" font-weight="700">2. Qidiruv</text>
+<text x="380" y="1600" font-size="15" fill="#5b5558" text-anchor="start">Server eng yaqin bo&#x27;sh haydovchilarni</text>
+<text x="380" y="1620" font-size="15" fill="#5b5558" text-anchor="start">topadi</text>
+<polyline points="664,1596 686,1596" fill="none" stroke="#7b1e3a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="688" y="1548" width="300" height="96" rx="12" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="704" y="1576" font-size="17" fill="#7b1e3a" text-anchor="start" font-weight="700">3. Taklif</text>
+<text x="704" y="1600" font-size="15" fill="#5b5558" text-anchor="start">Taklif navbat bilan boradi: avval eng</text>
+<text x="704" y="1620" font-size="15" fill="#5b5558" text-anchor="start">yaqin haydovchiga</text>
+<polyline points="988,1596 1010,1596" fill="none" stroke="#7b1e3a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="1012" y="1548" width="300" height="96" rx="12" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="1028" y="1576" font-size="17" fill="#7b1e3a" text-anchor="start" font-weight="700">4. Qabul</text>
+<text x="1028" y="1600" font-size="15" fill="#5b5558" text-anchor="start">Haydovchi qabul qiladi yoki navbat</text>
+<text x="1028" y="1620" font-size="15" fill="#5b5558" text-anchor="start">keyingisiga o&#x27;tadi</text>
+<polyline points="1312,1596 1334,1596" fill="none" stroke="#7b1e3a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="1336" y="1548" width="300" height="96" rx="12" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="1352" y="1576" font-size="17" fill="#7b1e3a" text-anchor="start" font-weight="700">5. Safar</text>
+<text x="1352" y="1600" font-size="15" fill="#5b5558" text-anchor="start">Haydovchi joylashuvi mijoz xaritasida</text>
+<text x="1352" y="1620" font-size="15" fill="#5b5558" text-anchor="start">jonli ko&#x27;rinadi</text>
+<polyline points="1636,1596 1658,1596" fill="none" stroke="#7b1e3a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="1660" y="1548" width="300" height="96" rx="12" fill="#fdf6f8" stroke="#d9a9b8" stroke-width="1.5"/>
+<text x="1676" y="1576" font-size="17" fill="#7b1e3a" text-anchor="start" font-weight="700">6. Yakun</text>
+<text x="1676" y="1600" font-size="15" fill="#5b5558" text-anchor="start">Xizmat haqi yechiladi, ikki tomon</text>
+<text x="1676" y="1620" font-size="15" fill="#5b5558" text-anchor="start">baholaydi</text>
+<text x="40" y="1688" font-size="15" fill="#7b1e3a" text-anchor="start" font-weight="700">6. ISHLAB CHIQISH VA YANGILASH (CI/CD)</text>
+<rect x="40" y="1702" width="340" height="98" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="54" y="1717" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="68" y="1732" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Dasturchi</text>
+<text x="55" y="1756" font-size="15" fill="#5b5558" text-anchor="start">Kod yozadi, kompyuterda</text>
+<text x="55" y="1778" font-size="15" fill="#5b5558" text-anchor="start">sinab ko&#x27;radi</text>
+<polyline points="380,1751 428,1751" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="430" y="1702" width="340" height="98" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="444" y="1717" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="458" y="1732" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">GitHub</text>
+<text x="445" y="1756" font-size="15" fill="#5b5558" text-anchor="start">Kod ombori: bitta</text>
+<text x="445" y="1778" font-size="15" fill="#5b5558" text-anchor="start">repozitoriyda hamma qism</text>
+<polyline points="770,1751 818,1751" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="820" y="1702" width="340" height="98" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="834" y="1717" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="848" y="1732" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">GitHub Actions</text>
+<text x="835" y="1756" font-size="15" fill="#5b5558" text-anchor="start">Avtomatik testlar va</text>
+<text x="835" y="1778" font-size="15" fill="#5b5558" text-anchor="start">ikkala APK&#x27;ni yig&#x27;ish</text>
+<polyline points="1160,1751 1208,1751" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="1210" y="1702" width="340" height="98" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1224" y="1717" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="1238" y="1732" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">GitHub Releases</text>
+<text x="1225" y="1756" font-size="15" fill="#5b5558" text-anchor="start">Tayyor APK&#x27;lar yuklab</text>
+<text x="1225" y="1778" font-size="15" fill="#5b5558" text-anchor="start">olish havolasi bilan</text>
+<polyline points="1550,1751 1598,1751" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="1600" y="1702" width="340" height="98" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<rect x="1614" y="1717" width="5" height="18" rx="2.5" fill="#6b6468"/>
+<text x="1628" y="1732" font-size="17" fill="#1d1a1b" text-anchor="start" font-weight="700">Telefonlar</text>
+<text x="1615" y="1756" font-size="15" fill="#5b5558" text-anchor="start">Mijoz va ijrochi APK&#x27;ni</text>
+<text x="1615" y="1778" font-size="15" fill="#5b5558" text-anchor="start">o&#x27;rnatadi</text>
+<polyline points="600,1800 600,1840 690,1840" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<rect x="694" y="1812" width="1246" height="54" rx="12" fill="#fff" stroke="#c9c2bc" stroke-width="1.5"/>
+<text x="712" y="1845" font-size="16" fill="#5b5558" text-anchor="start">Serverni yangilash: zaxira nusxa olinadi  →  git pull  →  baza migratsiyasi (Alembic)  →  backend qayta ishga tushadi  →  holat tekshiruvi (/health)</text>
+<path d="M40 1892H1960" stroke="#c9c2bc" stroke-width="1.5"/>
+<polyline points="40,1924 88,1924" fill="none" stroke="#7b1e3a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#m)"/>
+<text x="100" y="1929" font-size="16" fill="#5b5558" text-anchor="start">Asosiy so&#x27;rovlar</text>
+<polyline points="255.75,1924 303.75,1924" fill="none" stroke="#23744a" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#g)"/>
+<text x="315.75" y="1929" font-size="16" fill="#5b5558" text-anchor="start">Ma&#x27;lumot o&#x27;qish va yozish</text>
+<polyline points="541.75,1924 589.75,1924" fill="none" stroke="#1f5f99" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#b)"/>
+<text x="601.75" y="1929" font-size="16" fill="#5b5558" text-anchor="start">Tashqi xizmat (ishlayapti)</text>
+<polyline points="826.72265625,1924 874.72265625,1924" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)" stroke-dasharray="6 5"/>
+<text x="886.72265625" y="1929" font-size="16" fill="#5b5558" text-anchor="start">Tashqi xizmat (kalit kutilmoqda)</text>
+<polyline points="1155.4453125,1924 1203.4453125,1924" fill="none" stroke="#6b6468" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="1215.4453125" y="1929" font-size="16" fill="#5b5558" text-anchor="start">Foydalanish va yangilash</text>
+</svg>
