@@ -192,14 +192,17 @@ async def client_busy(conn: asyncpg.Connection, client_id: int, start: datetime,
 
 
 async def day_slots(conn: asyncpg.Connection, m, day: date, service_ids: list[int], minutes: int,
-                    move_id: int | None = None, client_id: int | None = None) -> list[dict]:
+                    move_id: int | None = None, client_id: int | None = None, post_id: int | None = None) -> list[dict]:
     """Kunning hamma boshlanish vaqtlari: bo'sh bokslar soni bilan (0 — band). O'tgan vaqtlar chiqmaydi.
     move_id — servis ko'chirayotgan bron: o'zi band hisoblanmaydi, qabul yopiq bo'lsa ham vaqtlar chiqadi.
-    client_id — bron qilayotgan mijoz: uning boshqa faol broniga to'g'ri kelgan vaqtlar band (free=0, mine=True)."""
+    client_id — bron qilayotgan mijoz: uning boshqa faol broniga to'g'ri kelgan vaqtlar band (free=0, mine=True).
+    post_id — mijoz tanlagan usta: faqat uning bandligi hisoblanadi (free 0 yoki 1)."""
     now = now_local()
     if not (m["is_open"] or move_id) or day < now.date() or day > now.date() + timedelta(days=HORIZON_DAYS):
         return []
     posts = await posts_for(conn, m["id"], service_ids)
+    if post_id:
+        posts = [p for p in posts if p["id"] == post_id]
     if not posts:
         return []
     dur = timedelta(minutes=minutes)
@@ -265,11 +268,11 @@ async def insert_visit(conn: asyncpg.Connection, mid: int, services: list[dict],
             async with conn.transaction():
                 v = await conn.fetchrow(
                     """INSERT INTO shop_visits(merchant_id, post_id, client_id, source, car_class, car_model, car_plate,
-                           starts_at, ends_at, respond_by, status, total, price_fixed, phone, comment, started_at)
-                       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *""",
+                           starts_at, ends_at, respond_by, status, total, price_fixed, phone, comment, started_at, post_chosen)
+                       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *""",
                     mid, p["id"], f.get("client_id"), f.get("source", "app"), f["car_class"], f.get("car_model"),
                     f.get("car_plate"), start, end, f.get("respond_by"), status, total, fixed, f.get("phone"),
-                    f.get("comment"), start if status == "in_progress" else None)
+                    f.get("comment"), start if status == "in_progress" else None, bool(f.get("post_chosen")))
                 await conn.executemany(
                     """INSERT INTO shop_visit_items(visit_id, service_id, name, price_type, price, duration_min)
                        VALUES($1,$2,$3,$4,$5,$6)""",
@@ -326,7 +329,7 @@ async def visit_items(conn: asyncpg.Connection, ids: list[int]) -> dict[int, lis
 
 async def visit_full(conn: asyncpg.Connection, vid: int, viewer: str = "client") -> dict:
     r = await conn.fetchrow(
-        """SELECT v.*, p.name AS post_name, m.name AS merchant_name, m.phone AS merchant_phone,
+        """SELECT v.*, p.name AS post_name, p.photo_url AS post_photo, m.name AS merchant_name, m.phone AS merchant_phone,
                   m.address AS merchant_address, m.lat, m.lng, m.logo_url,
                   u.first_name AS client_name, u.phone AS user_phone
            FROM shop_visits v JOIN shop_posts p ON p.id=v.post_id JOIN merchants m ON m.id=v.merchant_id

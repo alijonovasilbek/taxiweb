@@ -25,8 +25,14 @@ export type Service = {
   id: number; name: string; description: string | null; price_type: 'fixed' | 'from' | 'inspect'; price: string | number | null;
   prices: Partial<Record<CarClass, string | number>> | null; car_classes: CarClass[]; duration_min: number; bookable: boolean;
 };
-/** vehicle=false — mashinasiz xizmat (sartarosh, klinika…): mashina so'ralmaydi, narx bitta */
-export type ShopServices = { services: Service[]; bookable: boolean; instant: boolean; vehicle?: boolean };
+/** Usta (joy): service_ids bo'sh — hamma xizmatni qiladi */
+export type Master = { id: number; name: string; about: string | null; photo_url: string | null; service_ids: number[] };
+/** vehicle=false — mashinasiz xizmat (sartarosh, klinika…): mashina so'ralmaydi, narx bitta.
+ *  masters — mijoz tanlashi mumkin bo'lgan ustalar (mashinasiz servisda 2 va undan ko'p bo'lsa; eski serverda yo'q) */
+export type ShopServices = { services: Service[]; bookable: boolean; instant: boolean; vehicle?: boolean; masters?: Master[] };
+/** Tanlangan xizmatlarning hammasini qila oladigan ustalar */
+export const mastersFor = (list: Master[] | undefined, ids: number[]) =>
+  (list ?? []).filter((m) => !m.service_ids.length || ids.every((i) => m.service_ids.includes(i)));
 export type Slot = { starts_at: string; label: string; free: number };
 export type VisitStatus = 'pending' | 'proposed' | 'confirmed' | 'in_progress' | 'completed' | 'rejected' | 'cancelled' | 'no_show';
 type VisitBase = {
@@ -36,7 +42,7 @@ type VisitBase = {
 };
 export type VisitShort = VisitBase & { services: string[]; rated: boolean };
 export type Visit = VisitBase & {
-  post_name: string; merchant_phone: string | null; merchant_address: string; lat: number; lng: number;
+  post_name: string; post_photo?: string | null; post_chosen?: boolean; merchant_phone: string | null; merchant_address: string; lat: number; lng: number;
   orig_starts_at: string | null; respond_by: string | null; comment: string | null; merchant_note: string | null; cancel_reason: string | null;
   rating: number | null; review: string | null; can_cancel: boolean;
   items: { id: number; service_id: number | null; name: string; price: string | number | null; price_type: Service['price_type'] }[];
@@ -54,7 +60,7 @@ export const ak = {
   visits: ['auto-visits'] as const,
   visit: (id: number) => ['auto-visit', id] as const,
   services: (id: number) => ['auto-services', id] as const,
-  slots: (id: number, day: string, ids: string, cls: string) => ['auto-slots', id, day, ids, cls] as const,
+  slots: (id: number, day: string, ids: string, cls: string, post = 0) => ['auto-slots', id, day, ids, cls, post] as const,
 };
 
 // ── Vaqt: server Toshkent vaqtini beradi ("2026-12-12T10:15:00+05:00") — telefon mintaqasidan qat'i nazar shunday ko'rsatiladi ──
@@ -101,8 +107,10 @@ export const useVisit = (id: number) => useQuery({
 export const useServices = (id: number) =>
   useQuery({ queryKey: ak.services(id), enabled: id > 0, queryFn: () => api<ShopServices>(`/auto/${id}/services`) });
 
-export const fetchSlots = async (id: number, day: string, ids: string, cls: string) =>
-  (await api<{ slots: Slot[] }>(`/auto/${id}/slots`, { query: { day, service_ids: ids, ...(cls ? { car_class: cls } : {}) } })).slots;
+export const fetchSlots = async (id: number, day: string, ids: string, cls: string, post = 0) =>
+  (await api<{ slots: Slot[] }>(`/auto/${id}/slots`, {
+    query: { day, service_ids: ids, ...(cls ? { car_class: cls } : {}), ...(post ? { post_id: String(post) } : {}) },
+  })).slots;
 /** Servis mashina bilan ishlaydimi (eski server maydonni bermasa — ha) */
 export const isVehicle = (x?: { vehicle?: boolean } | null) => x?.vehicle !== false;
 

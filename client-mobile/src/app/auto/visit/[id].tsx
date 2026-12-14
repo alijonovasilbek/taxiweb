@@ -97,7 +97,9 @@ export default function AutoVisit() {
           </View>
         </View>
         <Line k="Vaqti" v={`${when(v.starts_at)} – ${v.ends_at.slice(11, 16)}`} />
-        {['confirmed', 'in_progress'].includes(v.status) && v.post_name ? <Line k="Joyi" v={v.post_name} /> : null}
+        {/* O'zi tanlagan usta har doim; boshqa holda joy — servis tasdiqlagach */}
+        {v.post_name && (v.post_chosen || ['confirmed', 'in_progress'].includes(v.status))
+          ? <Line k={v.post_chosen ? 'Usta' : 'Joyi'} v={v.post_name} /> : null}
         {carText(v) ? <Line k="Mashina" v={carText(v)} /> : null}
         {v.comment ? <Line k="Izohingiz" v={v.comment} /> : null}
         <View style={{ height: 1, backgroundColor: t.line }} />

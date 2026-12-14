@@ -358,7 +358,7 @@ export function AutoShop() {
         </div>
       )}
       {carForm && <CarModal onClose={() => setCarForm(false)} onSaved={(c) => { setCars((l) => [c, ...l]); selectCar(c); setCarForm(false); }} />}
-      {book && <BookSheet shop={m} services={chosen} cls={cls} car={car} instant={info.instant} onClose={() => setBook(false)}
+      {book && <BookSheet shop={m} services={chosen} cls={cls} car={car} instant={info.instant} masters={info.masters} onClose={() => setBook(false)}
         onCar={(c) => { setCars((l) => [c, ...l]); selectCar(c); }} onDone={(v) => navigate(`/auto/visits/${v.id}`, { replace: true })} />}
     </Page>
   );
@@ -366,7 +366,32 @@ export function AutoShop() {
 
 const PARTS = [['Ertalab', 0, 12], ['Kunduzi', 12, 17], ['Kechqurun', 17, 24]];
 
-function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }) {
+/** Tanlangan xizmatlarning hammasini qila oladigan ustalar (service_ids bo'sh — hammasini qiladi) */
+const mastersFor = (list, ids) => (list || []).filter((m) => !m.service_ids.length || ids.every((i) => m.service_ids.includes(i)));
+
+/** Usta: "Farqi yo'q" (birinchi bo'sh usta) yoki aniq usta — rasmi, ismi va u haqida */
+function MasterPicker({ list, value, onChange }) {
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <b style={{ display: 'block', marginBottom: 6 }}>Usta</b>
+      <div className="chips av-masters">
+        {[null, ...list].map((m) => {
+          const id = m?.id || 0;
+          return (
+            <button key={id} className={`av-master${value === id ? ' on' : ''}`} onClick={() => onChange(id)} aria-pressed={value === id}>
+              {m ? (m.photo_url ? <img src={m.photo_url} alt="" /> : <span className="av-ava">{m.name.trim().charAt(0).toUpperCase()}</span>)
+                : <span className="av-ava any"><I n="users" size={20} /></span>}
+              <b className="ellipsis">{m ? m.name : "Farqi yo'q"}</b>
+              <small>{m ? m.about || '' : "Birinchi bo'sh usta"}</small>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function BookSheet({ shop, services, cls, car, instant, masters: allMasters, onClose, onCar, onDone }) {
   const { toast } = useAppStore();
   const user = useUserStore((s) => s.user);
   const today = todayIso();
@@ -385,6 +410,9 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
   const strip = useRef(null);
   const form = useRef(null);
   const ids = services.map((s) => s.id).join(',');
+  const masters = useMemo(() => mastersFor(allMasters, services.map((s) => s.id)), [allMasters, ids]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [master, setMaster] = useState(0); // 0 — farqi yo'q
+  const post = masters.some((m) => m.id === master) ? master : 0;
 
   useEffect(() => {
     let live = true;
@@ -395,7 +423,7 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
       try {
         for (;;) {
           // eslint-disable-next-line no-await-in-loop
-          const { data: r } = await api.get(`/auto/${shop.id}/slots`, { params: { day: d, service_ids: ids, car_class: cls || undefined } });
+          const { data: r } = await api.get(`/auto/${shop.id}/slots`, { params: { day: d, service_ids: ids, car_class: cls || undefined, post_id: post || undefined } });
           if (!live) return;
           if (!seek.current || r.slots.some((s) => s.free > 0) || days.indexOf(d) >= 7) {
             const empty = seek.current && !r.slots.some((s) => s.free > 0);
@@ -409,7 +437,7 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
       } catch (e) { if (live) { seek.current = false; setData({ slots: [], failed: true }); toast('Xatolik', apiError(e), 'error'); } }
     })();
     return () => { live = false; };
-  }, [day, ids, cls, shop.id, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [day, ids, cls, shop.id, tick, post]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { strip.current?.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [day]);
 
   // Vaqt tanlangach pastdagi ma'lumotlar va «Bron qilish» ko'rinsin
@@ -434,6 +462,7 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
       }
       const { data: v } = await api.post('/auto/visits', {
         merchant_id: shop.id, service_ids: services.map((s) => s.id), starts_at: slot.starts_at, phone: phone.trim() || null, comment: comment.trim() || null,
+        ...(post ? { post_id: post } : {}),
         ...(!cls ? {} : c ? { car_id: c.id } : { car_class: cls, car_model: model.trim(), car_plate: plate.trim() || null }),
       });
       toast(v.status === 'confirmed' ? 'Bron tasdiqlandi' : 'Bron yuborildi', v.status === 'confirmed' ? `${when(v.starts_at)} da kutamiz` : 'Servis javob bergach xabar olasiz', 'success');
@@ -447,6 +476,7 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
 
   return (
     <Modal title="Vaqt tanlang" onClose={onClose}>
+      {masters.length > 1 && <MasterPicker list={masters} value={post} onChange={(id) => { seek.current = false; setMaster(id); }} />}
       <div className="chips" ref={strip} style={{ marginBottom: 12 }}>
         {days.map((d) => (
           <button key={d} className={`chip av-day${day === d ? ' active' : ''}`} onClick={() => { seek.current = false; setDay(d); }}>
@@ -457,7 +487,8 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
       {!data && <Spinner />}
       {data && !anyFree && (
         <div className="card" style={{ textAlign: 'center' }}>
-          <b>{data.failed ? "Vaqtlarni yuklab bo'lmadi" : "Bu kunda bo'sh vaqt yo'q"}</b>
+          <b>{data.failed ? "Vaqtlarni yuklab bo'lmadi" : post ? "Bu kunda ustaning bo'sh vaqti yo'q" : "Bu kunda bo'sh vaqt yo'q"}</b>
+          {!data.failed && post > 0 && <div className="mt12"><button className="btn sm secondary" onClick={() => setMaster(0)}>Istalgan usta</button></div>}
           <div className="mt12">{data.failed
             ? <button className="btn sm secondary" onClick={() => setTick((n) => n + 1)}>Qayta urinish</button>
             : day < days[days.length - 1] && <button className="btn sm secondary" onClick={() => setDay(plusDays(day, 1))}>Keyingi kun</button>}</div>
@@ -487,8 +518,9 @@ function BookSheet({ shop, services, cls, car, instant, onClose, onCar, onDone }
             </div>
           )}
           <Field label="Telefon"><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" maxLength={20} placeholder="+998" /></Field>
-          <Field label="Izoh (ixtiyoriy)"><textarea className="input" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} placeholder={cls ? 'Nima bezovta qilyapti, istaklaringiz…' : 'Istaklaringiz, ustaning ismi…'} /></Field>
+          <Field label="Izoh (ixtiyoriy)"><textarea className="input" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} placeholder={cls ? 'Nima bezovta qilyapti, istaklaringiz…' : 'Istaklaringiz…'} /></Field>
           <div className="card">
+            {post > 0 && <div className="between" style={{ padding: '3px 0' }}><span className="faint">Usta</span><b>{masters.find((m) => m.id === post)?.name}</b></div>}
             {services.map((s) => <div key={s.id} className="between" style={{ padding: '3px 0' }}><span className="faint">{s.name}</span><span>{priceText(s, cls)}</span></div>)}
             <div className="between" style={{ marginTop: 6 }}><b>Jami · {minutesText(minutes)}</b><b>{totalText(total, fixed)}</b></div>
           </div>
@@ -572,7 +604,7 @@ export function AutoVisit() {
   const again = v.items.map((i) => i.service_id).filter(Boolean).join(',');
   const rows = [
     ['Vaqti', `${when(v.starts_at)} – ${v.ends_at.slice(11, 16)}`],
-    ...(['confirmed', 'in_progress'].includes(v.status) && v.post_name ? [['Joyi', v.post_name]] : []),
+    ...(v.post_name && (v.post_chosen || ['confirmed', 'in_progress'].includes(v.status)) ? [[v.post_chosen ? 'Usta' : 'Joyi', v.post_name]] : []),
     ...(carText(v) ? [['Mashina', carText(v)]] : []),
     ...(v.comment ? [['Izohingiz', v.comment]] : []),
   ];

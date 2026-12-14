@@ -87,7 +87,7 @@ function VisitCard({ v, onOpen, showDate }) {
           : <div className="row" style={{ marginBottom: 6 }}><I n="users" /> <b>{v.source === 'walkin' ? 'Navbatsiz mijoz' : v.client_name || 'Mijoz'}</b></div>}
         <div style={{ marginBottom: 6, lineHeight: 1.4 }}>{v.services.join(', ')}</div>
         <div className="between">
-          <span className="muted">{v.post_name} · {v.source === 'walkin' ? 'navbatsiz' : v.client_name || 'Mijoz'}</span>
+          <span className="muted">{v.post_chosen ? <b title="Mijoz shu ustani o'zi tanlagan">👤 {v.post_name}</b> : v.post_name} · {v.source === 'walkin' ? 'navbatsiz' : v.client_name || 'Mijoz'}</span>
           <b>{priceText(v)}</b>
         </div>
       </div>
@@ -275,7 +275,8 @@ function VisitDrawer({ shop, id, tick, onClose, onDone }) {
         <div className="between" style={{ flexWrap: 'wrap' }}>
           <div>
             <div style={{ fontSize: 20, fontWeight: 800 }}>{dayName(local(v.starts_at).toISOString().slice(0, 10))}, {hm(v.starts_at)}–{hm(v.ends_at)}</div>
-            <div className="muted">{dm(v.starts_at)} · {v.post_name}</div>
+            <div className="muted">{dm(v.starts_at)} · {v.post_name}{v.post_chosen && <span style={{ marginLeft: 6 }}><Badge color="blue">Mijoz o'zi tanlagan</Badge></span>}</div>
+            {v.post_chosen && <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>Boshqa ustaga o'tkazsangiz, mijozga xabar boradi</div>}
           </div>
           {tel && <a className="btn ghost" href={`tel:${tel}`}><I n="phone" /> {tel}</a>}
         </div>
@@ -576,7 +577,7 @@ export function AutoPosts({ shop }) {
   const toggle = async (p) => {
     if (lost(p)) { toast(`Avval bu ${P.one} xizmatlarini tanlang`, 'err'); setEdit(p); return; }
     try {
-      const { data } = await api.put(`/auto/shops/${shop.id}/posts/${p.id}`, { name: p.name, service_ids: p.service_ids, note: p.note, sort_order: p.sort_order, is_active: !p.is_active });
+      const { data } = await api.put(`/auto/shops/${shop.id}/posts/${p.id}`, { name: p.name, service_ids: p.service_ids, note: p.note, about: p.about, sort_order: p.sort_order, is_active: !p.is_active });
       if (!data.is_active && data.upcoming) toast(`${p.name} yopildi. Unda ${data.upcoming} ta faol bron bor — boshqa ${P.one}ga o'tkazing`, 'err');
       load();
     } catch (e) { toast(errText(e), 'err'); }
@@ -584,7 +585,7 @@ export function AutoPosts({ shop }) {
   return (
     <div>
       <Header title={P.many} sub={isVeh(shop) ? "Bir vaqtda nechta mashinaga xizmat qilsangiz, shuncha boks (post, ko'targich) oching"
-        : "Bir vaqtda nechta mijozga xizmat qilsangiz, shuncha joy oching: har bir usta, kreslo yoki xona — alohida joy"}
+        : "Har bir usta (kreslo, xona) — alohida joy. 2 va undan ko'p usta bo'lsa, mijoz bron qilishda ustani ism va rasmi bo'yicha tanlay oladi"}
         right={<Btn onClick={() => setEdit({})}><I n="plus" /> {P.One} qo'shish</Btn>} />
       {rows === null && <div className="muted">Yuklanmoqda…</div>}
       {rows?.length === 0 && <Card style={{ padding: 30, textAlign: 'center' }} className="muted">Hali {P.one} yo'q. {P.One} qo'shilmaguncha mijozlar bron qila olmaydi.</Card>}
@@ -592,8 +593,11 @@ export function AutoPosts({ shop }) {
         {rows?.map((p) => (
           <Card key={p.id} style={{ padding: 14, opacity: p.is_active ? 1 : 0.65 }}>
             <div className="between">
+              {!isVeh(shop) && (p.photo_url ? <img src={p.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', marginRight: 12 }} />
+                : <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--soft)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginRight: 12, fontWeight: 800 }}>{p.name.trim().charAt(0).toUpperCase()}</span>)}
               <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => setEdit(p)}>
                 <b>{p.name}</b> {!p.is_active && <Badge color="gray">Yopiq</Badge>}
+                {!isVeh(shop) && p.about && <div style={{ fontSize: 13, marginTop: 2 }}>{p.about}</div>}
                 <div className="muted" style={{ fontSize: 13, marginTop: 3 }}>
                   {lost(p) ? <span style={{ color: 'var(--red-ink)' }}>Xizmat tanlanmagan — bron tushmaydi</span>
                     : p.all_services ? 'Hamma xizmatlar' : p.service_ids.map(name).filter(Boolean).join(', ')}
@@ -615,16 +619,30 @@ function PostModal({ shop, post, services, next, onClose, onSaved }) {
   const P = place(shop);
   const [f, setF] = useState({
     name: post.name || `${next + 1}-${P.one}`, all: isNew || post.all_services, service_ids: post.service_ids || [],
-    is_active: post.is_active ?? true, note: post.note || '', sort_order: post.sort_order ?? next,
+    is_active: post.is_active ?? true, note: post.note || '', sort_order: post.sort_order ?? next, about: post.about || '',
   });
   const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState(null);
+  const [photo, setPhoto] = useState(post.photo_url || null);
+  const preview = file ? URL.createObjectURL(file) : photo;
+  const veh = isVeh(shop);
   const url = `/auto/shops/${shop.id}/posts`;
   const save = async (e) => {
     e.preventDefault();
     if (!f.all && !f.service_ids.length) { toast('Kamida bitta xizmat tanlang yoki «Hamma xizmatlar» ni yoqing', 'err'); return; }
     setBusy(true);
-    const body = { name: f.name.trim(), service_ids: f.all ? [] : f.service_ids, is_active: f.is_active, note: f.note.trim() || null, sort_order: f.sort_order };
-    try { await (isNew ? api.post(url, body) : api.put(`${url}/${post.id}`, body)); toast('Saqlandi'); onSaved(); } catch (er) { toast(errText(er), 'err'); } finally { setBusy(false); }
+    const body = { name: f.name.trim(), service_ids: f.all ? [] : f.service_ids, is_active: f.is_active, note: f.note.trim() || null,
+      sort_order: f.sort_order, about: veh ? post.about || null : f.about.trim() || null };
+    try {
+      const { data } = await (isNew ? api.post(url, body) : api.put(`${url}/${post.id}`, body));
+      if (file) {
+        const fd = new FormData();
+        fd.append('file', file);
+        await api.post(`${url}/${data.id}/photo`, fd);
+      } else if (!photo && post.photo_url) await api.delete(`${url}/${post.id}/photo`);
+      toast('Saqlandi');
+      onSaved();
+    } catch (er) { toast(errText(er), 'err'); } finally { setBusy(false); }
   };
   const remove = async () => {
     if (!(await ask(`«${post.name}» o'chirilsinmi?`, { ok: "O'chirish", danger: true }))) return;
@@ -634,7 +652,21 @@ function PostModal({ shop, post, services, next, onClose, onSaved }) {
   return (
     <Modal title={isNew ? `Yangi ${P.one}` : post.name} onClose={onClose}>
       <form onSubmit={save}>
-        <Field label="Nomi *"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={60} placeholder={isVeh(shop) ? "1-boks, Ko'targich" : 'Usta Ali, 1-kreslo, 2-xona'} style={{ width: '100%' }} /></Field>
+        <Field label={veh ? 'Nomi *' : 'Ustaning ismi yoki joy nomi *'}><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={60} placeholder={veh ? "1-boks, Ko'targich" : 'Bobur, Malika, 1-kreslo, 2-xona'} style={{ width: '100%' }} /></Field>
+        {!veh && <>
+          <Field label="Usta haqida (mijozga ko'rinadi)" hint="Qisqacha: tajribasi, nimaga ixtisoslashgani">
+            <Input value={f.about} onChange={(e) => setF({ ...f, about: e.target.value })} maxLength={200} placeholder="Masalan: 8 yil tajriba, erkaklar soch turmagi" style={{ width: '100%' }} />
+          </Field>
+          <Field label="Rasmi (ixtiyoriy)">
+            <div className="row" style={{ gap: 12 }}>
+              {preview ? <img src={preview} alt="" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover' }} />
+                : <span style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--soft)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><I n="users" /></span>}
+              <label className="btn ghost" style={{ cursor: 'pointer' }}><I n="image" /> {preview ? 'Almashtirish' : 'Rasm tanlash'}
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => setFile(e.target.files?.[0] || null)} /></label>
+              {preview && <Btn type="button" kind="ghost" onClick={() => { setFile(null); setPhoto(null); }}><I n="trash" /></Btn>}
+            </div>
+          </Field>
+        </>}
         <label className="row" style={{ marginBottom: 12 }}><Switch on={f.all} onChange={(x) => setF({ ...f, all: x })} /> Hamma xizmatlar shu {P.one}da bajariladi</label>
         {!f.all && <Field label={`Shu ${P.one}dagi xizmatlar`}><div className="chips">{services.map((s) => <button key={s.id} type="button" className={`chip${f.service_ids.includes(s.id) ? ' on' : ''}`} onClick={() => pick(s.id)}>{s.name}</button>)}</div></Field>}
         <label className="row" style={{ marginBottom: 12 }}><Switch on={f.is_active} onChange={(x) => setF({ ...f, is_active: x })} /> {f.is_active ? 'Ochiq — bron tushadi' : "Yopiq (ta'mir va h.k.) — yangi bron tushmaydi"}</label>

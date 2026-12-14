@@ -459,3 +459,50 @@ def test_client_cannot_double_book_same_time(client):
     assert _book(client, c, mid2, [cut2], _at(2, 16, 0)).status_code == 201
     assert _book(client, other, mid, [cut], _at(2, 15, 30)).status_code == 201
     assert slot(other, 15, 30)["free"] == 0
+
+
+def test_client_picks_master(client):
+    """Usta tanlash: ro'yxat (faqat mashinasiz, 2+ usta), shu ustaning bandligi, bron unga tushadi, servis o'tkazsa — xabar."""
+    owner, c, c2 = login(client, "Sartarosh 3"), login(client, "Usta tanlovchi"), login(client, "Ikkinchi mijoz")
+    mid = _auto(client, owner, "Sartaroshxona")
+    cut = _service(client, owner, mid, name="Soch olish", price=50000, minutes=30)
+    kids = _service(client, owner, mid, name="Bolalar soch olishi", price=30000, minutes=30)
+    assert run(client.get(f"/api/auto/{mid}/services", headers=h(c))).json()["masters"] == []  # bitta usta — tanlash yo'q
+    first = run(client.get(f"/api/auto/shops/{mid}/posts", headers=h(owner))).json()[0]
+    r = run(client.put(f"/api/auto/shops/{mid}/posts/{first['id']}", headers=h(owner),
+                       json={"name": "Bobur", "about": "8 yil tajriba", "service_ids": []}))
+    assert r.status_code == 200 and r.json()["about"] == "8 yil tajriba"
+    aziz = run(client.post(f"/api/auto/shops/{mid}/posts", headers=h(owner), json={"name": "Aziz", "service_ids": [cut]})).json()["id"]
+    png = bytes([0x89]) + b"PNG" + bytes([13, 10, 26, 10]) + b"0" * 64
+    r = run(client.post(f"/api/auto/shops/{mid}/posts/{aziz}/photo", headers=h(owner), files={"file": ("a.png", png, "image/png")}))
+    assert r.status_code == 200, r.text
+    info = run(client.get(f"/api/auto/{mid}/services", headers=h(c))).json()
+    ms = {x["name"]: x for x in info["masters"]}
+    assert set(ms) == {"Bobur", "Aziz"} and ms["Bobur"]["about"] == "8 yil tajriba" and ms["Aziz"]["photo_url"]
+    assert ms["Aziz"]["service_ids"] == [cut]
+    # Aziz bolalar soch olishini qilmaydi
+    r = _book(client, c, mid, [kids], _at(2, 10), post_id=aziz)
+    assert r.status_code == 409 and "usta" in r.json()["detail"]
+    v = _book(client, c, mid, [cut], _at(2, 10), post_id=aziz)
+    assert v.status_code == 201, v.text
+    v = v.json()
+    assert v["post_name"] == "Aziz" and v["post_chosen"] is True and v["post_photo"]
+    slot = lambda who, post: next(s for s in _slots(client, who, mid, [cut], _day(2), **({"post_id": post} if post else {}))["slots"]  # noqa: E731
+                                  if s["label"] == "10:00")
+    assert slot(c2, aziz)["free"] == 0 and slot(c2, first["id"])["free"] == 1 and slot(c2, None)["free"] == 1
+    assert _book(client, c2, mid, [cut], _at(2, 10), post_id=aziz).status_code == 409
+    other = _book(client, c2, mid, [cut], _at(2, 10))  # "farqi yo'q" — bo'sh ustaga
+    assert other.status_code == 201 and other.json()["post_name"] == "Bobur" and other.json()["post_chosen"] is False
+    text = run(_sql("SELECT message FROM notifications WHERE user_id=$1 AND type='auto_merchant' ORDER BY id DESC LIMIT 1 OFFSET 1",
+                    _me(client, owner)["id"]))
+    assert "Usta: Aziz (mijoz o'zi tanlagan)" in text
+    # Servis Azizning bronini (vaqt o'zgarmay) boshqa ustaga o'tkazsa — mijozga aytiladi
+    run(client.post(f"/api/auto/shops/{mid}/visits/{other.json()['id']}/cancel", headers=h(owner), json={"note": "x"}))
+    r = run(client.post(f"/api/auto/shops/{mid}/visits/{v['id']}/reschedule", headers=h(owner),
+                        json={"starts_at": _at(2, 10), "post_id": first["id"]}))
+    assert r.status_code == 200 and r.json()["post_name"] == "Bobur", r.text
+    assert _notes(client, c, "Ustangiz o'zgardi") == 1
+    # Avtoservisda bokslar mijozga tanlash uchun chiqmaydi
+    wash_shop = _auto(client, login(client, "Moyka egasi"), "Avtomoyka")
+    assert run(client.get(f"/api/auto/{wash_shop}/services", headers=h(c))).json()["masters"] == []
+    assert run(client.delete(f"/api/auto/shops/{mid}/posts/{aziz}/photo", headers=h(owner))).status_code == 200

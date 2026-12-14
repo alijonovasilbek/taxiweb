@@ -1,23 +1,24 @@
 /**
- * Servis broni: kun va soat tanlash, mashina (faqat avtoservisda), telefon, izoh va bron qilish.
+ * Servis broni: usta (sartarosh, salon… 2+ usta bo'lsa), kun va soat, mashina (faqat avtoservisda), telefon, izoh.
+ * Usta tanlansa — vaqtlar faqat shu ustaning bandligiga qarab chiqadi; "Farqi yo'q" — istalgan bo'sh usta.
  * Birinchi ochilishda bugun joy bo'lmasa — bir hafta ichidagi eng yaqin bo'sh kun ochiladi.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, Text, View, type ScrollViewInstance } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-  ak, className, dayName, fetchSlots, HORIZON, minutesText, parseIds, plusDays, priceText, summary, todayIso, useCars, useSaveCar,
-  useServices, weekday, when, type Car, type CarClass, type Visit,
+  ak, className, dayName, fetchSlots, HORIZON, mastersFor, minutesText, parseIds, plusDays, priceText, summary, todayIso, useCars,
+  useSaveCar, useServices, weekday, when, type Car, type CarClass, type Master, type Visit,
 } from '../../../api/auto';
 import { api, ApiError } from '../../../api/client';
 import { useMe } from '../../../api/hooks';
-import { useMerchant } from '../../../api/market';
+import { imageSrc, useMerchant } from '../../../api/market';
 import { CarFields, type CarDraft } from '../../../components/CarFields';
 import { Field, Input } from '../../../components/form';
-import { BackHeader, Button, Card, ErrorNote, IconTile, T } from '../../../components/ui';
+import { Avatar, BackHeader, Button, Card, ErrorNote, Icon, IconTile, T } from '../../../components/ui';
 import { font, useTheme } from '../../../theme';
 
 const PARTS: [string, number, number][] = [['Ertalab', 0, 12], ['Kunduzi', 12, 17], ['Kechqurun', 17, 24]];
@@ -38,6 +39,9 @@ export default function AutoBook() {
   const car = cars.data?.find((c) => c.id === Number(p.car)) ?? null;
   const services = (info.data?.services ?? []).filter((x) => parseIds(ids).includes(x.id));
   const sum = summary(services, cls);
+  const masters = mastersFor(info.data?.masters, parseIds(ids));
+  const [master, setMaster] = useState(0); // 0 — farqi yo'q
+  const post = masters.some((m) => m.id === master) ? master : 0;
 
   const [today] = useState(todayIso);
   const days = Array.from({ length: HORIZON + 1 }, (_, i) => plusDays(today, i));
@@ -45,14 +49,14 @@ export default function AutoBook() {
   const [starts, setStarts] = useState<string | null>(null);
   // Eng yaqin bo'sh kun (7 kun ichida topilmasa — bugun). Ko'rilgan kunlar keshga yoziladi, qayta so'ralmaydi.
   const first = useQuery({
-    queryKey: ['auto-first-day', mid, ids, cls],
+    queryKey: ['auto-first-day', mid, ids, cls, post],
     gcTime: 0,
     staleTime: Infinity,
     queryFn: async () => {
       for (let i = 0; i <= 7; i += 1) {
         const d = plusDays(today, i);
-        const list = await fetchSlots(mid, d, ids, clsKey);
-        qc.setQueryData(ak.slots(mid, d, ids, clsKey), list);
+        const list = await fetchSlots(mid, d, ids, clsKey, post);
+        qc.setQueryData(ak.slots(mid, d, ids, clsKey, post), list);
         if (list.some((x) => x.free > 0)) return d;
       }
       return today;
@@ -60,15 +64,17 @@ export default function AutoBook() {
   });
   const day = pickedDay ?? first.data ?? null;
   const slots = useQuery({
-    queryKey: ak.slots(mid, day ?? '', ids, clsKey),
+    queryKey: ak.slots(mid, day ?? '', ids, clsKey, post),
     enabled: !!day,
     refetchInterval: 60_000,
-    queryFn: () => fetchSlots(mid, day!, ids, clsKey),
+    queryFn: () => fetchSlots(mid, day!, ids, clsKey, post),
   });
   const slot = slots.data?.find((x) => x.starts_at === starts && x.free > 0) ?? null;
   const anyFree = slots.data?.some((x) => x.free > 0);
   const loadError = day ? (slots.data ? null : slots.error) : first.error;
   const choose = (d: string) => { setPickedDay(d); setStarts(null); };
+  // Usta almashsa: o'sha kun qoladi (tanlangan bo'lsa), vaqt qaytadan tanlanadi
+  const pickMaster = (id: number) => { setMaster(id); setStarts(null); };
 
   const strip = useRef<ScrollViewInstance>(null);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -93,6 +99,7 @@ export default function AutoBook() {
         <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, paddingTop: 20, paddingBottom: 32, gap: 14 }} keyboardShouldPersistTaps="handled">
           <BackHeader title="Vaqt tanlang" onBack={() => router.back()} />
           <T kind="muted">{[shop.data?.name, services.map((x) => x.name).join(', '), sum.minutes ? minutesText(sum.minutes) : ''].filter(Boolean).join(' · ')}</T>
+          {masters.length > 1 ? <MasterPicker list={masters} value={post} onChange={pickMaster} /> : null}
 
           {day ? (
             <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }}
@@ -119,7 +126,8 @@ export default function AutoBook() {
           ) : !slots.data ? <T kind="muted">Bo'sh vaqtlar yuklanmoqda…</T> : null}
           {slots.data && !anyFree ? (
             <Card style={{ gap: 12 }}>
-              <T style={{ fontFamily: font.bold, textAlign: 'center' }}>Bu kunda bo'sh vaqt yo'q</T>
+              <T style={{ fontFamily: font.bold, textAlign: 'center' }}>{post ? 'Bu kunda ustaning bo\'sh vaqti yo\'q' : "Bu kunda bo'sh vaqt yo'q"}</T>
+              {post ? <Button title="Istalgan usta" kind="secondary" onPress={() => pickMaster(0)} /> : null}
               {day && day < days[days.length - 1] ? <Button title="Keyingi kun" kind="secondary" onPress={() => choose(plusDays(day, 1))} /> : null}
             </Card>
           ) : null}
@@ -147,8 +155,11 @@ export default function AutoBook() {
 
           {starts && slots.data && !slot ? <ErrorNote error="Tanlangan vaqt band bo'ldi — boshqasini tanlang" /> : null}
           <View onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }} style={slot ? undefined : { display: 'none' }}>
-            <BookForm mid={mid} ids={parseIds(ids)} cls={cls} car={car} startsAt={slot?.starts_at ?? null} onTaken={() => void slots.refetch()} onDone={done}>
+            <BookForm mid={mid} ids={parseIds(ids)} cls={cls} car={car} post={post} startsAt={slot?.starts_at ?? null} onTaken={() => void slots.refetch()} onDone={done}>
               <Card>
+                {post ? (
+                  <View style={s.line}><T kind="muted" style={{ flex: 1 }}>Usta</T><T style={{ fontFamily: font.bold }}>{masters.find((m) => m.id === post)?.name}</T></View>
+                ) : null}
                 {services.map((x) => (
                   <View key={x.id} style={s.line}><T kind="muted" style={{ flex: 1 }}>{x.name}</T><T>{priceText(x, cls)}</T></View>
                 ))}
@@ -169,9 +180,36 @@ export default function AutoBook() {
   );
 }
 
+/** Usta tanlash: "Farqi yo'q" (birinchi bo'sh usta) yoki aniq usta — rasmi, ismi va u haqida */
+function MasterPicker({ list, value, onChange }: { list: Master[]; value: number; onChange: (id: number) => void }) {
+  const t = useTheme();
+  const items: (Master | null)[] = [null, ...list];
+  return (
+    <View style={{ gap: 8 }}>
+      <T style={{ fontFamily: font.heavy, fontSize: 16 }}>Usta</T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+        {items.map((m) => {
+          const id = m?.id ?? 0;
+          const on = id === value;
+          return (
+            <Pressable key={id} onPress={() => onChange(id)} accessibilityRole="button" accessibilityState={{ selected: on }}
+              accessibilityLabel={m ? `Usta ${m.name}` : "Farqi yo'q"}
+              style={[s.master, { backgroundColor: on ? t.primarySoft : t.card, borderColor: on ? t.primary : t.line }]}>
+              {m ? (m.photo_url ? <Image source={imageSrc(m.photo_url)} style={s.photo} resizeMode="cover" /> : <Avatar name={m.name} size={48} />)
+                : <View style={[s.photo, { backgroundColor: t.fill, alignItems: 'center', justifyContent: 'center' }]}><Icon n="people" size={22} color={t.muted} /></View>}
+              <Text style={[s.masterName, { color: t.text }]} numberOfLines={1}>{m ? m.name : "Farqi yo'q"}</Text>
+              <Text style={[s.masterAbout, { color: t.muted }]} numberOfLines={2}>{m ? m.about || ' ' : 'Birinchi bo\'sh usta'}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 /** Mashina, telefon, izoh. Kun almashsa ham yozilganlari saqlanadi (forma yashiriladi, o'chirilmaydi). */
-function BookForm({ mid, ids, cls, car, startsAt, children, onTaken, onDone }: {
-  mid: number; ids: number[]; cls: CarClass | null; car: Car | null; startsAt: string | null; children: ReactNode;
+function BookForm({ mid, ids, cls, car, post, startsAt, children, onTaken, onDone }: {
+  mid: number; ids: number[]; cls: CarClass | null; car: Car | null; post: number; startsAt: string | null; children: ReactNode;
   onTaken: () => void; onDone: (v: Visit) => void;
 }) {
   const t = useTheme();
@@ -194,6 +232,7 @@ function BookForm({ mid, ids, cls, car, startsAt, children, onTaken, onDone }: {
         method: 'POST',
         body: {
           merchant_id: mid, service_ids: ids, starts_at: startsAt, phone: phoneValue.trim() || null, comment: comment.trim() || null,
+          ...(post ? { post_id: post } : {}),
           ...(!cls ? {} : car ? { car_id: car.id } : { car_class: cls, car_model: draft.model.trim(), car_plate: draft.plate.trim() || null }),
         },
       });
@@ -228,7 +267,7 @@ function BookForm({ mid, ids, cls, car, startsAt, children, onTaken, onDone }: {
       )}
       <Field label="Telefon"><Input value={phoneValue} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+998" maxLength={20} /></Field>
       <Field label="Izoh (ixtiyoriy)">
-        <Input value={comment} onChangeText={setComment} multiline maxLength={500} placeholder={cls ? 'Nima bezovta qilyapti, istaklaringiz…' : 'Istaklaringiz, ustaning ismi…'} />
+        <Input value={comment} onChangeText={setComment} multiline maxLength={500} placeholder={cls ? 'Nima bezovta qilyapti, istaklaringiz…' : 'Istaklaringiz…'} />
       </Field>
       {children}
       <ErrorNote error={error} />
@@ -245,4 +284,8 @@ const s = StyleSheet.create({
   slot: { width: 76, height: 44, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   slotText: { fontFamily: font.bold, fontSize: 15 },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  master: { width: 112, borderRadius: 16, borderWidth: 1.5, padding: 10, alignItems: 'center', gap: 6 },
+  photo: { width: 48, height: 48, borderRadius: 24 },
+  masterName: { fontFamily: font.bold, fontSize: 14, textAlign: 'center' },
+  masterAbout: { fontFamily: font.medium, fontSize: 11.5, textAlign: 'center', lineHeight: 15, minHeight: 30 },
 });
