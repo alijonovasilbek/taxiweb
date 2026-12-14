@@ -436,3 +436,26 @@ def test_general_service_without_car(client):
     assert page["vehicle"] is False
     w = run(client.post(f"/api/auto/shops/{mid}/walkin", headers=h(owner), json={"service_ids": [cut], "car_plate": "x"}))
     assert w.status_code == 201 and w.json()["car_class"] is None and w.json()["car_plate"] is None
+
+
+def test_client_cannot_double_book_same_time(client):
+    """2 joyli servisda vaqt boshqa mijozga ochiq qoladi, lekin bir mijoz o'zi bir vaqtga ikki bron qilolmaydi (boshqa servisda ham)."""
+    owner, c, other = login(client, "Sartarosh 2"), login(client, "Mijoz ikki"), login(client, "Boshqa mijoz")
+    mid = _auto(client, owner, "Sartaroshxona")
+    cut = _service(client, owner, mid, name="Soch olish", price=50000, minutes=30)
+    run(client.post(f"/api/auto/shops/{mid}/posts", headers=h(owner), json={"name": "2-joy"}))
+    assert _book(client, c, mid, [cut], _at(2, 15, 30)).status_code == 201
+    slot = lambda who, hh, mm: next(s for s in _slots(client, who, mid, [cut], _day(2))["slots"] if s["label"] == f"{hh:02d}:{mm:02d}")  # noqa: E731
+    assert slot(c, 15, 30)["free"] == 0 and slot(c, 15, 30)["mine"] is True
+    assert slot(c, 15, 15)["free"] == 0  # 15:15–15:45 ham ustma-ust
+    assert slot(c, 16, 0)["free"] == 2 and slot(c, 15, 0)["free"] == 2
+    assert slot(other, 15, 30)["free"] == 1 and slot(other, 15, 30)["mine"] is False
+    r = _book(client, c, mid, [cut], _at(2, 15, 30))
+    assert r.status_code == 409 and "boshqa bron" in r.json()["detail"]
+    owner2 = login(client, "Boshqa sartarosh")
+    mid2 = _auto(client, owner2, "Sartaroshxona")
+    cut2 = _service(client, owner2, mid2, name="Soch olish", price=40000, minutes=30)
+    assert _book(client, c, mid2, [cut2], _at(2, 15, 45)).status_code == 409
+    assert _book(client, c, mid2, [cut2], _at(2, 16, 0)).status_code == 201
+    assert _book(client, other, mid, [cut], _at(2, 15, 30)).status_code == 201
+    assert slot(other, 15, 30)["free"] == 0

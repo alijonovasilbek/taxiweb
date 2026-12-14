@@ -180,10 +180,22 @@ def is_free(busy: list[Window], start: datetime, end: datetime) -> bool:
     return all(e <= start or s >= end for s, e in busy)
 
 
+async def client_busy(conn: asyncpg.Connection, client_id: int, start: datetime, end: datetime,
+                      exclude: int | None = None) -> list[Window]:
+    """Mijozning shu oraliqqa tushadigan faol bronlari (hamma servislarda): bir odam bir vaqtda ikki joyda bo'lolmaydi."""
+    rows = await conn.fetch(
+        """SELECT starts_at, CASE WHEN status='in_progress' THEN GREATEST(ends_at, NOW()) ELSE ends_at END AS e
+           FROM shop_visits WHERE client_id=$1 AND status = ANY($2::text[]) AND starts_at < $4
+             AND (ends_at > $3 OR status='in_progress') AND ($5::int IS NULL OR id <> $5)""",
+        client_id, list(ACTIVE), start, end, exclude)
+    return [(r["starts_at"], r["e"]) for r in rows]
+
+
 async def day_slots(conn: asyncpg.Connection, m, day: date, service_ids: list[int], minutes: int,
-                    move_id: int | None = None) -> list[dict]:
+                    move_id: int | None = None, client_id: int | None = None) -> list[dict]:
     """Kunning hamma boshlanish vaqtlari: bo'sh bokslar soni bilan (0 — band). O'tgan vaqtlar chiqmaydi.
-    move_id — servis ko'chirayotgan bron: o'zi band hisoblanmaydi, qabul yopiq bo'lsa ham vaqtlar chiqadi."""
+    move_id — servis ko'chirayotgan bron: o'zi band hisoblanmaydi, qabul yopiq bo'lsa ham vaqtlar chiqadi.
+    client_id — bron qilayotgan mijoz: uning boshqa faol broniga to'g'ri kelgan vaqtlar band (free=0, mine=True)."""
     now = now_local()
     if not (m["is_open"] or move_id) or day < now.date() or day > now.date() + timedelta(days=HORIZON_DAYS):
         return []
@@ -194,12 +206,14 @@ async def day_slots(conn: asyncpg.Connection, m, day: date, service_ids: list[in
     wins = windows(m, day, day + timedelta(days=1))
     t, stop = _at(day, time(0)), _at(day + timedelta(days=1), time(0))
     busy = await busy_ranges(conn, m["id"], t, stop + dur, exclude=move_id)
+    own = await client_busy(conn, client_id, t, stop + dur) if client_id else []
     earliest = now + timedelta(minutes=LEAD_MIN)
     out = []
     while t < stop:
         if t >= earliest and fits(wins, t, t + dur):
-            out.append({"starts_at": t.isoformat(), "label": f"{t:%H:%M}",
-                        "free": sum(is_free(busy.get(p["id"], []), t, t + dur) for p in posts)})
+            mine = not is_free(own, t, t + dur)
+            out.append({"starts_at": t.isoformat(), "label": f"{t:%H:%M}", "mine": mine,
+                        "free": 0 if mine else sum(is_free(busy.get(p["id"], []), t, t + dur) for p in posts)})
         t += timedelta(minutes=SLOT_MIN)
     return out
 

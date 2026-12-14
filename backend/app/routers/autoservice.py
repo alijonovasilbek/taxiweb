@@ -227,7 +227,7 @@ async def slots(mid: int, day: date, service_ids: str = Query(max_length=120), c
     return {"day": day.isoformat(), "duration_min": minutes,
             "total": float(sum((s["unit_price"] or Decimal(0)) for s in picked)),
             "price_fixed": all(s["price_type"] == "fixed" for s in picked),
-            "slots": await av.day_slots(conn, m, day, [s["id"] for s in picked], minutes)}
+            "slots": await av.day_slots(conn, m, day, [s["id"] for s in picked], minutes, client_id=user["id"])}
 
 
 @router.post("/visits", status_code=201, dependencies=[Depends(rate_limit("auto-book", 10, 600))])
@@ -268,6 +268,8 @@ async def create_visit(body: VisitIn, user=Depends(current_user), conn: asyncpg.
                                 user["id"], list(av.ACTIVE))
         if n >= av.MAX_ACTIVE:
             raise HTTPException(409, f"Sizda {n} ta faol bron bor — avval ularni yakunlang yoki bekor qiling")
+        if await av.client_busy(conn, user["id"], start, end):
+            raise HTTPException(409, "Bu vaqtda sizda boshqa bron bor — boshqa vaqtni tanlang")
         instant = await av.is_instant(conn, m, user["id"])
         v = await av.insert_visit(
             conn, m["id"], picked, start, status="confirmed" if instant else "pending", posts=posts,
