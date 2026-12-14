@@ -1,7 +1,7 @@
-/** Xizmatlar pastki menyusi: Servislar · Xarita · Bronlarim · Mashinam */
+/** Xizmatlar pastki menyusi: Servislar · Xarita · Bronlarim · Mashinam (faqat saqlangan mashinasi borlarga — sartarosh, klinika mijozlariga kerak emas) */
 import { Tabs } from 'expo-router';
 
-import { ACTIVE_VISIT, useVisits } from '../../../api/auto';
+import { ACTIVE_VISIT, useCars, useVisits } from '../../../api/auto';
 import { TabBar } from '../../../components/ui';
 import { useTheme } from '../../../theme';
 
@@ -30,11 +30,12 @@ export default function AutoTabs() {
 
 function Bar({ state, emitter, navigateToTab }: BarProps) {
   const visits = useVisits();
+  const hasCar = (useCars().data ?? []).length > 0;
   const badges: Record<string, number> = {
     visits: (visits.data ?? []).filter((v) => ACTIVE_VISIT.includes(v.status)).length,
   };
   return (
-    <TabBar items={state.routes.filter((r) => TABS[r.name]).map((r) => {
+    <TabBar items={state.routes.filter((r, i) => TABS[r.name] && (r.name !== 'cars' || hasCar || i === state.index)).map((r) => {
       const on = state.routes[state.index]?.key === r.key;
       return {
         key: r.key, title: TABS[r.name].title, icon: TABS[r.name].icon, on, badge: badges[r.name],

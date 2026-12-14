@@ -61,13 +61,15 @@ function useVisitEvents(cb) {
   }, []);
 }
 
-/** Pastki menyu: Servislar · Xarita · Bronlarim · Mashinam */
+/** Pastki menyu: Servislar · Xarita · Bronlarim · Mashinam (faqat saqlangan mashinasi borlarga — sartarosh, klinika mijozlariga kerak emas) */
 function AutoNav({ refresh }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [active, setActive] = useState(0);
+  const [hasCar, setHasCar] = useState(false);
   const load = useCallback(() => {
     api.get('/auto/visits/my').then(({ data }) => setActive(data.filter((v) => ACTIVE.includes(v.status)).length)).catch(() => {});
+    api.get('/auto/cars').then(({ data }) => setHasCar(data.length > 0)).catch(() => {});
   }, []);
   useEffect(() => { load(); }, [load, refresh]);
   useVisitEvents(load);
@@ -75,8 +77,8 @@ function AutoNav({ refresh }) {
     { path: '/auto', icon: 'services', label: 'Servislar' },
     { path: '/auto/map', icon: 'map', label: 'Xarita' },
     { path: '/auto/visits', icon: 'calendar', label: 'Bronlarim', badge: active },
-    { path: '/auto/cars', icon: 'car', label: 'Mashinam' },
-  ];
+    (hasCar || pathname === '/auto/cars') && { path: '/auto/cars', icon: 'car', label: 'Mashinam' },
+  ].filter(Boolean);
   return (
     <div className="nav-bar">
       {items.map((n) => {
@@ -145,7 +147,7 @@ export function AutoHome() {
       {!enabled && <div className="card accent-left"><b>Bo'lim vaqtincha to'xtatilgan</b><div className="faint mt8">Yangi bron qabul qilinmaydi, avvalgi bronlaringiz saqlanadi.</div></div>}
       <div className="card row" style={{ padding: '10px 14px' }}>
         <I n="search" size={18} color="var(--faint)" />
-        <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Yuvish, moy almashtirish, balansirovka…"
+        <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Soch olish, moyka, stomatolog…"
           style={{ border: 0, outline: 0, background: 'none', font: 'inherit', color: 'var(--text)' }} />
       </div>
       {active.map((v) => (
