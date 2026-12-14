@@ -95,7 +95,14 @@ async def summary(admin=Depends(get_admin_user), conn: asyncpg.Connection = Depe
                   (SELECT COALESCE(-SUM(amount),0) FROM balance_tx WHERE ref_type IN ('market_shop','market_courier','resort_booking','shop_visit')
                      AND created_at > NOW() - INTERVAL '30 days') AS fees_30d""", list(mk.ACTIVE),
         list(av.ACTIVE))
-    return row_to_dict(row)
+    # Bo'limlar kesimida (admin yon menyusidagi sonlar va har bo'lim sahifasi uchun)
+    by = await conn.fetch(
+        """SELECT COALESCE(c.section, 'market') AS section, m.status, COUNT(*) AS n
+           FROM merchants m LEFT JOIN market_categories c ON c.id=m.category_id GROUP BY 1, 2""")
+    sections = {s: {"pending": 0, "approved": 0} for s in ("market", "pharmacy", "resort", "auto")}
+    for r in by:
+        sections.setdefault(r["section"], {"pending": 0, "approved": 0})[r["status"]] = r["n"]
+    return {**row_to_dict(row), "sections": sections}
 
 
 @router.get("/merchants")

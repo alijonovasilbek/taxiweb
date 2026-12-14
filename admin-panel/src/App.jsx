@@ -37,7 +37,9 @@ const NAV_ITEMS = [
   { section: 'Servislar' },
   { path: '/carpool', label: "Po'puti", icon: 'route' },
   { path: '/requests', label: 'Yuk va texnika', icon: 'tractor' },
-  { path: '/market', label: 'Market', icon: 'shop', badge: 'shops' },
+  { path: '/market', label: 'Market va dorixonalar', icon: 'shop', badge: 'shops' },
+  { path: '/resorts', label: 'Sanatoriyalar', icon: 'bed', badge: 'resorts' },
+  { path: '/xizmatlar', label: 'Xizmatlar', icon: 'services', badge: 'autos' },
   { section: 'Taksi' },
   { path: '/drivers', label: 'Haydovchilar', icon: 'car' },
   { path: '/orders', label: 'Buyurtmalar', icon: 'orders' },
@@ -76,8 +78,11 @@ function useBadges() {
       // Tekshiruvni kutayotgan transportlar (hujjatlari bilan)
       api.get('/vehicles', { params: { status: 'pending', limit: 1 } }).then(({ data }) => data.total).catch(() => 0),
       // Tasdiqlashni kutayotgan do'konlar
-      api.get('/market/summary').then(({ data }) => data.shops_pending).catch(() => 0),
-    ]).then(([chats, topups, vehicles, shops]) => setB({ chats, topups, vehicles, shops }));
+      api.get('/market/summary').then(({ data }) => data.sections).catch(() => null),
+    ]).then(([chats, topups, vehicles, s]) => setB({
+      chats, topups, vehicles,
+      shops: (s?.market?.pending || 0) + (s?.pharmacy?.pending || 0), resorts: s?.resort?.pending || 0, autos: s?.auto?.pending || 0,
+    }));
     load();
     const t = setInterval(load, 20000);
     return () => clearInterval(t);
@@ -149,7 +154,9 @@ export default function App() {
             <Route path="/map" element={<LiveMap />} />
             <Route path="/carpool" element={<Carpool />} />
             <Route path="/requests" element={<Requests />} />
-            <Route path="/market" element={<Market />} />
+            <Route path="/market" element={<Market kind="market" />} />
+            <Route path="/resorts" element={<Market kind="resort" />} />
+            <Route path="/xizmatlar" element={<Market kind="auto" />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
